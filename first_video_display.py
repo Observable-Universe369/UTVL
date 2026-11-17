@@ -500,22 +500,21 @@ def render_ionex_discover(videos):
         with columns[index % 3]:
             st.markdown(
                 f"""
-            <div class="ionex-video-card">
+                <div class="ionex-video-card">
                 <img
-                    class="ionex-thumbnail"
+                class="ionex-thumbnail"
                     src="{thumbnail}"
-                    alt="Video thumbnail"
-                >
-                <div class="ionex-video-info">
-                    <div class="ionex-video-category">{category}</div>
-                    <div class="ionex-video-title">{title}</div>
-                    <div class="ionex-video-channel">{channel}</div>
+                    alt="Video thumbnail">
+                    <div class="ionex-video-info">
+                        <div class="ionex-video-category">{category}</div>
+                        <div class="ionex-video-title">{title}</div>
+                        <div class="ionex-video-channel">{channel}</div>
+                    </div>
                 </div>
-            </div>
-        </a>
-        """,
-        unsafe_allow_html=True,
-    )
+            </a>
+            """,
+            unsafe_allow_html=True,
+            )
 # ==========================================
 # IONEX VIDEO DISCOVERY INTEGRATION
 # ==========================================
