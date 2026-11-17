@@ -315,6 +315,32 @@ elif page=="Learning":
 elif page == "Videos":
     st.title("🎬 Videos")
     st.subheader("IONEX Video Discovery & Knowledge")
+    
+    video_page = st.session_state.Ionex_video_page
+
+    if video_page == "Discover":
+        ionex_page_discover()
+
+    elif video_page == "Video Workspace":
+        ionex_page_workspace()
+
+    elif video_page == "History":
+        ionex_page_history()
+
+    elif video_page == "Shorts & Clips":
+        ionex_page_sparks()
+
+    elif video_page == "Creator Studio":
+        render_creator_studio()
+
+    elif video_page == "Saved & Playlists":
+        ionex_page_saved()
+
+    elif video_page == "Live & Community":
+        ionex_page_community()
+
+    elif video_page == "IONEX Premium":
+        ionex_page_premium()
 
     ionex_page_discover()
     
@@ -843,35 +869,103 @@ def render_ionex_discover(videos):
             """, 
 unsafe_allow_html=True
 )
+with columns[index % 3]:
+    st.markdown(
+        """
+        <div class="ionex-video-card">
+        <a class="ionex-video-open"
+        href="{video_url}"
+        target="_blank"
+        rel="noopener noreferrer">
+        <img class="ionex-thumbnail"
+        src="{thumbnail}"
+        alt="Video thumbnail">
 
-        with columns[index % 3]:
-            st.markdown(
-                f"""
-                <div class="ionex-video-card">
-                    <a class="ionex-video-open"
-                       href="{video_url}"
-                       target="_blank"
-                       rel="noopener noreferrer">
+        <div class="ionex-video-info">
+        <div class="ionex-video-category">
+        {category}
+        </div>
 
-                        <img class="ionex-thumbnail"
-                             src="{thumbnail}"
-                             alt="Video thumbnail">
+        <div class="ionex-video-title">
+        {title}
+        </div>
 
-                        <div class="ionex-video-info">
-                            <div class="ionex-video-category">
-                                {category}
-                            </div>
+        <div class="ionex-video-channel">
+        {channel}
+        </div>
+    </div>
+</a>
+</div>
+""",
+unsafe_allow_html=True,
+)
+# -----------------------------------------
+# IONEX MAIN NAVIGATION
+# -----------------------------------------
 
-                            <div class="ionex-video-title">
-                                {title}
-                            </div>
+MAIN_NAVIGATION = [
+    ("Home", "ionex-home"),
+    ("Learning", "ionex-learning"),
+    ("Labs", "ionex-labs"),
+    ("Career & Business", "ionex-career"),
+    ("Ideas & Future", "ionex-future"),
+    ("Library", "ionex-library"),
+    ("Progress", "ionex-progress"),
+    ("Videos", "ionex-videos"),
+]
+if "page" not in st.session_state:
+    st.session_state.page="Home"
+# -----------------------------------------
+# IONEX TOP NAVIGATION
+# -----------------------------------------
 
-                            <div class="ionex-video-channel">
-                                {channel}
-                            </div>
-                        </div>
-                    </a>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
+st.markdown(
+    """
+    <div class="ionex-navigation">
+        <div class="ionex-nav-title">IONEX</div>
+        <div class="ionex-nav-line"></div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+nav_columns=st.columns(8)
+
+st.markdown(
+    """
+    <style>
+    .ionex-nav {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        width: 100%;
+        white-space: nowrap;
+    }
+
+    .ionex-nav a {
+        text-decoration: none;
+        display: inline-block;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+st.markdown(
+    """
+    <div class="ionex-nav">
+        <a href="?page=Home" target="_self">Home</a>
+        <a href="?page=Learning" target="_self">Learning</a>
+        <a href="?page=Labs" target="_self">Labs</a>
+        <a href="?page=Career%20%26%20Business" target="_self">Career & Business</a>
+        <a href="?page=Ideas%20%26%20Future" target="_self">Ideas & Future</a>
+        <a href="?page=Library" target="_self">Library</a>
+        <a href="?page=Progress" target="_self">Progress</a>
+        <a href="?page=Videos" target="_self">Videos</a>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+page=st.session_state.page
