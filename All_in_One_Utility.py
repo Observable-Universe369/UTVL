@@ -1319,7 +1319,7 @@ class YoutubeVideoIngestion:
 
         if page_token is not None:
             if not isinstance(page_token,str) or not page_token.strip():
-                raise TypeError("Invalid page token.")if page_token is not None:
+                raise TypeError("Invalid page token.")
 
             page_token = page_token.strip()
 
