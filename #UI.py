@@ -826,14 +826,14 @@ def render_ionex_discover(videos):
 
     columns = st.columns(3, gap="medium")
 
-    for index, video in enumerate(videos):
-
-        if isinstance(video, dict):
-            get = video.get
-        else:
-            get = lambda key, default=None: getattr(
-                video, key, default
-            )
+    for index,video in enumerate(videos):
+        with columns[index%3]:
+            if isinstance(video, dict):
+                get = video.get
+            else:
+                get = lambda key, default=None: getattr(
+                    video, key, default
+                )
 
         title = html.escape(str(get("title", "Untitled video")))
         channel = html.escape(str(get("channel_title", get("channel", "Unknown channel"))))
