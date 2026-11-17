@@ -33,11 +33,6 @@ with navigation:
        #                      IONEX MASTER NAVIGATION SYSTEM
        ==============================================================================*/
 
-       /*============================================================================
-        #                MAIN NAVIGATION CENTER
-        ============================================================================*/
-        
-
         .ionex-navigation{
         width:100%;
         padding:14px;
@@ -182,16 +177,16 @@ if page == "Home":
         st.write("🌌 Your workspace for continuous learning and innovation.")
         
 elif page=="Learning":
-    ionex_page_discover()
-    st.title("🧠 Learning ")
-    st.subheader("Learning & Development")
+        ionex_page_discover()
+        st.title("🧠 Learning ")
+        st.subheader("Learning & Development")
     
-    st.write("Build knowledge , understand concept and develop skills ")
-    st.write("• Learning ")
-    st.write("• Books & Study Material")
-    st.write("• Courses & Resources")
-    st.write("• Study Plans & Cycles of acheivements")
-    st.write("• Practice")
+        st.write("Build knowledge , understand concept and develop skills ")
+        st.write("• Learning ")
+        st.write("• Books & Study Material")
+        st.write("• Courses & Resources")
+        st.write("• Study Plans & Cycles of acheivements")
+        st.write("• Practice")
 
 elif page=="Labs":
         st.title("🧪 Labs")
@@ -274,11 +269,13 @@ st.write("Have a great day ahead !")
 st.write("Innovation is the greatest driver of progress. Let's innovate together and create a better future for Humanity.")
 
 #for message in st.session_state.message
+
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+    
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.write(message["content"])
-if "messages" not in st.session_state:
-    st.session_state.messages = []
     
 #------------------------------Question Insertion Mechanism----------------------
 question=st.chat_input("Ask IONEX  Anything about learning , innovation , practicality ...")
