@@ -665,7 +665,7 @@ def ionex_page_discover():
         "and turn focused learning into meaningful progress.",
     )
     render_ionex_load_first_videos(
-        category=Utility_Category.MOTIVATION,
+        category=Utility_Category.INNOVATION_IDEAS,
         query="success and growth motivation",
     )
     
