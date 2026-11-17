@@ -120,7 +120,7 @@ st.markdown(
     }
 
     /* TEXT INPUTS AND SELECTS */
-    input, textarea {
+    input, textarea { 
         color: #F4F7FF !important;
     }
 
