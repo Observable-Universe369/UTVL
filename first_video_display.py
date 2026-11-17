@@ -30,7 +30,7 @@ if "page"not in st.session_state:
       st.session_state.page="Videos"
       
 page=st.session_state.page
-)
+
 #---------------------UI of Video-Stystem-----------------------------------------------
 st.markdown(
     """
