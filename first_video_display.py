@@ -390,40 +390,6 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
-
-page=st.session_state.page
-
-if page == "Videos":
-    st.title("🎬 Videos")
-    st.subheader("IONEX Video Discovery & Knowledge")
-    
-    video_page = st.session_state.Ionex_video_page
-
-    if video_page == "Discover":
-        ionex_page_discover()
-
-    elif video_page == "Video Workspace":
-        ionex_page_workspace()
-
-    elif video_page == "History":
-        ionex_page_history()
-
-    elif video_page == "Shorts & Clips":
-        ionex_page_sparks()
-
-    elif video_page == "Creator Studio":
-        render_creator_studio()
-
-    elif video_page == "Saved & Playlists":
-        ionex_page_saved()
-
-    elif video_page == "Live & Community":
-        ionex_page_community()
-
-    elif video_page == "IONEX Premium":
-        ionex_page_premium()
-
-    ionex_page_discover()
 def render_ionex_discover(videos):
 
     st.markdown("""
@@ -531,7 +497,7 @@ def render_ionex_discover(videos):
         title = html.escape(str(get("title", "Untitled video")))
 
         with columns[index % 3]:
-            st.markdown(f"""
+            st.markdown("""
             <div class="ionex-video-card">
                 <a class="ionex-video-open"
                 href="{video_url}"
@@ -553,7 +519,9 @@ def render_ionex_discover(videos):
                     </div>
                 </a>
             </div>
-            """, unsafe_allow_html=True)
+            """,
+unsafe_allow_html=True
+)
 
 # ==========================================
 # IONEX VIDEO DISCOVERY INTEGRATION
@@ -729,3 +697,34 @@ def ionex_page_discover():
     )
 
     saved_notes = st.session_state[notes_key]
+page=st.session_state.page
+
+if page == "Videos":
+    st.title("🎬 Videos")
+    st.subheader("IONEX Video Discovery & Knowledge")
+    
+    video_page = st.session_state.Ionex_video_page
+
+    if video_page == "Discover":
+        ionex_page_discover()
+
+    elif video_page == "Video Workspace":
+        ionex_page_workspace()
+
+    elif video_page == "History":
+        ionex_page_history()
+
+    elif video_page == "Shorts & Clips":
+        ionex_page_sparks()
+
+    elif video_page == "Creator Studio":
+        render_creator_studio()
+
+    elif video_page == "Saved & Playlists":
+        ionex_page_saved()
+
+    elif video_page == "Live & Community":
+        ionex_page_community()
+
+    elif video_page == "IONEX Premium":
+        ionex_page_premium()
