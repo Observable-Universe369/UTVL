@@ -534,55 +534,65 @@ st.markdown(
     """,
     unsafe_allow_html=True
 )
-        
+
 st.markdown(
     """
+    <style>
     /* IONEX APP-STYLE NAVIGATION */
-    .creator-nav a { 
-      display: block; 
-      padding: 12px 14px; /* Fixed space between number and px */
-      color: #B8C2D8; 
-      text-decoration: none !important; /* Fixed invalid !=important syntax */
-      border: none; 
-      border-radius: 6px; /* Fixed space between number and px */
-      font-size: 15px; /* Fixed space between number and px */
-      font-weight: 500; 
-      transition: background 150ms ease, color 150ms ease; 
+
+    .creator-nav a {
+        display: block;
+        padding: 12px 14px;
+        color: #B8C2D8;
+        text-decoration: none !important;
+        border: none;
+        border-radius: 6px;
+        font-size: 15px;
+        font-weight: 500;
+        transition: background 150ms ease, color 150ms ease;
     }
 
     /* Hover or selected option */
     .creator-nav a:hover,
-    .creator-nav a.active { 
-      background: #192333; 
-      color: #67E8F9; 
-      text-decoration: none !important; /* Fixed invalid !=important syntax */
+    .creator-nav a.active {
+        background: #192333;
+        color: #67E8F9;
+        text-decoration: none !important;
     }
 
-    /* Remove link focus outline while retaining keyboard focus visibility */
-    .creator-nav a:focus-visible { 
-        outline: 2px solid #67E8F9; 
+    /* Keyboard focus visibility */
+    .creator-nav a:focus-visible {
+        outline: 2px solid #67E8F9;
         outline-offset: 2px;
     }
-    <style>
+
     :root {
-    --ionex-bg: #0e1117; /* Replace with your {BG} variable */
-    --ionex-panel: #161b22; /* Replace with your {PANEL} variable */
-    --ionex-blue: #1f6feb; /* Replace with your {BLUE} variable */
-    --ionex-violet: #8957e5; /* Replace with your {VIOLET} variable */
-    --ionex-cyan: #39d353; /* Replace with your {CYAN} variable */
-    --ionex-text: #c9d1d9; /* Replace with your {TEXT} variable */
+        --ionex-bg: #0e1117;
+        --ionex-panel: #161b22;
+        --ionex-blue: #1f6feb;
+        --ionex-violet: #8957e5;
+        --ionex-cyan: #39d353;
+        --ionex-text: #c9d1d9;
     }
 
-  .stApp {
-  background:
-  radial-gradient(ellipse at 12% 0%, rgba(184, 161, 234, 0.35), transparent 35%),
-  radial-gradient(ellipse at 92% 9%, rgba(47, 131, 190, 0.11), transparent 31%),
-  var(--ionex-bg);
-  color: var(--ionex-text);
-  }
-</style>
-""",
-unsafe_allow_html=True
+    .stApp {
+        background:
+            radial-gradient(
+                ellipse at 12% 0%,
+                rgba(184, 161, 234, 0.35),
+                transparent 35%
+            ),
+            radial-gradient(
+                ellipse at 92% 9%,
+                rgba(47, 131, 190, 0.11),
+                transparent 31%
+            ),
+            var(--ionex-bg);
+        color: var(--ionex-text);
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
 )
 
 # ---------------------------------------------------------------------------
