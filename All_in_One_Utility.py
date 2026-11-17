@@ -1418,14 +1418,20 @@ class YoutubeVideoIngestion:
         separate operations and consume API quota.
         """
         if page_token is not None:
-            if (not isinstance(page_token, str)or not page_token.strip()):
+            if not isinstance(page_token, str)or not page_token.strip():
                 raise ValueError(
                     "Page token must be a non-empty string."
                 ) 
             page_token=page_token.strip()
-        
-        if not page_token:
-            raise ValueError("page_token cannot be empty.")
+            
+        if not query:
+            raise ValueError("Search query cannot be empty.")
+            
+        if isinstance(max_results, bool) or not isinstance(max_results, int):
+            raise TypeError("max_results must be an integer.")
+
+        if not 1 <= max_results <= 50:
+            raise ValueError("max_results must be between 1 and 50.")
             
         if not isinstance(category, Utility_Category):
             raise TypeError("category must be a Utility_Category.")
@@ -1434,10 +1440,7 @@ class YoutubeVideoIngestion:
             raise TypeError("query must be a string.")
 
         query = query.strip()
-
-        if not query:
-            raise ValueError("Search query cannot be empty.")
-           
+        
         return self.search_videos(
             limit=max_results,
             category = category,
@@ -1878,34 +1881,34 @@ VIDEO_CATEGORIES = [
 ]
 
 # IONEX VIDEO APP NAVIGATION
+def render_ionex_video_app():
+    ionex_video_init()
 
-ionex_video_init()
+    selected_page = st.session_state.get("ionex_video_page", "Discover")
 
-selected_page = st.session_state.get("ionex_video_page", "Discover")
+    if selected_page == "Discover":
+        ionex_page_discover()
 
-if selected_page == "Discover":
-    ionex_page_discover()
+    elif selected_page == "Video Workspace":
+        ionex_page_workspace()
 
-elif selected_page == "Video Workspace":
-    ionex_page_workspace()
+    elif selected_page == "Shorts & Clips":
+        ionex_page_shorts()
 
-elif selected_page == "Shorts & Clips":
-    ionex_page_shorts()
+    elif selected_page == "Creator Studio":
+        ionex_page_creator_studio()
 
-elif selected_page == "Creator Studio":
-    ionex_page_creator_studio()
+    elif selected_page == "Live & Community":
+        ionex_page_live_community()
 
-elif selected_page == "Live & Community":
-    ionex_page_live_community()
+    elif selected_page == "History":
+        ionex_page_history()
 
-elif selected_page == "History":
-    ionex_page_history()
+    elif selected_page == "Saved & Playlists":
+        ionex_page_saved_playlists()
 
-elif selected_page == "Saved & Playlists":
-    ionex_page_saved_playlists()
-
-elif selected_page == "IONEX Premium":
-    ionex_page_premium()
+    elif selected_page == "IONEX Premium":
+        ionex_page_premium()
 
 def ionex_video_styles():
     st.markdown(
@@ -2262,15 +2265,7 @@ def ionex_service_notice(feature):
         f"{feature} interface is ready. Connect the existing "
         "IONEX service to make this action operational."
     )
-
-def ionex_tap(label, action, key):
-    return st.button(
-        label,
-        key=key,
-        use_container_width=True,
-        on_click=action,
-    )
-
+    
     return  ionex_video_cards
 
 def format_views(value):
