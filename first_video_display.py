@@ -327,55 +327,6 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-    if not videos:
-        st.info("No videos available yet.")
-        return
-
-    columns = st.columns(3, gap="medium")
-
-    for index,video in enumerate(videos):
-        with columns[index%3]:
-            if isinstance(video, dict):
-                get = video.get
-            else:
-                get = lambda key, default=None: getattr(
-                    video, key, default
-                )
-
-        title = html.escape(str(get("title", "Untitled video")))
-        channel = html.escape(str(get("channel_title", get("channel", "Unknown channel"))))
-        category = html.escape(str(get("category", "Knowledge")))
-        thumbnail = html.escape(str(get("thumbnail_url", get("thumbnail", ""))), quote=True)
-        video_url = html.escape(str(get("video_url", get("url", ""))), quote=True)
-
-        with columns[index % 3]:
-
-            st.markdown(
-                """
-                <div class="ionex-video-card">
-                <a class="ionex-video-open"
-                   href="{video_url}"
-                   target="_blank"
-                   rel="noopener noreferrer">
-                    <img class="ionex-thumbnail"
-                         src="{thumbnail}"
-                         alt="Video thumbnail">
-                    <div class="ionex-video-info">
-                        <div class="ionex-video-category">
-                            {category}
-                        </div>
-                        <div class="ionex-video-title">
-                            {title}
-                        </div>
-                        <div class="ionex-video-channel">
-                            {channel}
-                        </div>
-                    </div>
-                </a>
-            </div>
-            """, 
-unsafe_allow_html=True
-)
 #------------------------------------------
 # IONEX MAIN NAVIGATION
 # -----------------------------------------
