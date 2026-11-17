@@ -566,6 +566,70 @@ def render_ionex_load_first_videos(
         
     render_ionex_discover(videos)
 
+def ionex_hero(eyebrow, title, description):
+    st.markdown(
+        f"""
+        <section class="ionex-hero">
+            <div class="ionex-hero-content">
+                <div class="ionex-hero-eyebrow">{html.escape(eyebrow)}</div>
+                <h1>{html.escape(title)}</h1>
+                <p>{html.escape(description)}</p>
+            </div>
+        </section>
+
+        <style>
+        .ionex-hero {{
+            width: 100%;
+            padding: 38px 34px;
+            margin: 12px 0 30px 0;
+            background: linear-gradient(
+                120deg,
+                #0D111C 0%,
+                #15152B 55%,
+                #10202C 100%
+            );
+            border: 1px solid rgba(167, 139, 250, 0.20);
+            border-radius: 22px;
+        }}
+
+        .ionex-hero-content {{
+            max-width: 850px;
+        }}
+
+        .ionex-hero-eyebrow {{
+            color: #67E8F9;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            margin-bottom: 14px;
+        }}
+
+        .ionex-hero h1 {{
+            color: #F3F6FF;
+            font-size: clamp(28px, 4vw, 46px);
+            font-weight: 750;
+            line-height: 1.15;
+            margin: 0 0 14px 0;
+        }}
+
+        .ionex-hero p {{
+            color: #AAB5CC;
+            font-size: 16px;
+            line-height: 1.7;
+            margin: 0;
+        }}
+
+        @media (max-width: 640px) {{
+            .ionex-hero {{
+                padding: 26px 20px;
+                border-radius: 16px;
+            }}
+        }}
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
 def ionex_page_discover(): 
     """
     Render the IONEX Discover page.
