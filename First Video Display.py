@@ -6,6 +6,7 @@ First Video Display
 
 import streamlit as st
 import html
+from All_in_One_Utility import Utility_Category, initialize_video_services
 
 
 def render_ionex_discover(videos):
@@ -106,7 +107,7 @@ def render_ionex_discover(videos):
             get = lambda key, default=None: getattr(
                 video, key, default
             )
-        channel = html.escape(str(get("channel_name", "Unknown channel")))
+        channel = html.escape(str(get("channel_name",get( "Unknown channel"))))
         category = html.escape(str(get("category", "Knowledge")))
         thumbnail = html.escape(str(get("thumbnail_url", "")), quote=True)
         video_url = html.escape(str(get("source_url", "")), quote=True)
@@ -239,7 +240,7 @@ def ionex_page_discover():
         "and turn focused learning into meaningful progress.",
     )
     render_ionex_load_first_videos(
-        category="motivation",
+        category=Utility_Category.MOTIVATION,
         query="success and growth motivation",
     )
     
