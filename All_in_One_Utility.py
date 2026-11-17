@@ -2879,18 +2879,16 @@ def ionex_page_history():
         Video history persistence across separate sessions
         depends on the application's database integration.
     """
-    ionex_hero("YOU Learning Journey",
-    "History",
-    "return to videos you have recently explored"
+    ionex_hero(
+                "YOU Learning Journey",
+                "History",
+                "return to videos you have recently explored"
     )
-    history=
-    st.session_state.get("ionex_video_history",[])
+    history=st.session_state.get("ionex_video_history",[])
 
     if not history:
-        st.info(
-            "Your Learning history will appear here as you explore videos."
-            )
-            return
+        st.info("Your Learning history will appear here as you explore videos.")
+        return
 
     ionex_video_cards(history)
 
