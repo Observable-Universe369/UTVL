@@ -666,7 +666,7 @@ class IONEXDatabase:
 
             return cursor.fetchone() is not None
 
-       def update_feedback(
+    def update_feedback(
         self,
         video_id: str,
         feedback: str,
@@ -757,7 +757,7 @@ class IONEXDatabase:
                     f"""
                     UPDATE utility_videos
                     SET {counter} = {counter} + 1,
-                        updated_at= NOW ()
+                        updated_at = NOW ()
                     WHERE source = %s 
                         AND video_id = %s
                     RETURNING video_id, source
