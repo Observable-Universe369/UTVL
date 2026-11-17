@@ -990,8 +990,9 @@ class YoutubeVideoIngestion:
         self.database=database
               
         self.api_key= (
+            api_key
             api_key if api_key is not None
-            else st.secrets.get"YOUTUBE_API_KEY",
+            else st.secrets.get("YOUTUBE_API_KEY",
             os.environ.get(
                 "YOUTUBE_API_KEY"
                 )
@@ -1312,7 +1313,7 @@ class YoutubeVideoIngestion:
             parameters["q"] = query.strip()
 
         if page_token is not None:
-            if isinstance(page_toke,str) or not strip():
+            if isinstance(page_token,str) or not page_token.strip():
                 raise ValueError("Invalid page token.")
 
         if page_token:
