@@ -534,8 +534,8 @@ st.markdown(
     """,
     unsafe_allow_html=True
 )
-st.markdown
-"""
+st.markdown(
+    """
 /* IONEX APP-STYLE NAVIGATION */
 .creator-nav a { 
   display: block; 
@@ -583,8 +583,6 @@ st.markdown
 """,
 unsafe_allow_html=True
 )
-
-#------------------------------END OF CHAT UI-----------------------------------|
 
 # ---------------------------------------------------------------------------
 # Design system
