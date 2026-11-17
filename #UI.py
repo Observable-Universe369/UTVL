@@ -534,50 +534,51 @@ st.markdown(
     """,
     unsafe_allow_html=True
 )
+        
 st.markdown(
     """
-/* IONEX APP-STYLE NAVIGATION */
-.creator-nav a { 
-  display: block; 
-  padding: 12px 14px; /* Fixed space between number and px */
-  color: #B8C2D8; 
-  text-decoration: none !important; /* Fixed invalid !=important syntax */
-  border: none; 
-  border-radius: 6px; /* Fixed space between number and px */
-  font-size: 15px; /* Fixed space between number and px */
-  font-weight: 500; 
-  transition: background 150ms ease, color 150ms ease; 
-}
+    /* IONEX APP-STYLE NAVIGATION */
+    .creator-nav a { 
+      display: block; 
+      padding: 12px 14px; /* Fixed space between number and px */
+      color: #B8C2D8; 
+      text-decoration: none !important; /* Fixed invalid !=important syntax */
+      border: none; 
+      border-radius: 6px; /* Fixed space between number and px */
+      font-size: 15px; /* Fixed space between number and px */
+      font-weight: 500; 
+      transition: background 150ms ease, color 150ms ease; 
+    }
 
-/* Hover or selected option */
-.creator-nav a:hover,
-.creator-nav a.active { 
-  background: #192333; 
-  color: #67E8F9; 
-  text-decoration: none !important; /* Fixed invalid !=important syntax */
-}
+    /* Hover or selected option */
+    .creator-nav a:hover,
+    .creator-nav a.active { 
+      background: #192333; 
+      color: #67E8F9; 
+      text-decoration: none !important; /* Fixed invalid !=important syntax */
+    }
 
-/* Remove link focus outline while retaining keyboard focus visibility */
-.creator-nav a:focus-visible { 
-    outline: 2px solid #67E8F9; 
-    outline-offset: 2px;
-}
-<style>
-:root {
-        --ionex-bg: #0e1117; /* Replace with your {BG} variable */
-        --ionex-panel: #161b22; /* Replace with your {PANEL} variable */
-        --ionex-blue: #1f6feb; /* Replace with your {BLUE} variable */
-        --ionex-violet: #8957e5; /* Replace with your {VIOLET} variable */
-        --ionex-cyan: #39d353; /* Replace with your {CYAN} variable */
-        --ionex-text: #c9d1d9; /* Replace with your {TEXT} variable */
+    /* Remove link focus outline while retaining keyboard focus visibility */
+    .creator-nav a:focus-visible { 
+        outline: 2px solid #67E8F9; 
+        outline-offset: 2px;
+    }
+    <style>
+    :root {
+    --ionex-bg: #0e1117; /* Replace with your {BG} variable */
+    --ionex-panel: #161b22; /* Replace with your {PANEL} variable */
+    --ionex-blue: #1f6feb; /* Replace with your {BLUE} variable */
+    --ionex-violet: #8957e5; /* Replace with your {VIOLET} variable */
+    --ionex-cyan: #39d353; /* Replace with your {CYAN} variable */
+    --ionex-text: #c9d1d9; /* Replace with your {TEXT} variable */
     }
 
   .stApp {
-    background: 
-      radial-gradient(ellipse at 12% 0%, rgba(184, 161, 234, 0.35), transparent 35%),
-      radial-gradient(ellipse at 92% 9%, rgba(47, 131, 190, 0.11), transparent 31%),
-      var(--ionex-bg);
-    color: var(--ionex-text);
+  background:
+  radial-gradient(ellipse at 12% 0%, rgba(184, 161, 234, 0.35), transparent 35%),
+  radial-gradient(ellipse at 92% 9%, rgba(47, 131, 190, 0.11), transparent 31%),
+  var(--ionex-bg);
+  color: var(--ionex-text);
   }
 </style>
 """,
@@ -591,7 +592,7 @@ unsafe_allow_html=True
 BG="#070910"
 PANEL="#0D111C"
 PANEL_AT="#111827"
-BORDER="#rgba(167,139,250,0.19)" 
+BORDER="rgba(167,139,250,0.19)" 
 VIOLET="#B9A1FF"
 CYAN="#67E8F9"
 BLUE="#7798FF"
@@ -624,7 +625,7 @@ pages=[
     ("radio tower","Live_community"),
 ]
 def __init__(self) -> None:
-    defaults=dict[str,Any]={
+    defaults:dict[str,Any]={
         "Ionex_video_page":"Discover",
         "Ionex_video_query":"",
         "Ionex_video_history":[],
@@ -771,14 +772,17 @@ def render_ionex_discover(videos):
     </style>
     """, unsafe_allow_html=True)
 
-    st.markdown("""
-    <div class="ionex-discover">
+    st.markdown(
+        """
+        <div class="ionex-discover">
         <div class="ionex-heading">IONEX</div>
         <div class="ionex-subheading">
             Discover knowledge. Explore ideas. Build your future.
         </div>
     </div>
-    """, unsafe_allow_html=True)
+    """, 
+    unsafe_allow_html=True
+)
 
     if not videos:
         st.info("No videos available yet.")
@@ -803,8 +807,9 @@ def render_ionex_discover(videos):
 
         with columns[index % 3]:
 
-            st.markdown(f"""
-            <div class="ionex-video-card">
+            st.markdown(
+                """
+                <div class="ionex-video-card">
                 <a class="ionex-video-open"
                    href="{video_url}"
                    target="_blank"
@@ -825,4 +830,6 @@ def render_ionex_discover(videos):
                     </div>
                 </a>
             </div>
-            """, unsafe_allow_html=True)
+            """, 
+unsafe_allow_html=True
+)
