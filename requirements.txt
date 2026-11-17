@@ -1,4 +1,3 @@
-requirements.text
 
 streamlit
 supabase
