@@ -2621,20 +2621,20 @@ def ionex_video_cards(videos):
                             {safe_age}
                             </div>
 
-                    <div class="ionex-video-description"
-                        style="font-size:12px;
-                            line-height:1.4;
-                            color:#9CA3AF;
-                            max-height:2.8em;
-                            overflow:hidden;">
-                            {safe_description}
-                        </div>
+                        <div class="ionex-video-description"
+                            style="font-size:12px;
+                                line-height:1.4;
+                                color:#9CA3AF;
+                                max-height:2.8em;
+                                overflow:hidden;">
+                                {safe_description}
+                            </div>
 
-                    </div>
-                </a>
-                """,
-                unsafe_allow_html=True,
-            )
+                            </div>
+                        </a>
+                        """,
+                        unsafe_allow_html=True,
+                    )
 
 st.markdown("### Your Learning Universe.")
 
