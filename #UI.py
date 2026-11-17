@@ -268,6 +268,20 @@ st.markdown(
 st.write("Have a great day ahead !")
 st.write("Innovation is the greatest driver of progress. Let's innovate together and create a better future for Humanity.")
 
+#------------------------------Question Insertion Mechanism----------------------
+question=st.chat_input("Ask IONEX  Anything about learning , innovation , practicality ...")
+if question:
+    st.session_state.messages.append({
+        "role":"user",
+        "content":question,
+    })
+with st.chat_messages("user"):
+     st.markdown(question)
+
+with st.chat_messages("assistant"):
+    with st.spinner("Preparing..."):
+        st.info("IONEX will response soon.")
+        
 #for message in st.session_state.message
 
 if "messages" not in st.session_state:
@@ -277,20 +291,6 @@ for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.write(message["content"])
     
-#------------------------------Question Insertion Mechanism----------------------
-question=st.chat_input("Ask IONEX  Anything about learning , innovation , practicality ...")
-if "question":
-    st.session_state.message.append({
-        "role":"user",
-        "content":question,
-    })
-with st.chat_message("user"):
-     st.markdown(question)
-
-with st.chat_message("assistant"):
-    with st.spinner("Preparing..."):
-        st.info("IONEX will response soon.")
-
 #---------------------UI of Video-Stystem-----------------------------------------------
 st.markdown(
     """
