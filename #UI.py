@@ -655,7 +655,7 @@ st.markdown(
   }
 </style>
 """,
-
+)
 def inject_style(
     BG: str = BG,
     PANEL: str = PANEL,
