@@ -256,8 +256,8 @@ class Utility_Video:
 #------------------------IONEX DataBase------------------------------------------
 
 DATABASE_URL=(
-    os.environ.get("IONEX_DATABASE_URL")
-    or st.secrets.get("IONEX_DATABASE_URL")
+    os.environ.get("DATABASE_URL")
+    or st.secrets.get("DATABASE_URL")
 )
 
 BEHAVIOUR_SCHEMA = """
