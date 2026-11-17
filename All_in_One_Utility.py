@@ -1001,8 +1001,8 @@ class YoutubeVideoIngestion:
         if not isinstance(self.api_key,str) or not self.api_key.strip():
             raise ValueError(
                 "Configure the Youtube_API_Key environment variable.")
-
-       self.api_key = self.api_key.strip()
+        if self.api_key:
+            self.api_key = self.api_key.strip()
 
         if  isinstance(timeout,bool) or not isinstance(timeout,(int,float)):
             raise TypeError("The Timeout must be positive correted value. ")
@@ -1025,7 +1025,12 @@ class YoutubeVideoIngestion:
 
         if not isinstance(video_id, str) or not video_id.strip():
             raise ValueError("Video ID cannot be empty.")
+            
+        video_id = video_id.strip()
 
+        if not video_id:
+            raise ValueError("video_id cannot be empty.")
+            
         with self.database.connection() as connection:
                 cursor=connection.execute(
                     """
@@ -1313,10 +1318,14 @@ class YoutubeVideoIngestion:
             parameters["q"] = query.strip()
 
         if page_token is not None:
-            if isinstance(page_token,str) or not page_token.strip():
-                raise ValueError("Invalid page token.")
+            if not isinstance(page_token,str) or not page_token.strip():
+                raise TypeError("Invalid page token.")if page_token is not None:
 
-        if page_token:
+            page_token = page_token.strip()
+
+            if not page_token:
+                raise ValueError("page_token cannot be empty.")
+               
             parameters["pageToken"] = page_token
 
         response = self._get_json("search", parameters)
@@ -1348,82 +1357,93 @@ class YoutubeVideoIngestion:
         max_results:int=50,
         page_token:str|None=None,
     )->dict:
+        """Discover relevant videos through the official YouTube Data API.
 
-    """Discover relevant videos through the official YouTube Data API.
+           Constructs a category-aware search query, validates the
+           search parameters and retrieves matching video IDs from
+           the YouTube search endpoint.
 
-    Constructs a category-aware search query, validates the
-    search parameters and retrieves matching video IDs from
-    the YouTube search endpoint.
+           Fetches detailed metadata for the discovered videos using
+           fetch_video_details(), then retains only videos that
+           YouTube identifies as embeddable.
 
-    Fetches detailed metadata for the discovered videos using
-    fetch_video_details(), then retains only videos that
-    YouTube identifies as embeddable.
+           Supports pagination through the YouTube API page token.
 
-    Supports pagination through the YouTube API page token.
+           Args:
+             category (Utility_Category):
+                IONEX content category used to contextualize
+                the discovery query.
 
-    Args:
-        category (Utility_Category):
-            IONEX content category used to contextualize
-            the discovery query.
+           query (str):
+            Search keywords describing the desired content.
 
-    query (str):
-        Search keywords describing the desired content.
+           max_results (int, optional):
+           Maximum number of search results to request.
+            Must be between 1 and 50. Defaults to 50.
 
-    max_results (int, optional):
-        Maximum number of search results to request.
-        Must be between 1 and 50. Defaults to 50.
+           page_token (str | None, optional):
+               YouTube pagination token used to retrieve
+                subsequent result pages. Defaults to None.
 
-    page_token (str | None, optional):
-        YouTube pagination token used to retrieve
-        subsequent result pages. Defaults to None.
+        Returns:
+            dict:
+                A dictionary containing:
+                    items (list[dict]):
+                        Normalized metadata records for
+                        embeddable videos.
 
-    Returns:
-        dict:
-            A dictionary containing:
-                items (list[dict]):
-                    Normalized metadata records for
-                    embeddable videos.
+                    next_page_token (str | None):
+                        Token for retrieving the next page,
+                        if additional results are available.
 
-                next_page_token (str | None):
-                    Token for retrieving the next page,
-                    if additional results are available.
+        Raises:
+            TypeError:
+                If category or query has an invalid type.
 
-    Raises:
-        TypeError:
-            If category or query has an invalid type.
+        ValueError:
+            If the search query is empty or max_results
+            falls outside the permitted range.
 
-    ValueError:
-        If the search query is empty or max_results
-        falls outside the permitted range.
+        Exception:
+            May propagate API, network or metadata retrieval
+            errors from the underlying methods.
 
-    Exception:
-        May propagate API, network or metadata retrieval
-        errors from the underlying methods.
+        Notes:
+            This method discovers videos and retrieves their
+            metadata. It does not create Utility_Video objects,
+            persist records in PostgreSQL, assign approval status
+            for retrieve actual video streams.
 
-    Notes:
-        This method discovers videos and retrieves their
-        metadata. It does not create Utility_Video objects,
-        persist records in PostgreSQL, assign approval status
-        for retrieve actual video streams.
+        YouTube API search and video-detail requests are
+        separate operations and consume API quota.
+        """
+        if page_token is not None:
+            if (not isinstance(page_token, str)or not page_token.strip()):
+                raise ValueError(
+                    "Page token must be a non-empty string."
+                ) 
+            page_token=page_token.strip()
+        
+        if not page_token:
+            raise ValueError("page_token cannot be empty.")
+            
+        if not isinstance(category, Utility_Category):
+            raise TypeError("category must be a Utility_Category.")
 
-    YouTube API search and video-detail requests are
-    separate operations and consume API quota.
-    """
-    if page_token is not None:
-        if (
-            not isinstance(page_token, str)
-            or not page_token.strip()
-        ):
-            raise ValueError(
-                "Page token must be a non-empty string."
-            )
+        if not isinstance(query, str):
+            raise TypeError("query must be a string.")
+
+        query = query.strip()
+
+        if not query:
+            raise ValueError("Search query cannot be empty.")
            
-    return self.search_videos(
-        limit=max_results,
-        category = category,
-        query=query,
-        page_token = page_token
-    )
+        return self.search_videos(
+            limit=max_results,
+            category = category,
+            query=query,
+            page_token = page_token
+        )
 
     def normalise_video(
         self,
