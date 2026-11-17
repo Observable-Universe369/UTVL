@@ -7,7 +7,6 @@ import streamlit as st
 from copy import deepcopy
 from urllib.parse import urlparse,parse_qs
 import re
-from __future__ import annotations
 from typing import Any 
 
 st.set_page_config(
@@ -281,7 +280,7 @@ for message in st.session_state:
         st.write(message["content"])
 
 #------------------------------Question Insertion Mechanism----------------------
-question=input("Ask IONEX  Anything about learning , innovation , practicality ...")
+question=st.input("Ask IONEX  Anything about learning , innovation , practicality ...")
 if "question":
     st.session_state.message.append({
         "role":"user",
@@ -407,7 +406,7 @@ st.markdown(
     """,
     unsafe_allow_html=True
 )
-st.nmarkdown
+st.markdown
 f"""
 /* IONEX APP-STYLE NAVIGATION */
 .creator-nav a { 
@@ -439,7 +438,7 @@ f"""
 #------------------------------END OF CHAT UI-----------------------------------|
 
 Integration
-from video_systems_ui import render_video_stystems_ui
+from video_systems_ui import render_video_systems_ui
 render_video_systems_ui()
 # ---------------------------------------------------------------------------
 # Design system
