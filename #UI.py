@@ -604,40 +604,40 @@ pages=[
     ("Play_square","video_workspace"),
     ("radio tower","Live_community"),
 ]
-def__init__(self)->None:
-defaults=dict[str,Any]={
-    "Ionex_video_page":"Discover",
-    "Ionex_video_query":"",
-    "Ionex_video_history":[],
+def __init__(self) -> None:
+    defaults=dict[str,Any]={
+        "Ionex_video_page":"Discover",
+        "Ionex_video_query":"",
+        "Ionex_video_history":[],
 
-    "Ionex_video_saved":[],
-    "Ionex_video_playlists":{"Growth_Queu":[]},
-    "Ionex_video_clip_start":0,
+        "Ionex_video_saved":[],
+        "Ionex_video_playlists":{"Growth_Queu":[]},
+        "Ionex_video_clip_start":0,
 
-    "Ionex_video_clip_end":120,
-    "Ionex_video_goal":"Understand unique information for time productivity",
-    "Ionex_video_mood":"Curious",
+        "Ionex_video_clip_end":120,
+        "Ionex_video_goal":"Understand unique information for time productivity",
+        "Ionex_video_mood":"Curious",
 
-    "Ionex_video_duration":"Any_Duration",
-    "Ionex_video_notes": {},
-    "Ionex_video_category": "All",
+        "Ionex_video_duration":"Any_Duration",
+        "Ionex_video_notes": {},
+        "Ionex_video_category": "All",
 
     "Ionex_video_custom_categories": [
-    "All",
-    "Education",
-    "Skills_Projects",
-    "Motivation",
-    "Career_Growth",
-    "University_Advanced_knowledge",
-    "Science_Research",
-    "Innovation_Ideas",
-    "Technology_Engineering",
-    "Knowledge_Documentaries",
-],
-}
+        "All",
+        "Education",
+        "Skills_Projects",
+        "Motivation",
+        "Career_Growth",
+        "University_Advanced_knowledge",
+        "Science_Research",
+        "Innovation_Ideas",
+        "Technology_Engineering",
+        "Knowledge_Documentaries",
+    ],
+    }
 
     <style>
-:root {
+:root {"""
         --ionex-bg: #0e1117; /* Replace with your {BG} variable */
         --ionex-panel: #161b22; /* Replace with your {PANEL} variable */
         --ionex-blue: #1f6feb; /* Replace with your {BLUE} variable */
