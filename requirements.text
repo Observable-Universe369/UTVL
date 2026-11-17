@@ -1,0 +1,8 @@
+requirements.text
+
+streamlit
+supabase
+psycopg[binary,pool]
+google-api-python-client
+requests
+beautifulsoup4

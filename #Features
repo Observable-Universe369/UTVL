@@ -1,0 +1,447 @@
+#Features
+#------------------------------Feedback System------------------------------------
+import re
+from urllib.parse import urlparse
+import os
+import streamlit as st
+from urllib.parse import urlencode
+import requests
+import secrets
+import hashlib
+import base64
+
+class VideoReaction(str,Enum):
+    LIKE="like"
+    DISLIKE="dislike"
+
+LIKE_REASONS=(
+    "Useful",
+    "Informative",
+    "Clear Explanation",
+    "Saved Time",
+    "Exactly As Expected",
+    "Learned Something Valuable",
+    "Practical & Actionable",
+    "Deep & Detailed",
+    "Other",
+    )
+
+DISLIKE_REASONS=(
+    "Too Basic",
+    "Too Generic",
+    "Too Advanced",
+    "Not Useful",
+    "Not As Expected",
+    "Poor Explanation",
+    "Too Long & Repitative",
+    "Inaccurate & Misleading",
+    "Other"
+    )
+class FeedbackService:
+    def __init__(self, pool):
+        self.pool = pool
+
+    def initialize(self):
+        with self.pool.connection() as conn:
+            conn.execute(
+                """
+            CREATE TABLE IF NOT EXISTS video_feedback(
+
+            user_id TEXT NOT NULL,
+            video_id TEXT NOT NULL,
+            reaction TEXT NOT NULL,
+            CHECK (reaction IN ("like","dislike"))
+
+            reason TEXT
+            updated_at TIMESTAMPTZ NOT NULL,
+            DEFAULT NOW()
+
+            PRIMARY KEY(video_id,user_id)
+            )
+        """)
+    def set_feedback(
+        self,
+        video_id,
+        user_id,
+        reaction=VideoReaction,
+        response:Optional[str]=None,
+        )->None:
+
+        if not user_id or not video_id:
+            raise ValueError ("Video_id and user_id are required.")
+
+            if not isinstance(reaction,VideoReaction):
+                raise ValueError ("Reaction should be a Videoreaction.")
+            
+            try:
+                reaction=VideoReaction(reaction)
+            except(ValueError,TypeError):
+                raise ValueError(
+                    "Reaction must be like or dislike."
+                    ) from None
+                reasons=(
+                    LIKE_REASONS 
+                    if reaction==VideoReaction.LIKE
+                    else DISLIKE_REASONS
+                )
+            if reason is not None and reason not in reasons:
+                raise("Invalid feedback reason.")
+
+            with self.pool.connection()as conn :
+                conn.execute(
+                """
+                INSERT INTO video_feedback
+                (video_id,user_id,reaction,reason)
+
+                VALUES (%s, %s ,%s ,%s)
+                ON CONFLICT(video_id,user_id)
+                DO UPDATE SET:
+                    reaction=EXCLUDE.reaction,
+                    reason=EXCLUDE.reason,
+                    updated_at=NOW()
+            """,(
+                video_id,
+                user_id,
+                raection,
+                reason,
+                ))
+
+    def remove_feedback(self,video_id:str,user_id:str)->bool:
+                with self.pool.connection()as conn:
+                    cursor = conn.execute("""
+                        DELETE FROM video_feedback
+                        WHERE user_id=%s AND video_id=%s 
+                    """,(video_id,user_id)
+                    )
+                    return cursor.rowcount>0
+
+    def get_feedback(self,video_id,user_id):
+                with self.pool.connection() as conn:
+                  cursor = conn.execute("""
+                      SELECT video_id, user_id,reaction,reason,updated_at
+                      FROM video_feedback
+                      WHERE video_id=%s AND user_id=%s
+                """,(video_id,user_id))
+                row = cursor.fetchall()
+
+                if row is None:
+                    return None
+                columns=[column.name for column in cursor.description]    
+                return dict(zip(columns,rows))
+
+    def get_counts(self,video_id:str)->dict:
+        count={"Like":0,"Dislike":0}
+                
+        with self.pool.connection()as conn:
+            rows = conn.execute("""
+                SELECT reaction COUNT(*)AS total
+                FROM video_feedback
+                WHERE video_id  = %s
+                GROUP BY reaction
+                """,(video_id)).fetchall()
+
+        for rection,count in rows():
+            count[reaction]=count
+
+        return counts
+
+#--------------------CREATOR CONTENT STORAGE-----------------------------
+
+class CreatorContentService:
+    def__init__(self,pool)
+    self.pool = pool
+    def initialize(Self):
+        with self.pool.connetion()as conn:
+            conn.execute("""
+            CREATE TABLE IF NOT EXISTS creator_content 
+                    content_id TEXT PRIMARY KEY,
+                    creator_id TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    description TEXT NOT NULL DEFAULT '',
+
+                    category TEXT NOT NULL DEFAULT 'education',
+
+                    content_type TEXT NOT NULL DEFAULT 'video',
+
+                    status TEXT NOT NULL DEFAULT 'draft'
+
+                        CHECK (status IN ('draft', 'published')),
+
+                    media_url TEXT,
+                    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+             """)
+
+            conn.execute("""
+                CREATE INDEX IF NOT EXISTS idx_creator_content_owner
+                ON creator_content (creator_id, updated_at DESC)
+            """)
+
+            def search(
+                self,
+                creator_id,
+                query:str="",
+                limit:int=250,
+            ) -> list[dict]:
+                if not isinstance(creator_id,str) or not creator_id.strip():
+                    raise ValueError("An Authenticated Creator ID received.")
+
+                if not isinstance(query,str):
+                    raise TypeError("Query should be in string format.")
+
+            if isinstance(limit,bool) or not isinstance(limit,int):
+                raise TypeError("Limit has to be in integer format.")
+
+            if not 1 <= limit <= 251:
+                raise ValueError("Limit has to be between 1 and 251.")
+
+            term = query.strip()
+            pattern = f"%{term}%"
+
+            with self.pool.connection()as conn:
+                cursor = conn.execute(""" 
+            SELECT
+            content_id, title, description, category,
+
+            content_type, status, media_url,
+            created_at, updated_at,
+            FROM creator_content
+            WHERE creator_id = %s
+            AND (
+                %s = ''
+                OR title ILIKE %s
+                          OR description ILIKE %s
+                          OR category ILIKE %s
+                  )
+            ORDERBY updated_at DESC
+            LIMIT %s
+            
+            """,(
+                creator_id,
+                term,
+                pattern,
+                pattern,
+                pattern,
+                limit,
+            ))
+
+            columns = [column.name for column in cursor.description]  
+
+            return[
+                dict(zip(colums,rows))
+                for row in cursor.fetchall()
+                ]
+
+# ============================================================
+# IONEX CREATOR CONTENT STORAGE
+# Uses the existing PostgreSQL pool.
+# ============================================================
+
+#--------------------------------------------------------------------------------------
+# IONEX CREATOR 
+#--------------------------------------------------------------------------------------
+
+def render_creator_studio(content_service,creator_id):
+    """
+    Render the IONEX Creator Studio Procession.
+    """ 
+    studio_sections = [
+        ("layout-dashboard", "Dashboard"),
+        ("circle-plus", "Create"),
+        ("clapperboard", "Content"),
+        ("chart-no-axes-combined", "Analytics"),
+        ("users", "Community"),
+        ("message-square", "Comments"),
+        ("list-video", "Playlists"),
+        ("settings-2", "Settings"),
+    ]
+
+    valid_section={
+        label for label in valid_sections
+        }
+    requested_section = st.query_params.get(
+        "creator_section","Dashboard"
+    )
+
+    if requested_section not in valid_sections:
+        requested_section = "Dashboard"
+
+    st.session_state.creator_studio_section = requested_section
+
+    st.markdown("""
+        <style>
+        .creator-eyebrow {
+            color: #67E8F9;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            margin: 12px 0 8px;
+        }
+        .creator-panel {
+            background: #0D111C;
+            border: 1px solid rgba(185,161,255,.20);
+            border-left: 3px solid #67E8F9;
+            padding: 20px;
+            margin: 8px 0;
+        }
+        .creator-muted {
+            color: #94A3B8;
+            font-size: 13px;
+        }
+        div.stButton > button {
+            border-radius: 0;
+            min-height: 42px;
+            font-weight: 600;
+        }
+        div.stButton > button:hover {
+            border-color: #67E8F9;
+            color: #67E8F9;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.title("IONEX CREATOR NEXUS")
+    st.caption("Think.Build.Share.Scale")
+    st.write(" Create Knowledge . Build Skills . Grow Humanity .")
+
+    st.markdown(
+        '<div class="creator-eyebrow">'
+        'IONEX / CREATOR WORKSPACE</div>',
+        unsafe_allow_html=True,
+    )
+    columns=st.columns(4)
+
+    for index (label,icon_name)in Enumerate(studio_Sections):
+        with columns[index % 4]:
+            active_class=(
+                "active" if is_active else ""
+                )
+            href = "?creator_section="+quote(label,safe = "")
+                
+from urllib.parse import quote
+
+st.markdown(
+    f"""
+    <div style="padding: 10px 0;">
+        <a href="?creator_section={quote(label, safe='')}"
+           target="_self"
+           style="
+               color: {'#67E8F9' if is_active else '#B8C2D8'};
+               text-decoration: none;
+               font-size: 16px;
+               font-weight: {'700' if is_active else '500'};
+           ">
+            {label}
+        </a>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+# Render the selected section.     
+
+active_section=st.session_state.creator_studio_section
+
+if active_section=="Dashboard":
+    st.header("Creator Dashboard")
+    st.write("Creator Studio")
+
+elif active_section=="Creat":
+    st.header("Create")
+    st.write("Build Useful and innovative content for IONEX.")
+
+elif active_section=="Content":
+    st.header("Your Content")
+    st.write(
+            "Manage your uploaded videos, drafts, and published content."
+        )
+
+elif active_section == "Analytics":
+    st.header("Analytics")
+    st.write(
+            "View content performance and audience engagement."
+    )
+
+elif active_section == "Community":
+    st.header("Community")
+    st.write(
+            "Manage your creator community and audience interactions."
+    )
+
+elif active_section == "Comments":
+    st.header("Comments")
+    st.write(
+            "Review and manage comments on your content."
+    )
+
+elif active_section == "Playlists":
+    st.header("Playlists")
+    st.write(
+            "Organize educational videos into learning playlists."
+    )
+
+elif active_section == "Settings":
+    st.header("Creator Settings")
+    st.write(
+            "Manage your creator profile and publishing preferences."
+    )
+
+elif active_section == "Search & Destinations":
+    st.header("Search & Destinations")
+    st.caption(
+            "Discover useful resources and share destinations with learners."
+    )
+    search_query=st.text_input(
+    "Search",
+    placeholder="Search your videos , drafts and spark content.",
+    label_visibility="collapsed",
+    key="Creator_content_search",
+)
+elif active_section == "Analytics":
+    st.header("Analytics")
+    st.caption("Understand how your content performs.")
+
+elif active_section == "Community":
+    st.header("Community")
+    st.caption("Connect with your learning audience.")
+
+elif active_section == "Comments":
+    st.header("Comments")
+    st.caption("Manage conversations around your content.")
+
+elif active_section == "Playlists":
+    st.header("Playlists")
+    st.caption("Organize videos into learning paths.")
+
+elif active_section == "Settings":
+    st.header("Settings")
+    st.caption("Manage your creator preferences.")
+
+#--------------------------------------------------------------------------------------
+# IONEX - Canva Integration for Creator's editing
+#--------------------------------------------------------------------------------------
+
+CANVA_AUTHORIZE_URL = "https://www.canva.com/api/oauth/authorize"
+CANVA_TOKEN_URL = "https://api.canva.com/rest/v1/oauth/token"
+CANVA_DESIGNS_URL = "https://api.canva.com/rest/v1/designs"
+
+def config():
+    return{
+        "client_id":os.getenv(
+            "CANVA_CLIENT_ID",
+            "").strip(),
+
+        "redirect_uri":os.getenv(
+            "CANVA_REDIRECT_URI",
+            "").strip(),
+
+        "client_secret":os.getenv(
+            "CANVA_SECRET",""
+            ).strip(),
+
+        "scopes":os.getenv(
+            "CANVA_SCOPES",
+            "design:meta:read"
+            ).strip(),
+    }

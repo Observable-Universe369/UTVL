@@ -1,0 +1,706 @@
+#UI.py
+#----------------------------------Initial Mechanism-------------------------------
+from __future__ import annotations
+from All_in_one_Utility import ionex_page_discover
+import os
+import streamlit as st
+from copy import deepcopy
+from urllib.parse import urlparse,parse_qs
+import re
+from __future__ import annotations
+from typing import Any 
+
+st.set_page_config(
+    page_title="Ionex", 
+    page_icon="⚡",
+    layout="wide",
+)
+if "page"not in st.session_state:
+      st.session_state.page="Home"
+      
+page=st.session_state.page
+
+st.title("IONEX")
+st.subheader("Zero Distraction for Continuous Learning & Career Growth.")
+st.subheader("How can I help you today ?")
+
+#------------------------------IONEX NAVIGATION------------------------------------
+
+navigation=st.container()
+with navigation:
+      st.markdown(
+            """
+       <style>
+       /*============================================================================
+       #                      IONEX MASTER NAVIGATION SYSTEM
+       ==============================================================================*/
+
+       /*============================================================================
+        #                MAIN NAVIGATION CENTER
+        ============================================================================*/
+        
+
+        .ionex-navigation{
+        width:100%;
+        padding:14px;
+        margin:10px 0 35px 0;
+        background:rgba(0,0,0,0.85);
+        border:1px solid rgba(255,255,255,0.12);
+        box-shadow:
+        0 0 10px blur rgba(255,255,255,0.05),
+        inset 0 0 20px blur rgba(255,255,255,0.03);
+        backdrop-filter;blur(10px)
+        }
+
+
+        /*--------------------------------------------------------------------------
+                                NAVIGATION TITLE 
+        ----------------------------------------------------------------------------*/
+        .ionex-nav-title{
+        text-align:center;
+        color:white;
+        font-size:12px;
+        font-weight:600;
+        letter-spacing:3px;
+        margin-bottom:10px;
+        text-shadow:
+        0 0 5px rgba(255,255,255,0.7),
+        0 0 12px rgba(255,255,255,0.3);
+
+        }
+        /*----------------------------------------------------------------------------
+        IONEX GLOWING LINE
+        ------------------------------------------------------------------------------*/
+        .ionex-nav-line{
+        width:70%;
+        height: 1px;
+        margin:0 auto 14px auto;
+        background:rgba(255,255,255,0.7);
+        box-shadow:
+        0 0 5px rgba(255,255,255,0.5),
+        0 0 12px rgba(255,255,255,0.25);
+        }
+        /*----------------------------------------------------------------------------
+        IONEX NAVIGATION LAYOUT
+        ------------------------------------------------------------------------------*/
+        .ionex-nav{
+        display:flex;
+        flex-wrap:says;
+        justify-content:center;
+        gap:12px
+        }
+        /*-----------------------------------------------------------------------------
+        COMMON NAVIGATION BUTTON DESIGN
+        -------------------------------------------------------------------------------*/
+        .ionex-nav a{
+        position:relative;
+        display:inline-block;
+        padding:11px 18px;
+        color:white;
+        background:rgba(0,0,0,0.75);
+        font-size:14px;
+        font-weight:600;
+        letter-spacing:0.3px;
+        text-decoration:none;
+        border:1px solid;
+        border-radius:11px;
+        transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        backgroundd 0.2s ease;
+        }
+        /*---------------------------------------------------------------------------
+          🏠 HOME - CYAN
+         ----------------------------------------------------------------------------*/
+         .ionex-home{
+         border-color:#00f7ff!important;
+         box-shadow:
+         0 0 5px #00f7ff,
+         0 0 12px rgba(0,247,255,0.45),
+         0 0 6px rgba(0,247,255,0.12);
+         }
+         .ionex-home-hover:hover
+         background: rgab(0,247,255,0.08);
+         transform:translateY(-3px);
+         box-shadow:
+         0 0 8px #00f7ff;
+         0 0 18px #00f7ff;
+         0 0 35px rgba(0,247,255,0.7)
+         inset 0 0 12px rgba(0,247,255,0.2)
+         }
+
+         /* ========================================================================
+            🧠 LEARNING — BLUE
+            =========================================================================*/
+
+         .ionex-learning{
+         border-color:#008cff !important;
+         box-shadow:
+         0 0 5px #008cff,
+         0 0 12px rgba(0,140,255,0.45),
+         inset 0 0 6px rgba(0,140,255,0.12);
+         }
+         .ionex-hover:hover{
+         background:rgba(0,140,255,0.08);
+         transform:translateY(-3px);
+         box-shadow:
+         0 0 8px #008cff,
+         0 0 18px #008cff,
+         0 0 35px rgba(0,140,255,0.7),
+         inset 0 0 12px rgba(0,140,255,0.2)
+         }
+         /* ========================================================================
+         🧪 LABS — VIOLET
+            ========================================================================= */
+         .ionex-labs{
+         border-color:#a855f7!important;
+         box-shadow:
+         0 0 5px #a855f7,
+         0 0 12px rgba(168,85,247,0.45),
+         inset 0 0 6px rgba(168,85,247,0.12)
+         }
+         .ionex-labs-hover:hover{
+         0 0 8px #}
+# Store the selected workspace in Streamlit session state
+""")
+
+
+#------------------------------IONEX NAVIGATION------------------------------------
+
+       
+if page == "Home":
+        st.title("🏠 Welcome to IONEX")
+
+        st.subheader("⚡ Learn. Build. Innovate.")
+        st.write("Prove your ⚡ Lightning Fast Intelligence.")
+        st.write("🧠 Learn powerful concepts.")
+        st.write("🧪 Experiment with real-world ideas.")
+        st.write("💻 Build practical projects.")
+        st.write("🚀 Explore the technologies of tomorrow.")
+        st.write("🎯 Turn knowledge into action.")
+
+        st.divider()
+
+        st.write("🌌 Your workspace for continuous learning and innovation.")
+        
+elif page=="Learning":
+    ionex_page_discover()
+         st.title("🧠 Learning ")
+         st.subheader("Learning & Development")
+    
+         st.write("Build knowledge , understand concept and develop skills ")
+         st.write("• Learning ")
+         st.write("• Books & Study Material")
+         st.write("• Courses & Resources")
+         st.write("• Study Plans & Cycles of acheivements")
+         st.write("• Practice")
+
+elif page=="Labs":
+        st.title("🧪 Labs")
+        st.subheader("Practical Intelligence Environment")
+
+        st.write("Experiment , simulate , build & test ideas")
+
+        st.write("• 💻 Coding ")
+        st.write("• 📈 Trading ")
+        st.write("• ⚛️ Physics")
+        st.write("• 🤖 Robotics")
+        st.write("• 🚀 Aerospace")
+        st.write("• 🔬 Scientific Laboratory")
+        st.write("• ⚡ Electronics")
+
+
+elif page == "Career & Business":
+        st.title("💼 Career & Business")
+        st.subheader("Career, Business & Market Intelligence")
+
+        st.write("• 📈 Stock Market")
+        st.write("• 💼 Business")
+        st.write("• 🎯 Career")
+        st.write("• 🚀 Projects")
+        st.write("• 🪙 Investment")
+
+
+elif page == "Ideas & Future":
+
+        st.title("🚀 Ideas & Future")
+        st.subheader("Innovation & Future Technology")
+
+        st.write("• 💡 Ideas")
+        st.write("• 🔬 Research")
+        st.write("• 🌌 Future Technologies")
+        st.write("• 🛠️ Project Concepts")
+
+elif page == "Library":
+
+        st.title("📚 Library")
+        st.subheader("Active Knowledge Collection")
+        st.write("• 📖 Books")
+        st.write("• 📄 PDFs")
+        st.write("• 📝 Notes")
+        st.write("• 🔖 Saved Resources")
+
+
+elif page == "Progress":
+
+        st.title("📊 Progress")
+        st.subheader("Development & Execution Dashboard")
+
+        st.write("• 🧠 Learning Progress")
+        st.write("• 🧪 Lab Activity")
+        st.write("• 🚀 Project Progress")
+        st.write("• 📚 Reading Consistency")
+        st.write("• 🎯 Skill Development")
+        st.write("• 🏦 Investment Rise and Decay")
+
+#-------------------------Back stage-------------------------------------------
+
+st.markdown(
+    """
+    <style>
+.stApp {
+    
+        background: #000000;
+        text_input:#FFFFFF;
+
+        }
+    </style>
+    """,
+    
+    unsafe_allow_html=True
+)
+
+#--------------------------Greeting----------------------------------------------
+
+st.write("Have a great day ahead !")
+st.write("Innovation is the greatest driver of progress. Let's innovate together and create a better future for all.")
+
+#for message in st.session_state.message
+for message in st.session_state:
+    with st.chat_message(message["role"]):
+        st.write(message["content"])
+
+#------------------------------Question Insertion Mechanism----------------------
+question=input("Ask IONEX  Anything about learning , innovation , practicality ...")
+if "question":
+    st.session_state.message.append({
+        "role":"user",
+        "content":question,
+    })
+with st.chat_message("user"):
+     st.markdown(question)
+
+with st.chat_message("assistant"):
+    with st.spinner("Preparing..."):
+        st.info("IONEX will response soon.")
+
+#---------------------UI of Video-Stystem-----------------------------------------------
+st.markdown(
+    """
+    <style>
+
+    /* MAIN APPLICATION BACKGROUND */
+    .stApp {
+        background: #070910;
+        color: #F4F7FF;
+    }
+
+    /* MAIN CONTENT WIDTH AND SPACING */
+    .block-container {
+        padding-top: 2rem;
+        padding-bottom: 3rem;
+        max-width: 1500px;
+    }
+
+    /* HEADINGS */
+    h1, h2, h3 {
+        color: #F4F7FF !important;
+        letter-spacing: 0.4px;
+    }
+
+    /* BODY TEXT */
+    p, label, .stMarkdown {
+        color: #D7DEEE;
+    }
+
+    /* CHAT INPUT CONTAINER */
+    [data-testid="stChatInput"] {
+        border: 1px solid #263448;
+        border-radius: 10px;
+        background: #0D111C;
+        box-shadow: 0 0 12px rgba(103, 232, 249, 0.08);
+    }
+
+    [data-testid="stChatInput"]:focus-within {
+        border-color: #67E8F9;
+        box-shadow:
+            0 0 8px rgba(103, 232, 249, 0.25),
+            0 0 22px rgba(103, 232, 249, 0.08);
+    }
+
+    [data-testid="stChatInput"] textarea {
+        color: #F4F7FF !important;
+        caret-color: #67E8F9;
+    }
+
+    [data-testid="stChatInput"] textarea::placeholder {
+        color: #8290A8 !important;
+    }
+
+    /* CHAT MESSAGE CARDS */
+    [data-testid="stChatMessage"] {
+        background: #0D111C;
+        border: 1px solid #1D293A;
+        border-radius: 8px;
+        padding: 16px;
+        margin-bottom: 12px;
+    }
+
+    /* USER MESSAGE ACCENT */
+    [data-testid="stChatMessage"]:has(
+        [data-testid="chatAvatarIcon-user"]
+    ) {
+        border-left: 3px solid #67E8F9;
+    }
+
+    /* ASSISTANT MESSAGE ACCENT */
+    [data-testid="stChatMessage"]:has(
+        [data-testid="chatAvatarIcon-assistant"]
+    ) {
+        border-left: 3px solid #B9A1FF;
+    }
+
+    /* DIVIDERS */
+    hr {
+        border-color: #202B3D !important;
+    }
+
+    /* ALERTS AND STATUS PANELS */
+    [data-testid="stAlert"] {
+        background: #101624;
+        border: 1px solid #263448;
+        border-radius: 8px;
+        color: #E7EEFF;
+    }
+
+    /* TEXT INPUTS AND SELECTS */
+    input, textarea {
+        color: #F4F7FF !important;
+    }
+
+    /* SELECTION COLOR */
+    ::selection {
+        background: #24576B;
+        color: #FFFFFF;
+    }
+
+    /* REMOVE EXCESSIVE TOP-LEVEL DECORATION */
+    #MainMenu {
+        visibility: hidden;
+    }
+
+    footer {
+        visibility: hidden;
+    }
+
+    </style>
+    """,
+    unsafe_allow_html=True
+)
+st.nmarkdown
+f"""
+/* IONEX APP-STYLE NAVIGATION */
+.creator-nav a { 
+  display: block; 
+  padding: 12px 14px; /* Fixed space between number and px */
+  color: #B8C2D8; 
+  text-decoration: none !important; /* Fixed invalid !=important syntax */
+  border: none; 
+  border-radius: 6px; /* Fixed space between number and px */
+  font-size: 15px; /* Fixed space between number and px */
+  font-weight: 500; 
+  transition: background 150ms ease, color 150ms ease; 
+}
+
+/* Hover or selected option */
+.creator-nav a:hover,
+.creator-nav a.active { 
+  background: #192333; 
+  color: #67E8F9; 
+  text-decoration: none !important; /* Fixed invalid !=important syntax */
+}
+
+/* Remove link focus outline while retaining keyboard focus visibility */
+.creator-nav a:focus-visible { 
+    outline: 2px solid #67E8F9; 
+    outline-offset: 2px;
+}
+"""
+#------------------------------END OF CHAT UI-----------------------------------|
+
+Integration
+from video_systems_ui import render_video_stystems_ui
+render_video_systems_ui()
+# ---------------------------------------------------------------------------
+# Design system
+# ---------------------------------------------------------------------------
+"""
+BG="#070910"
+PANEL="#0D111C"
+PANEL_AT="#111827"
+BORDER="#rgba(167,139,250,0.19)" 
+VIOLET="#B9A1FF"
+CYAN="#67E8F9"
+BLUE="#7798FF"
+MUTED="#9AAA6BD"
+TEXT="#F3F6FF"
+
+#Categories
+
+categories=[
+    "All",
+    "Education",
+    "Skills_Projects",
+    "Motivation",
+    "Career_Growth",
+    "University_Advanced_knowledge",
+    "Science_Research",
+    "Innovation_Ideas",
+    "Technology_Engineering",
+    "Knowledge_Documentaries",
+]
+
+pages=[
+    ("clapperboard","shorts & clips"),
+    ("gem","Ionex Premium "),
+    ("workflow","Creator studio"),
+    ("orbit","Discover"),
+    ("history","History"),
+    ("bookmark_checked","Saved & Playlists"),
+    ("Play_square","video_workspace"),
+    ("radio tower","Live_community"),
+]
+def__init__(self)->None:
+defaults=dict[str,Any]={
+    "Ionex_video_page":"Discover",
+    "Ionex_video_query":"",
+    "Ionex_video_history":[],
+
+    "Ionex_video_saved":[],
+    "Ionex_video_playlists":{"Growth_Queu":[]},
+    "Ionex_video_clip_start":0,
+
+    "Ionex_video_clip_end":120,
+    "Ionex_video_goal":"Understand unique information for time productivity",
+    "Ionex_video_mood":"Curious",
+
+    "Ionex_video_duration":"Any_Duration",
+    "Ionex_video_notes": {},
+    "Ionex_video_category": "All",
+
+    "Ionex_video_custom_categories": [
+    "All",
+    "Education",
+    "Skills_Projects",
+    "Motivation",
+    "Career_Growth",
+    "University_Advanced_knowledge",
+    "Science_Research",
+    "Innovation_Ideas",
+    "Technology_Engineering",
+    "Knowledge_Documentaries",
+],
+}
+
+    <style>
+:root {
+        --ionex-bg: #0e1117; /* Replace with your {BG} variable */
+        --ionex-panel: #161b22; /* Replace with your {PANEL} variable */
+        --ionex-blue: #1f6feb; /* Replace with your {BLUE} variable */
+        --ionex-violet: #8957e5; /* Replace with your {VIOLET} variable */
+        --ionex-cyan: #39d353; /* Replace with your {CYAN} variable */
+        --ionex-text: #c9d1d9; /* Replace with your {TEXT} variable */
+    }
+
+  .stApp {
+    background: 
+      radial-gradient(ellipse at 12% 0%, rgba(184, 161, 234, 0.35), transparent 35%),
+      radial-gradient(ellipse at 92% 9%, rgba(47, 131, 190, 0.11), transparent 31%),
+      var(--ionex-bg);
+    color: var(--ionex-text);
+  }
+</style>
+""",
+
+def inject_style(
+    BG: str = BG,
+    PANEL: str = PANEL,
+    BLUE: str = BLUE,
+    VIOLET: str = VIOLET,
+    CYAN: str = CYAN,
+    TEXT: str = TEXT,
+) -> None:
+
+    st.markdown(
+        f"""
+        <style>
+        :root {{
+            --ionex-bg: {BG};
+            --ionex-panel: {PANEL};
+            --ionex-blue: {BLUE};
+            --ionex-violet: {VIOLET};
+            --ionex-cyan: {CYAN};
+            --ionex-text: {TEXT};
+        }}
+
+        .stApp {{
+            background:
+                radial-gradient(ellipse at 12% 0%,
+                    rgba(184, 161, 234, 0.18), transparent 35%),
+                radial-gradient(ellipse at 92% 9%,
+                    rgba(47, 131, 190, 0.11), transparent 31%),
+                var(--ionex-bg);
+            color: var(--ionex-text);
+        }}
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+#======================================================================================
+#  FIRST VIDEO  DISPLAY
+#======================================================================================
+
+import streamlit as st
+import html
+
+
+def render_ionex_discover(videos):
+
+    st.markdown("""
+    <style>
+    .ionex-discover {
+        color: #E8ECF8;
+        font-family: Inter, sans-serif;
+    }
+
+    .ionex-heading {
+        font-size: 27px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        margin-bottom: 5px;
+    }
+
+    .ionex-subheading {
+        color: #8995B2;
+        font-size: 13px;
+        margin-bottom: 25px;
+    }
+
+    .ionex-video-card {
+        background: #0D111C;
+        border: 1px solid #20283B;
+        border-radius: 14px;
+        overflow: hidden;
+        margin-bottom: 20px;
+        transition: border-color .2s ease;
+    }
+
+    .ionex-video-card:hover {
+        border-color: #718BFF;
+    }
+
+    .ionex-thumbnail {
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+        display: block;
+    }
+
+    .ionex-video-info {
+        padding: 14px;
+    }
+
+    .ionex-video-title {
+        color: #F1F4FF;
+        font-size: 15px;
+        font-weight: 650;
+        line-height: 1.5;
+        margin-bottom: 8px;
+    }
+
+    .ionex-video-channel {
+        color: #929DB7;
+        font-size: 12px;
+    }
+
+    .ionex-video-category {
+        color: #79DFFF;
+        font-size: 10px;
+        letter-spacing: 1px;
+        margin-bottom: 8px;
+        text-transform: uppercase;
+    }
+
+    .ionex-video-open {
+        display: block;
+        text-decoration: none;
+        color: inherit;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+
+    st.markdown("""
+    <div class="ionex-discover">
+        <div class="ionex-heading">IONEX</div>
+        <div class="ionex-subheading">
+            Discover knowledge. Explore ideas. Build your future.
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    if not videos:
+        st.info("No videos available yet.")
+        return
+
+    columns = st.columns(3, gap="medium")
+
+    for index, video in enumerate(videos):
+
+        if isinstance(video, dict):
+            get = video.get
+        else:
+            get = lambda key, default=None: getattr(
+                video, key, default
+            )
+
+        title = html.escape(str(get("title", "Untitled video")))
+        channel = html.escape(str(get("channel_title", get("channel", "Unknown channel"))))
+        category = html.escape(str(get("category", "Knowledge")))
+        thumbnail = html.escape(str(get("thumbnail_url", get("thumbnail", ""))), quote=True)
+        video_url = html.escape(str(get("video_url", get("url", ""))), quote=True)
+
+        with columns[index % 3]:
+
+            st.markdown(f"""
+            <div class="ionex-video-card">
+                <a class="ionex-video-open"
+                   href="{video_url}"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    <img class="ionex-thumbnail"
+                         src="{thumbnail}"
+                         alt="Video thumbnail">
+                    <div class="ionex-video-info">
+                        <div class="ionex-video-category">
+                            {category}
+                        </div>
+                        <div class="ionex-video-title">
+                            {title}
+                        </div>
+                        <div class="ionex-video-channel">
+                            {channel}
+                        </div>
+                    </div>
+                </a>
+            </div>
+            """, unsafe_allow_html=True)
