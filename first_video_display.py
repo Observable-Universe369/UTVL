@@ -499,7 +499,7 @@ def render_ionex_discover(videos):
 
         with columns[index % 3]:
             st.markdown(
-                """
+                f"""
                 <div class="ionex-video-card">
                 <img
                 class="ionex-thumbnail"
