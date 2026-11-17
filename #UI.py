@@ -27,8 +27,7 @@ st.subheader("How can I help you today ?")
 navigation = st.container()
 
 with navigation:
-    st.markdown(
-        """
+    st.markdown("""
         <style>
 
         /* ============================================================
@@ -536,7 +535,7 @@ st.markdown(
     unsafe_allow_html=True
 )
 st.markdown
-f"""
+"""
 /* IONEX APP-STYLE NAVIGATION */
 .creator-nav a { 
   display: block; 
