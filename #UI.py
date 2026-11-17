@@ -27,135 +27,135 @@ st.subheader("How can I help you today ?")
 navigation=st.container()
 with navigation:
       st.markdown(
-            """
-       <style>
-       /*============================================================================
-       #                      IONEX MASTER NAVIGATION SYSTEM
-       ==============================================================================*/
+          """
+          <style>
+           /*============================================================================
+           #                      IONEX MASTER NAVIGATION SYSTEM
+           ==============================================================================*/
 
-        .ionex-navigation{
-        width:100%;
-        padding:14px;
-        margin:10px 0 35px 0;
-        background:rgba(0,0,0,0.85);
-        border:1px solid rgba(255,255,255,0.12);
-        box-shadow:
-        0 0 10px blur rgba(255,255,255,0.05),
-        inset 0 0 20px blur rgba(255,255,255,0.03);
-        backdrop-filter;blur(10px)
-        }
+            .ionex-navigation{
+            width:100%;
+            padding:14px;
+            margin:10px 0 35px 0;
+            background:rgba(0,0,0,0.85);
+            border:1px solid rgba(255,255,255,0.12);
+            box-shadow:
+            0 0 10px blur rgba(255,255,255,0.05),
+            inset 0 0 20px blur rgba(255,255,255,0.03);
+            backdrop-filter;blur(10px)
+            }
 
 
-        /*--------------------------------------------------------------------------
+            /*--------------------------------------------------------------------------
                                 NAVIGATION TITLE 
-        ----------------------------------------------------------------------------*/
-        .ionex-nav-title{
-        text-align:center;
-        color:white;
-        font-size:12px;
-        font-weight:600;
-        letter-spacing:3px;
-        margin-bottom:10px;
-        text-shadow:
-        0 0 5px rgba(255,255,255,0.7),
-        0 0 12px rgba(255,255,255,0.3);
+            ----------------------------------------------------------------------------*/
+            .ionex-nav-title{
+            text-align:center;
+            color:white;
+            font-size:12px;
+            font-weight:600;
+            letter-spacing:3px;
+            margin-bottom:10px;
+            text-shadow:
+            0 0 5px rgba(255,255,255,0.7),
+            0 0 12px rgba(255,255,255,0.3);
 
-        }
-        /*----------------------------------------------------------------------------
-        IONEX GLOWING LINE
-        ------------------------------------------------------------------------------*/
-        .ionex-nav-line{
-        width:70%;
-        height: 1px;
-        margin:0 auto 14px auto;
-        background:rgba(255,255,255,0.7);
-        box-shadow:
-        0 0 5px rgba(255,255,255,0.5),
-        0 0 12px rgba(255,255,255,0.25);
-        }
-        /*----------------------------------------------------------------------------
-        IONEX NAVIGATION LAYOUT
-        ------------------------------------------------------------------------------*/
-        .ionex-nav{
-        display:flex;
-        flex-wrap:says;
-        justify-content:center;
-        gap:12px
-        }
-        /*-----------------------------------------------------------------------------
-        COMMON NAVIGATION BUTTON DESIGN
-        -------------------------------------------------------------------------------*/
-        .ionex-nav a{
-        position:relative;
-        display:inline-block;
-        padding:11px 18px;
-        color:white;
-        background:rgba(0,0,0,0.75);
-        font-size:14px;
-        font-weight:600;
-        letter-spacing:0.3px;
-        text-decoration:none;
-        border:1px solid;
-        border-radius:11px;
-        transition:
-        transform 0.2s ease,
-        box-shadow 0.2s ease,
-        backgroundd 0.2s ease;
-        }
-        /*---------------------------------------------------------------------------
-          🏠 HOME - CYAN
-         ----------------------------------------------------------------------------*/
-         .ionex-home{
-         border-color:#00f7ff!important;
-         box-shadow:
-         0 0 5px #00f7ff,
-         0 0 12px rgba(0,247,255,0.45),
-         0 0 6px rgba(0,247,255,0.12);
-         }
-         .ionex-home-hover:hover
-         background: rgab(0,247,255,0.08);
-         transform:translateY(-3px);
-         box-shadow:
-         0 0 8px #00f7ff;
-         0 0 18px #00f7ff;
-         0 0 35px rgba(0,247,255,0.7)
-         inset 0 0 12px rgba(0,247,255,0.2)
-         }
+            }
+            /*----------------------------------------------------------------------------
+            IONEX GLOWING LINE
+            ------------------------------------------------------------------------------*/
+            .ionex-nav-line{
+            width:70%;
+            height: 1px;
+            margin:0 auto 14px auto;
+            background:rgba(255,255,255,0.7);
+            box-shadow:
+            0 0 5px rgba(255,255,255,0.5),
+            0 0 12px rgba(255,255,255,0.25);
+            }
+            /*----------------------------------------------------------------------------
+            IONEX NAVIGATION LAYOUT
+            ------------------------------------------------------------------------------*/
+            .ionex-nav{
+            display:flex;
+            flex-wrap:says;
+            justify-content:center;
+            gap:12px
+            }
+            /*-----------------------------------------------------------------------------
+            COMMON NAVIGATION BUTTON DESIGN
+            -------------------------------------------------------------------------------*/
+            .ionex-nav a{
+            position:relative;
+            display:inline-block;
+            padding:11px 18px;
+            color:white;
+            background:rgba(0,0,0,0.75);
+            font-size:14px;
+            font-weight:600;
+            letter-spacing:0.3px;
+            text-decoration:none;
+            border:1px solid;
+            border-radius:11px;
+            transition:
+            transform 0.2s ease,
+            box-shadow 0.2s ease,
+            backgroundd 0.2s ease;
+            }
+            /*---------------------------------------------------------------------------
+              🏠 HOME - CYAN
+             ----------------------------------------------------------------------------*/
+             .ionex-home{
+             border-color:#00f7ff!important;
+             box-shadow:
+             0 0 5px #00f7ff,
+             0 0 12px rgba(0,247,255,0.45),
+             0 0 6px rgba(0,247,255,0.12);
+             }
+             .ionex-home-hover:hover
+             background: rgab(0,247,255,0.08);
+             transform:translateY(-3px);
+             box-shadow:
+             0 0 8px #00f7ff;
+             0 0 18px #00f7ff;
+             0 0 35px rgba(0,247,255,0.7)
+             inset 0 0 12px rgba(0,247,255,0.2)
+             }
 
-         /* ========================================================================
-            🧠 LEARNING — BLUE
-            =========================================================================*/
+             /* ========================================================================
+                🧠 LEARNING — BLUE
+                =========================================================================*/
 
-         .ionex-learning{
-         border-color:#008cff !important;
-         box-shadow:
-         0 0 5px #008cff,
-         0 0 12px rgba(0,140,255,0.45),
-         inset 0 0 6px rgba(0,140,255,0.12);
-         }
-         .ionex-hover:hover{
-         background:rgba(0,140,255,0.08);
-         transform:translateY(-3px);
-         box-shadow:
-         0 0 8px #008cff,
-         0 0 18px #008cff,
-         0 0 35px rgba(0,140,255,0.7),
-         inset 0 0 12px rgba(0,140,255,0.2)
-         }
-         /* ========================================================================
-         🧪 LABS — VIOLET
-            ========================================================================= */
-         .ionex-labs{
-         border-color:#a855f7!important;
-         box-shadow:
-         0 0 5px #a855f7,
-         0 0 12px rgba(168,85,247,0.45),
-         inset 0 0 6px rgba(168,85,247,0.12)
-         }
-         .ionex-labs-hover:hover{
-         0 0 8px #}
-# Store the selected workspace in Streamlit session state
-""")
+             .ionex-learning{
+             border-color:#008cff !important;
+             box-shadow:
+             0 0 5px #008cff,
+             0 0 12px rgba(0,140,255,0.45),
+             inset 0 0 6px rgba(0,140,255,0.12);
+             }
+             .ionex-hover:hover{
+             background:rgba(0,140,255,0.08);
+             transform:translateY(-3px);
+             box-shadow:
+             0 0 8px #008cff,
+             0 0 18px #008cff,
+             0 0 35px rgba(0,140,255,0.7),
+             inset 0 0 12px rgba(0,140,255,0.2)
+             }
+             /* ========================================================================
+                 🧪 LABS — VIOLET
+                ========================================================================= */
+             .ionex-labs{
+             border-color:#a855f7!important;
+             box-shadow:
+             0 0 5px #a855f7,
+             0 0 12px rgba(168,85,247,0.45),
+             inset 0 0 6px rgba(168,85,247,0.12)
+             }
+             .ionex-labs-hover:hover{
+             0 0 8px #}
+    # Store the selected workspace in Streamlit session state
+    """)
 
 
 #------------------------------IONEX NAVIGATION------------------------------------
@@ -275,10 +275,10 @@ if question:
         "role":"user",
         "content":question,
     })
-with st.chat_messages("user"):
+with st.chat_message("user"):
      st.markdown(question)
 
-with st.chat_messages("assistant"):
+with st.chat_message("assistant"):
     with st.spinner("Preparing..."):
         st.info("IONEX will response soon.")
         
