@@ -498,7 +498,25 @@ def render_ionex_discover(videos):
         title = html.escape(str(get("title", "Untitled video")))
 
         with columns[index % 3]:
-          st.markdown("Video card")
+            st.markdown(
+                f"""
+        <a class="ionex-video-open" href="{video_url}" target="_blank">
+            <div class="ionex-video-card">
+                <img
+                    class="ionex-thumbnail"
+                    src="{thumbnail}"
+                    alt="Video thumbnail"
+                >
+                <div class="ionex-video-info">
+                    <div class="ionex-video-category">{category}</div>
+                    <div class="ionex-video-title">{title}</div>
+                    <div class="ionex-video-channel">{channel}</div>
+                </div>
+            </div>
+        </a>
+        """,
+        unsafe_allow_html=True,
+    )
 # ==========================================
 # IONEX VIDEO DISCOVERY INTEGRATION
 # ==========================================
