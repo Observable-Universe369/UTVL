@@ -635,9 +635,9 @@ def __init__(self) -> None:
         "Knowledge_Documentaries",
     ],
     }
-
-    <style>
-:root {"""
+st.markdown(
+    """<style>
+:root {
         --ionex-bg: #0e1117; /* Replace with your {BG} variable */
         --ionex-panel: #161b22; /* Replace with your {PANEL} variable */
         --ionex-blue: #1f6feb; /* Replace with your {BLUE} variable */
