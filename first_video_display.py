@@ -465,10 +465,11 @@ def render_ionex_discover(videos):
     </style>
     """, unsafe_allow_html=True)
 
-    st.markdown("""
-    <div class="ionex-discover">
-        <div class="ionex-heading">IONEX</div>
-        <div class="ionex-subheading">
+    st.markdown(
+        """
+        <div class="ionex-discover">
+            <div class="ionex-heading">IONEX</div>
+            <div class="ionex-subheading">
             Discover knowledge. Explore ideas. Build your future.
         </div>
     </div>
@@ -497,32 +498,7 @@ def render_ionex_discover(videos):
         title = html.escape(str(get("title", "Untitled video")))
 
         with columns[index % 3]:
-            st.markdown("""
-            <div class="ionex-video-card">
-                <a class="ionex-video-open"
-                href="{video_url}"
-                   target="_blank"
-                   rel="noopener noreferrer">
-                    <img class="ionex-thumbnail"
-                         src="{thumbnail}"
-                         alt="Video thumbnail">
-                    <div class="ionex-video-info">
-                        <div class="ionex-video-category">
-                            {category}
-                        </div>
-                        <div class="ionex-video-title">
-                            {title}
-                        </div>
-                        <div class="ionex-video-channel">
-                            {channel}
-                        </div>
-                    </div>
-                </a>
-            </div>
-            """,
-unsafe_allow_html=True
-)
-
+          st.markdown("Video card")
 # ==========================================
 # IONEX VIDEO DISCOVERY INTEGRATION
 # ==========================================
@@ -705,7 +681,7 @@ if page == "Videos":
     
     video_page = st.session_state.Ionex_video_page
 
-    if video_page == "Discover":
+    if video_page == "Videos":
         ionex_page_discover()
 
     elif video_page == "Video Workspace":
