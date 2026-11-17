@@ -505,7 +505,7 @@ def render_ionex_discover(videos):
 
 def ionex_load_first_video(
     category,
-    query = "ideas",
+    query = "growth",
     max_results = 50,
 ):
     database,ingestion=initialize_video_services()
@@ -665,8 +665,8 @@ def ionex_page_discover():
         "and turn focused learning into meaningful progress.",
     )
     render_ionex_load_first_videos(
-        category=Utility_Category.INNOVATION_IDEAS,
-        query="futuristic and innovative ideas of cosmos ",
+        category=Utility_Category.MOTIVATION,
+        query="growth and success motivation",
     )
     
     video = st.session_state.get("ionex_selected_video")
