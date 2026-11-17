@@ -25,7 +25,7 @@ if "page" not in st.session_state:
     st.session_state.page="Videos"
     
 if "Ionex_video_page"not in st.session_state:
-      st.session_state.page["Ionex_video_page"]="Videos"
+      st.session_state["Ionex_video_page"]="Videos"
 
 st.write("Have a great day ahead !")
 st.write("Innovation is the greatest driver of progress. Let's innovate together and create a better future for Humanity.")
