@@ -274,10 +274,12 @@ st.write("Have a great day ahead !")
 st.write("Innovation is the greatest driver of progress. Let's innovate together and create a better future for Humanity.")
 
 #for message in st.session_state.message
-for message in st.session_state:
+for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.write(message["content"])
-
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+    
 #------------------------------Question Insertion Mechanism----------------------
 question=st.chat_input("Ask IONEX  Anything about learning , innovation , practicality ...")
 if "question":
