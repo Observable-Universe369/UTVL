@@ -184,15 +184,15 @@ if page == "Home":
         
 elif page=="Learning":
     ionex_page_discover()
-         st.title("🧠 Learning ")
-         st.subheader("Learning & Development")
+    st.title("🧠 Learning ")
+    st.subheader("Learning & Development")
     
-         st.write("Build knowledge , understand concept and develop skills ")
-         st.write("• Learning ")
-         st.write("• Books & Study Material")
-         st.write("• Courses & Resources")
-         st.write("• Study Plans & Cycles of acheivements")
-         st.write("• Practice")
+    st.write("Build knowledge , understand concept and develop skills ")
+    st.write("• Learning ")
+    st.write("• Books & Study Material")
+    st.write("• Courses & Resources")
+    st.write("• Study Plans & Cycles of acheivements")
+    st.write("• Practice")
 
 elif page=="Labs":
         st.title("🧪 Labs")
@@ -272,7 +272,7 @@ st.markdown(
 #--------------------------Greeting----------------------------------------------
 
 st.write("Have a great day ahead !")
-st.write("Innovation is the greatest driver of progress. Let's innovate together and create a better future for all.")
+st.write("Innovation is the greatest driver of progress. Let's innovate together and create a better future for Humanity.")
 
 #for message in st.session_state.message
 for message in st.session_state:
@@ -280,7 +280,7 @@ for message in st.session_state:
         st.write(message["content"])
 
 #------------------------------Question Insertion Mechanism----------------------
-question=st.input("Ask IONEX  Anything about learning , innovation , practicality ...")
+question=st.chat_input("Ask IONEX  Anything about learning , innovation , practicality ...")
 if "question":
     st.session_state.message.append({
         "role":"user",
@@ -438,7 +438,6 @@ f"""
 #------------------------------END OF CHAT UI-----------------------------------|
 
 Integration
-from video_systems_ui import render_video_systems_ui
 render_video_systems_ui()
 # ---------------------------------------------------------------------------
 # Design system
