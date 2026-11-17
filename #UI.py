@@ -1,7 +1,6 @@
 #UI.py
 #----------------------------------Initial Mechanism-------------------------------
 from __future__ import annotations
-from All_in_One_Utility import ionex_page_discover
 import os
 import streamlit as st
 from copy import deepcopy
