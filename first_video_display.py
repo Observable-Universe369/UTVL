@@ -500,7 +500,6 @@ def render_ionex_discover(videos):
         with columns[index % 3]:
             st.markdown(
                 f"""
-        <a class="ionex-video-open" href="{video_url}" target="_blank">
             <div class="ionex-video-card">
                 <img
                     class="ionex-thumbnail"
