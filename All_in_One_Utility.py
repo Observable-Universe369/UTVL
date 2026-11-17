@@ -991,18 +991,18 @@ class YoutubeVideoIngestion:
               
         self.api_key= (
             api_key
-            if api_key is not None
-            else st.secrets.get("YOUTUBE_API_KEY",
-            os.environ.get(
-                "YOUTUBE_API_KEY"
-                )
+            if api_key is not None 
+            else st.secrets.get(
+                "YOUTUBE_API_KEY",
+                os.environ.get("YOUTUBE_API_KEY")
+            )
         )
 
         if not isinstance(self.api_key,str) or not self.api_key.strip():
             raise ValueError(
                 "Configure the Youtube_API_Key environment variable.")
 
-       self.api_key=self.api_key.strip()
+       self.api_key = self.api_key.strip()
 
         if  isinstance(timeout,bool) or not isinstance(timeout,(int,float)):
             raise TypeError("The Timeout must be positive correted value. ")
