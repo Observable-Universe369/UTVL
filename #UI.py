@@ -562,7 +562,28 @@ st.markdown
     outline: 2px solid #67E8F9; 
     outline-offset: 2px;
 }
-"""
+<style>
+:root {
+        --ionex-bg: #0e1117; /* Replace with your {BG} variable */
+        --ionex-panel: #161b22; /* Replace with your {PANEL} variable */
+        --ionex-blue: #1f6feb; /* Replace with your {BLUE} variable */
+        --ionex-violet: #8957e5; /* Replace with your {VIOLET} variable */
+        --ionex-cyan: #39d353; /* Replace with your {CYAN} variable */
+        --ionex-text: #c9d1d9; /* Replace with your {TEXT} variable */
+    }
+
+  .stApp {
+    background: 
+      radial-gradient(ellipse at 12% 0%, rgba(184, 161, 234, 0.35), transparent 35%),
+      radial-gradient(ellipse at 92% 9%, rgba(47, 131, 190, 0.11), transparent 31%),
+      var(--ionex-bg);
+    color: var(--ionex-text);
+  }
+</style>
+""",
+unsafe_allow_html=True
+)
+
 #------------------------------END OF CHAT UI-----------------------------------|
 
 # ---------------------------------------------------------------------------
@@ -635,27 +656,6 @@ def __init__(self) -> None:
         "Knowledge_Documentaries",
     ],
     }
-st.markdown(
-    """<style>
-:root {
-        --ionex-bg: #0e1117; /* Replace with your {BG} variable */
-        --ionex-panel: #161b22; /* Replace with your {PANEL} variable */
-        --ionex-blue: #1f6feb; /* Replace with your {BLUE} variable */
-        --ionex-violet: #8957e5; /* Replace with your {VIOLET} variable */
-        --ionex-cyan: #39d353; /* Replace with your {CYAN} variable */
-        --ionex-text: #c9d1d9; /* Replace with your {TEXT} variable */
-    }
-
-  .stApp {
-    background: 
-      radial-gradient(ellipse at 12% 0%, rgba(184, 161, 234, 0.35), transparent 35%),
-      radial-gradient(ellipse at 92% 9%, rgba(47, 131, 190, 0.11), transparent 31%),
-      var(--ionex-bg);
-    color: var(--ionex-text);
-  }
-</style>
-""",
-)
 def inject_style(
     BG: str = BG,
     PANEL: str = PANEL,
