@@ -991,7 +991,7 @@ class YoutubeVideoIngestion:
               
         self.api_key= (
             api_key
-            api_key if api_key is not None
+            if api_key is not None
             else st.secrets.get("YOUTUBE_API_KEY",
             os.environ.get(
                 "YOUTUBE_API_KEY"
