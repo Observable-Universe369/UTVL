@@ -1,4 +1,5 @@
 #UI.py
+#UI.py
 #----------------------------------Initial Mechanism-------------------------------
 from __future__ import annotations
 import os
@@ -17,11 +18,16 @@ if "page"not in st.session_state:
       st.session_state.page="Home"
       
 page=st.session_state.page
-
+)
+if "page"not in st.session_state:
+      st.session_state.page="Home"
+      
+page=st.session_state.page
+'''
 st.title("IONEX")
 st.subheader("Zero Distraction for Continuous Learning & Career Growth.")
 st.subheader("How can I help you today ?")
-
+'''
 #------------------------------IONEX NAVIGATION------------------------------------
 
 navigation = st.container()
@@ -285,7 +291,7 @@ with navigation:
     )
 
 #------------------------------IONEX NAVIGATION------------------------------------
-       
+  '''     
 if page == "Home":
         st.title("🏠 Welcome to IONEX")
 
@@ -311,8 +317,8 @@ elif page=="Learning":
         st.write("• Courses & Resources")
         st.write("• Study Plans & Cycles of acheivements")
         st.write("• Practice")
-    
-elif page == "Videos":
+    '''
+if page == "Videos":
     st.title("🎬 Videos")
     st.subheader("IONEX Video Discovery & Knowledge")
     
@@ -343,7 +349,7 @@ elif page == "Videos":
         ionex_page_premium()
 
     ionex_page_discover()
-    
+'''    
 elif page=="Labs":
         st.title("🧪 Labs")
         st.subheader("Practical Intelligence Environment")
@@ -401,7 +407,7 @@ elif page == "Progress":
         st.write("• 📚 Reading Consistency")
         st.write("• 🎯 Skill Development")
         st.write("• 🏦 Investment Rise and Decay")
-
+'''
 #-------------------------Back stage-------------------------------------------
 
 st.markdown(
@@ -423,7 +429,7 @@ st.markdown(
 
 st.write("Have a great day ahead !")
 st.write("Innovation is the greatest driver of progress. Let's innovate together and create a better future for Humanity.")
-
+'''
 #------------------------------Question Insertion Mechanism----------------------
 question=st.chat_input("Ask IONEX  Anything about learning , innovation , practicality ...")
 if question:
@@ -446,7 +452,7 @@ if "messages" not in st.session_state:
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.write(message["content"])
-    
+    '''
 #---------------------UI of Video-Stystem-----------------------------------------------
 st.markdown(
     """
