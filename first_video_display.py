@@ -684,7 +684,7 @@ def ionex_page_discover():
         query="growth and success motivation",
     )
     
-    video = st.session_state.get("ionex_selected_video")
+    video = st.session_state.get["ionex_selected_video"]
 
     if not video:
         st.info("Open a video from the Homepage to load it in the Workspace.")
