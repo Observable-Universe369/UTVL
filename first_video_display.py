@@ -735,18 +735,8 @@ def ionex_page_discover():
         """,
         unsafe_allow_html=True,
     )
-
-    st.text_area(
-        "Learning notes",
-        placeholder="✍️ Capture a thought or precious idea...",
-        key=notes_key,
-        height="content",
-        label_visibility="collapsed",
-    )
-
-    saved_notes = st.session_state[notes_key]
-page=st.session_state.page
-
+    st.markdown("""
+<style>
 html,
 body,
 [data-testid="stAppViewContainer"] {
@@ -767,6 +757,21 @@ body,
     padding-bottom: 3rem;
     overflow: visible;
 }
+</style>
+""", unsafe_allow_html=True)
+
+    st.text_area(
+        "Learning notes",
+        placeholder="✍️ Capture a thought or precious idea...",
+        key=notes_key,
+        height="content",
+        label_visibility="collapsed",
+    )
+
+    saved_notes = st.session_state[notes_key]
+page=st.session_state.page
+
+
 if page == "Videos":
     st.title("🎬 Videos")
     st.subheader("IONEX Video Discovery & Knowledge")
