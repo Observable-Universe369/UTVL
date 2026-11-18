@@ -1438,12 +1438,15 @@ class YoutubeVideoIngestion:
             
         if not isinstance(category,Utility_Category):
             category_value=getattr(category,"value",None)
-        if not isinstance(category_value,str):
-            raise TypeError("Category value must be a non-empty string.")
-        try:
-            category=Utility_Category(category_value)
-        except ValueError as exc:
-            raise ValueError(f"Invalid Category value{category_value}")from exc
+            if not isinstance(category_value,str):
+                raise TypeError("Category value must be a non-empty string.")
+            try:
+                category=Utility_Category(category_value)
+                
+            except ValueError as exc:
+                raise ValueError(
+                    f"Invalid Category value{category_value}"
+                )from exc
             
         query = query.strip()
         
