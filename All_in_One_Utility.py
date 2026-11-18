@@ -1437,7 +1437,7 @@ class YoutubeVideoIngestion:
             raise ValueError("max_results must be between 1 and 50.")
             
         if not isinstance(category, Utility_Category):
-            raise ValueError("category must be a Utility_Category.")
+            raise TypeError("category must be a Utility_Category.")
 
         if not isinstance(query, str):
             raise TypeError("query must be a string.")
