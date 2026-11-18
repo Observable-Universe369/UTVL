@@ -27,9 +27,6 @@ if "page" not in st.session_state:
 if "Ionex_video_page"not in st.session_state:
       st.session_state["Ionex_video_page"]="Videos"
 
-st.write("Have a great day ahead !")
-st.write("Innovation is the greatest driver of progress. Let's innovate together and create a better future for Humanity.")
-
 page=st.session_state.page
 
 #---------------------UI of Video-Stystem-----------------------------------------------
@@ -37,15 +34,9 @@ st.markdown(
     """
     <style>
 
-    /* MAIN APPLICATION BACKGROUND */
-    .stApp {
-        background: #070910;
-        color: #F4F7FF;
-    }
-
     /* MAIN CONTENT WIDTH AND SPACING */
     .block-container {
-        padding-top: 2rem;
+        padding-top: 0.5rem;
         padding-bottom: 3rem;
         max-width: 1500px;
     }
@@ -185,26 +176,6 @@ st.markdown(
         --ionex-cyan: #39d353;
         --ionex-text: #c9d1d9;
     }
-
-    .stApp {
-        background:
-            radial-gradient(
-                ellipse at 12% 0%,
-                rgba(184, 161, 234, 0.35),
-                transparent 35%
-            ),
-            radial-gradient(
-                ellipse at 92% 9%,
-                rgba(47, 131, 190, 0.11),
-                transparent 31%
-            ),
-            var(--ionex-bg);
-        color: var(--ionex-text);
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
 
 # ---------------------------------------------------------------------------
 # Design system
@@ -748,14 +719,6 @@ body,
 [data-testid="stMain"] {
     overflow: visible;
     height: auto;
-}
-
-[data-testid="stMainBlockContainer"] {
-    width: 100%;
-    max-width: 100%;
-    padding-top: 2rem;
-    padding-bottom: 3rem;
-    overflow: visible;
 }
 </style>
 """, unsafe_allow_html=True)
