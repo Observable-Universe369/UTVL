@@ -318,16 +318,16 @@ import streamlit as st
 import html
 
 st.markdown(
-        """
-        <div class="ionex-discover">
+    """
+    <div class="ionex-discover">
+        <div class="ionex-heading">IONEX</div>
         <div class="ionex-subheading">
             Discover knowledge. Explore ideas. Build your future.
         </div>
     </div>
-    """, 
+    """,
     unsafe_allow_html=True
 )
-
 #------------------------------------------
 # IONEX MAIN NAVIGATION
 # -----------------------------------------
