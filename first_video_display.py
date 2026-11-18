@@ -134,7 +134,7 @@ st.markdown(
 
     /* REMOVE EXCESSIVE TOP-LEVEL DECORATION */
     #MainMenu {
-        visibility: visible;
+        visibility: hidden;
     }
 
     footer {
@@ -476,7 +476,7 @@ def render_ionex_discover(videos):
 
     if not videos:
         st.info("No videos available yet.")
-        return
+
 
     columns = st.columns(2, gap="medium")
 
@@ -575,7 +575,7 @@ def render_ionex_load_first_videos(
     
     st.markdown("### Enjoy Learning")
 
-    #ionex_play_video(selected_video)
+    ionex_play_video(selected_video)
 
     st.markdown("### Explore More")
         
