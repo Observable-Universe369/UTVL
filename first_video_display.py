@@ -134,7 +134,7 @@ st.markdown(
 
     /* REMOVE EXCESSIVE TOP-LEVEL DECORATION */
     #MainMenu {
-        visibility: hidden;
+        visibility: visible;
     }
 
     footer {
