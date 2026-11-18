@@ -1321,7 +1321,7 @@ class YoutubeVideoIngestion:
             parameters["q"] = query.strip()
 
         if page_token is not None:
-            if not isinstance(page_token,str) or not page_token.strip():
+            if not isinstance(page_token,str):
                 raise TypeError("Invalid page token.")
 
             page_token = page_token.strip()
@@ -1437,7 +1437,7 @@ class YoutubeVideoIngestion:
             raise ValueError("max_results must be between 1 and 50.")
             
         if not isinstance(category, Utility_Category):
-            raise TypeError("category must be a Utility_Category.")
+            raise ValueError("category must be a Utility_Category.")
 
         if not isinstance(query, str):
             raise TypeError("query must be a string.")
