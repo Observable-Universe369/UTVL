@@ -61,9 +61,9 @@ class Utility_Category(Enum):
 
     KNOWLEDGE_DOCUMENTARIES = "knowledge_documentaries"
 
-    MOTIVATION="motivation"
+    MOTIVATION = "motivation"
 
-    UNIVERSITY_ADVANCED_KNOWLEDGE="university_advanced_knowledge"
+    UNIVERSITY_ADVANCED_KNOWLEDGE = "university_advanced_knowledge"
 
 # --------------------------------------------------------
 # Useful Video Definition & Utility Stages
@@ -1436,12 +1436,15 @@ class YoutubeVideoIngestion:
         if not 1 <= max_results <= 50:
             raise ValueError("max_results must be between 1 and 50.")
             
-        if not isinstance(category, Utility_Category):
-            raise TypeError("category must be a Utility_Category.")
-
-        if not isinstance(query, str):
-            raise TypeError("query must be a string.")
-
+        if not isinstance(category,Utility_Category):
+            category_value=getattr(category,"value",None)
+        if not isinstance(category_value,str):
+            raise TypeError("Category value must be a non-empty string.")
+        try:
+            category=Utility_Category(category_value)
+        except ValueError as exc:
+            raise ValueError(f"Invalid Category value{category_value}")from exc
+            
         query = query.strip()
         
         return self.search_videos(
