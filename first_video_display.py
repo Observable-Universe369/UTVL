@@ -222,7 +222,7 @@ TEXT="#F3F6FF"
 
 #Categories
 
-categories=[
+"""categories=[
     "All",
     "Education",
     "Skills_Projects",
@@ -234,7 +234,7 @@ categories=[
     "Technology_Engineering",
     "Knowledge_Documentaries",
 ]
-
+"""
 pages=[
     ("clapperboard","shorts & clips"),
     ("gem","Ionex Premium "),
