@@ -358,7 +358,7 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
-#nav_columns=st.columns(1)
+nav_columns=st.columns(1)
 st.markdown(
     """
     <style>
@@ -381,14 +381,14 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-#st.markdown(
-    #"""
-   # <div class="ionex-nav">
-     #   <a href="?page=Videos" target="_self">Videos</a>
-   # </div>
-    #""",
-    #unsafe_allow_html=True,
-#)
+st.markdown(
+    """
+    <div class="ionex-nav">
+        <a href="?page=Videos" target="_self">Videos</a>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 def render_ionex_discover(videos):
 
     st.markdown("""
