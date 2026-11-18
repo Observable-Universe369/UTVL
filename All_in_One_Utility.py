@@ -1437,16 +1437,14 @@ class YoutubeVideoIngestion:
             raise ValueError("max_results must be between 1 and 50.")
             
         if not isinstance(category,Utility_Category):
-            category_value=getattr(category,"value",None)
-            if not isinstance(category_value,str):
-                raise TypeError("Category value must be a non-empty string.")
             try:
-                category=Utility_Category(category_value)
+                category=Utility_Category(category.value if isinstance(category,Enum) else category)
                 
-            except ValueError as exc:
-                raise ValueError(
-                    f"Invalid Category value{category_value}"
-                )from exc
+            except (AttributeError,ValueError,TypeError):
+                raise TypeError(
+                    f"Invalid Category value{category_value}",
+                    "category must be utility category."
+                )
             
         query = query.strip()
         
