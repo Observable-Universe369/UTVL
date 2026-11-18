@@ -320,7 +320,6 @@ import html
 st.markdown(
         """
         <div class="ionex-discover">
-        <div class="ionex-heading">IONEX</div>
         <div class="ionex-subheading">
             Discover knowledge. Explore ideas. Build your future.
         </div>
@@ -462,16 +461,6 @@ def render_ionex_discover(videos):
         color: inherit;
     }
     </style>
-    """, unsafe_allow_html=True)
-
-    st.markdown(
-        """
-        <div class="ionex-discover">
-            <div class="ionex-heading">IONEX</div>
-            <div class="ionex-subheading">
-            Discover knowledge. Explore ideas. Build your future.
-        </div>
-    </div>
     """, unsafe_allow_html=True)
 
     if not videos:
