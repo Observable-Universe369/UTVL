@@ -2350,7 +2350,7 @@ def video_published_age(value):
             str(value).replace("z","+00:00")
         )
 
-        if published is None:
+        if published.tzinfo is None:
             published=published.replace(tzinfo=timezone.utc)
             
         seconds=max(
@@ -2567,7 +2567,7 @@ def ionex_video_cards(videos):
                     "published_at",
                     video.get("published_date")
                 )
-                thumbnail=video.get("thumbnail_url"))
+                thumbnail=video.get("thumbnail_url")
 
                 video_url = (
                     video.get("source_url")
