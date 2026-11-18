@@ -747,6 +747,26 @@ def ionex_page_discover():
     saved_notes = st.session_state[notes_key]
 page=st.session_state.page
 
+html,
+body,
+[data-testid="stAppViewContainer"] {
+    min-height: 100%;
+    height: auto;
+    overflow-y: auto;
+}
+
+[data-testid="stMain"] {
+    overflow: visible;
+    height: auto;
+}
+
+[data-testid="stMainBlockContainer"] {
+    width: 100%;
+    max-width: 100%;
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+    overflow: visible;
+}
 if page == "Videos":
     st.title("🎬 Videos")
     st.subheader("IONEX Video Discovery & Knowledge")
