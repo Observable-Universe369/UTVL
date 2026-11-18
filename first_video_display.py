@@ -571,7 +571,9 @@ def render_ionex_load_first_videos(
         st.info("No videos found.")
         return
 
-    selected_video = videos[0]
+    selected_video = videos[5]
+    st.sesssion_state["ionex_selected_video"]=selected_video
+    
     
     st.markdown("### Enjoy Learning")
     
@@ -684,7 +686,7 @@ def ionex_page_discover():
         query="growth and success motivation",
     )
     
-    video = st.session_state.get["ionex_selected_video"]
+    video = st.session_state.get("ionex_selected_video")
 
     if not video:
         st.info("Open a video from the Homepage to load it in the Workspace.")
