@@ -867,7 +867,7 @@ class IONEXDatabase:
                 if values[field] is not None and not isinstance(values[field], str):
                     raise TypeError(f"{field} must be a string.")
            
-                if field in ("title", "channel_name") and not values.strip():
+                if field in ("title", "channel_name") and not values[field].strip():
                     raise ValueError(f"{field} cannot be empty.")
 
             if field in ("usefulness_score", "relevance_score", "quality_score"):
@@ -2452,7 +2452,6 @@ with mood_col:
         ),
         key="ionex_video_context",
         height=120,
-        max_chars=3000,
     )
 
 st.markdown("### Explore IONEX")
@@ -2520,7 +2519,7 @@ def ionex_video_cards(videos):
         implement video playback.
     """
     if isinstance(videos,dict):
-        video = videos.get("items",[])
+        videos = videos.get("items",[])
 
     if not videos:
         st.info(
@@ -2568,9 +2567,9 @@ def ionex_video_cards(videos):
                     "published_at",
                     video.get("published_date")
                 )
-                thumbnail=video.get(video.get("thumbnail_url"))
+                thumbnail=video.get("thumbnail_url"))
 
-                video_url = video.get(
+                video_url = (
                     video.get("source_url")
                     or video.get("url")
                     or video.get("video_url")
