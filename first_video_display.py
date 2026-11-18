@@ -5,7 +5,7 @@
 
 import streamlit as st
 import html
-from All_in_One_Utility import Utility_Catgory ,initialize_video_services
+from All_in_One_Utility import Utility_Category ,initialize_video_services
 
 #----------------------------------Initial Mechanism-------------------------------
 
@@ -176,7 +176,10 @@ st.markdown(
         --ionex-cyan: #39d353;
         --ionex-text: #c9d1d9;
     }
-
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 # ---------------------------------------------------------------------------
 # Design system
 # ---------------------------------------------------------------------------
@@ -329,6 +332,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 nav_columns=st.columns(1)
+
 st.markdown(
     """
     <style>
