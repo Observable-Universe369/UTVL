@@ -358,8 +358,7 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
-nav_columns=st.columns(1)
-
+#nav_columns=st.columns(1)
 st.markdown(
     """
     <style>
@@ -382,14 +381,14 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-st.markdown(
-    """
-    <div class="ionex-nav">
-        <a href="?page=Videos" target="_self">Videos</a>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
+#st.markdown(
+    #"""
+   # <div class="ionex-nav">
+     #   <a href="?page=Videos" target="_self">Videos</a>
+   # </div>
+    #""",
+    #unsafe_allow_html=True,
+#)
 def render_ionex_discover(videos):
 
     st.markdown("""
@@ -479,7 +478,7 @@ def render_ionex_discover(videos):
         st.info("No videos available yet.")
         return
 
-    columns = st.columns(3, gap="medium")
+    columns = st.columns(2, gap="medium")
 
     for index, video in enumerate(videos):
 
@@ -497,7 +496,7 @@ def render_ionex_discover(videos):
         video_url = html.escape(str(get("source_url", "")), quote=True)
         title = html.escape(str(get("title", "Untitled video")))
 
-        with columns[index % 3]:
+        with columns[index % 2]:
             st.markdown(
                 f"""
                 <div class="ionex-video-card">
