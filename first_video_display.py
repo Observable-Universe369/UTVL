@@ -576,7 +576,7 @@ def render_ionex_load_first_videos(
     
     st.markdown("### Enjoy Learning")
 
-    ionex_play_video(selected_video)
+    #ionex_play_video(selected_video)
 
     st.markdown("### Explore More")
         
