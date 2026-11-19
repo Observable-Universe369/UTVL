@@ -1421,7 +1421,6 @@ class YoutubeVideoIngestion:
         YouTube API search and video-detail requests are
         separate operations and consume API quota.
         """
-        st.write("DEBUG CATEGORY:", repr(category))
         if page_token is not None:
             if not isinstance(page_token, str)or not page_token.strip():
                 raise ValueError(
