@@ -2381,91 +2381,79 @@ def video_published_age(value):
         return None
 
 
-query_col,category_col = st.columns(2)
 
-with query_col:st.text_input(
-    "Search",
-    key="ionex_search_bar",
-)
-with category_col:st.selectbox(
-    "Category",
-    VIDEO_CATEGORIES,
-    key="ionex_category",
-)
+def render_utility_interface():
+    query_col,category_col = st.columns(2)
 
-filter_col,duration_col,mood_col = st.columns(3)
-
-with filter_col:
-    st.selectbox(
-        "Learning Objective",
-        [
-            "Explore",
-            "Understand a concept",
-            "Build a Project",
-            "Learn a new Skill",
-            "Career Development",
-            "Research a Topic",
-        ],
-        key="ionex_video_goal",
+    with query_col:st.text_input(
+        "Search",
+        key="ionex_search_bar",
     )
+    with category_col:st.selectbox(
+        "Category",
+        VIDEO_CATEGORIES,
+        key="ionex_category",
+    )    
 
+    filter_col,duration_col,mood_col = st.columns(3)
 
-# Available learning time
-with duration_col:
-    st.selectbox(
-        "Available Time",
-        [
-            "Under 5 Min",
-            "5-15 Min",
-            "15-30 Min",
-            "30-60 Min",
-            "Over an Hour",
-            "No Preference",
-        ],
-        key="ionex_video_duration",
+    with filter_col:
+        st.selectbox(
+            "Learning Objective",
+            [
+                "Explore",
+                "Understand a concept",
+                "Build a Project",
+                "Learn a new Skill",
+                "Career Development",
+                "Research a Topic",
+            ],
+            key="ionex_video_goal",
+        )
 
-    )
+    # Available learning time
+    with duration_col:
+        st.selectbox(
+            "Available Time",
+            [
+                "Under 5 Min",
+                "5-15 Min",
+                "15-30 Min",
+                "30-60 Min",
+                "Over an Hour",
+                "No Preference",
+            ],
+            key="ionex_video_duration",
 
-# Optional mood preference
-with mood_col:
-    st.selectbox(
-        "How are you Today ?",
-        [
-            "No Preference",
-            "Curious",
-            "Relaxed",
-            "Low Energy",
-            "Frustrated",
-            "Other/Prefer Not to Say",
-        ],
-        key="ionex_mood_system",
-    )
+        )
+
+    # Optional mood preference
+    with mood_col:
+        st.selectbox(
+            "How are you Today ?",
+            [
+                "No Preference",
+                "Curious",
+                "Relaxed",
+                "Low Energy",
+                "Frustrated",
+                "Other/Prefer Not to Say",
+            ],
+            key="ionex_mood_system",
+        )
     
-    st.text_area(
-        "Tell what you want ?",
-        placeholder=(
-            "Describe what you'd like to learn, "
-            "how much time you have or "
-            "what would help you today..."
-        ),
-        key="ionex_video_context",
-        height=120,
+        st.text_area(
+            "Tell what you want ?",
+            placeholder=(
+                "Describe what you'd like to learn, "
+                "how much time you have or "
+                "what would help you today..."
+            ),
+            key="ionex_video_context",
+            height=120,
+        )
     )
 
-st.markdown("### Explore IONEX")
-
-cols = st.columns(3)
-
-cards = [
-        ("DISCOVER", "Knowledge that matters",
-         "Explore educational content and meaningful ideas."),
-
-        ("CREATE", "Creator Studio",
-         "Develop original videos and creative projects."),
-
-        ("PROGRESS", "Build valuable skills",
-         "Connect what you learn with practical goals."),
-    ]
 
 def ionex_video_cards(videos):
     """
