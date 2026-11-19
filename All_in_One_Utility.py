@@ -859,7 +859,8 @@ class IONEXDatabase:
 
         if "category" in values:
             if not isinstance(values["category"], Utility_Category):
-                raise TypeError("Category must be Utility_Category.")
+                raise TypeError(f" Invalid category value {category_value!r}",
+                                "Category must be Utility_Category.")
 
         for field in values:
 
