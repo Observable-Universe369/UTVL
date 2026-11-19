@@ -649,12 +649,9 @@ def ionex_page_discover():
         "Discover useful knowledge, develop valuable skills, "
         "and turn focused learning into meaningful progress.",
     )
-    
-    render_ionex_load_first_videos(
-        category=selected_category,
-        query=search_query
-        )
-    
+    if page == "Videos":
+        st.subheader("Videos")
+        st.subheader("IONEX Video Discovery & Knowledge")
     st.markdown("### Explore IONEX")
 
     video=st.session_state.get("ionex_selected_video")
@@ -665,11 +662,12 @@ def ionex_page_discover():
     ionex_play_video(video)
 
     if isinstance(video,dict):
-        st.markdown(f"#####{video.get('title','selected video')}")
-
-    if page == "Videos":
-        st.title("Videos")
-        st.subheader("IONEX Video Discovery & Knowledge")
+        st.markdown(f"{video.get('title','selected video')}")
+    
+    render_ionex_load_first_videos(
+        category=selected_category,
+        query=search_query
+        )
     
 def render_utility_interface():
     query_col,category_col = st.columns(2)
