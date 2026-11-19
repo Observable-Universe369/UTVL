@@ -10,7 +10,7 @@ import html
 from All_in_One_Utility import(Utility_Category ,initialize_video_services)
 
 st.write("Imported_file",All_in_One_Utility.__file__)
-st.write("Function exists :"(hasattr(All_in_One_Utility,"initialize_video_services"))
+st.write("Function exists :"(hasattr(All_in_One_Utility,"initialize_video_services")))
 st.write("imported_function:",initialize_video_services)
          
 import os
