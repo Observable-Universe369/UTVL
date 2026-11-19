@@ -194,7 +194,6 @@ TEXT="#F3F6FF"
 #Categories
 
 categories=[
-    "All",
     "Education",
     "Skills_Projects",
     "Motivation",
@@ -235,7 +234,6 @@ def __init__(self) -> None:
         "Ionex_video_category": "All",
 
     "Ionex_video_custom_categories": [
-        "All",
         "Education",
         "Skills_Projects",
         "Motivation",
@@ -680,7 +678,6 @@ def render_utility_interface():
         key="ionex_category",
     )    
 categories = {
-    "All": Utility_Category.ALL,
     "Education": Utility_Category.EDUCATION,
     "Skills Projects": Utility_Category.SKILLS_PROJECTS,
     "Motivation": Utility_Category.MOTIVATION,
