@@ -196,14 +196,14 @@ TEXT="#F3F6FF"
 categories=[
     "All",
     "Education",
-    "Skills Projects",
+    "Skills_Projects",
     "Motivation",
-    "Career Growth",
-    "University &  Advanced knowledge",
-    "Science & Research",
-    "Innovation & Ideas",
-    "Technology & Engineering",
-    "Knowledge Documentaries",
+    "Career_Growth",
+    "University_Advanced knowledge",
+    "Science_Research",
+    "Innovation_Ideas",
+    "Technology_Engineering",
+    "Knowledge_Documentaries",
 ]
 
 pages=[
@@ -237,14 +237,14 @@ def __init__(self) -> None:
     "Ionex_video_custom_categories": [
         "All",
         "Education",
-        "Skills & Projects",
+        "Skills_Projects",
         "Motivation",
-        "Career & Growth",
-        "University & Advanced knowledge",
-        "Science & Research",
-        "Innovation & Ideas",
-        "Technology & Engineering",
-        "Knowledge & Documentaries",
+        "Career_Growth",
+        "University_Advanced knowledge",
+        "Science_Research",
+        "Innovation_Ideas",
+        "Technology_Engineering",
+        "Knowledge_Documentaries",
     ],
     }
 def inject_style(
@@ -531,8 +531,8 @@ def ionex_play_video(video):
     st.video(video_url) 
 
 def render_ionex_load_first_videos(
-    category=selected_category,
-    query=search_query,
+    category,
+    query,
 ):
     videos= ionex_load_first_video(
         category=category,
@@ -654,7 +654,10 @@ def ionex_page_discover():
         "Discover useful knowledge, develop valuable skills, "
         "and turn focused learning into meaningful progress.",
     )
-    render_ionex_load_first_videos()
+    render_ionex_load_first_videos(
+        category=selected_category,,
+        query=search_query
+        )
     
     st.markdown("### Explore IONEX")
 
