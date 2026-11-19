@@ -5,7 +5,7 @@
 
 import streamlit as st
 import html
-from All_in_One_Utility import initialize_video_services
+from All_in_One_Utility import( Utility_Category ,initialize_video_services)
 import os
 import streamlit as st
 from copy import deepcopy
@@ -23,20 +23,6 @@ if "page" not in st.session_state:
     
 if "Ionex_video_page"not in st.session_state:
       st.session_state["Ionex_video_page"]="Videos"
-    
-from enum import Enum
-
-class Utility_Category(Enum):
-    EDUCATION = "education"
-    SKILLS_PROJECTS = "skills_projects"
-    BUSINESS_FINANCE = "business_finance"
-    CAREER_GROWTH = "career_growth"
-    TECHNOLOGY_ENGINEERING = "technology_engineering"
-    SCIENCE_RESEARCH = "science_research"
-    INNOVATION_IDEAS = "innovation_ideas"
-    KNOWLEDGE_DOCUMENTARIES = "knowledge_documentaries"
-    MOTIVATION = "motivation"
-    UNIVERSITY_ADVANCED_KNOWLEDGE = "university_advanced_knowledge"
     
 page=st.session_state.page
 
@@ -664,8 +650,8 @@ def ionex_page_discover():
     )
     
     video = st.session_state.get("ionex_selected_video")
+    
     st.markdown("### Explore IONEX")
-
     cols = st.columns(3)
 
     cards = [
