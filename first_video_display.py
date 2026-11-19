@@ -648,16 +648,34 @@ def ionex_page_discover():
         Video discovery, database persistence and presentation
         are handled by their respective application components.
     """
+    categories = {
+    "All": Utility_Category.ALL,
+    "Education": Utility_Category.EDUCATION,
+    "Skills Projects": Utility_Category.SKILLS_PROJECTS,
+    "Motivation": Utility_Category.MOTIVATION,
+    "Career Growth": Utility_Category.CAREER_GROWTH,
+    "Science & Research": Utility_Category.SCIENCE_RESEARCH,
+    "Innovation & Ideas": Utility_Category.INNOVATION_IDEAS,
+    "Technology & Engineering": Utility_Category.TECHNOLOGY_ENGINEERING,
+    "Knowledge Documentaries": Utility_Category.KNOWLEDGE_DOCUMENTARIES,
+    "University & Advanced Knowledge": Utility_Category.UNIVERSITY_ADVANCED_KNOWLEDGE,
+}
+
+selected_label = st.selectbox(
+    "Choose Category",
+    options=list(categories.keys()),
+    key="Ionex_Video_Category",
+)
+
+selected_category = categories[selected_label]
+
     ionex_hero(
         "YOUR LEARNING UNIVERSE",
         "Think beyond. Build without limits.",
         "Discover useful knowledge, develop valuable skills, "
         "and turn focused learning into meaningful progress.",
     )
-    render_ionex_load_first_videos(
-        category=selected_category,
-        query=search_query,
-        )
+    render_ionex_load_first_videos(category=selected_category,query=search_query)
     
     st.markdown("### Explore IONEX")
 
