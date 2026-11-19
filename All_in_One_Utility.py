@@ -1890,6 +1890,9 @@ VIDEO_CATEGORIES = [
 def render_ionex_video_app():
     ionex_video_init()
 
+    if "ionex_selected_video" not in st.session_state:
+        st.session_state["ionex_selected_video"]=None
+        
     selected_page = st.session_state.get("ionex_video_page", "Discover")
 
     if selected_page == "Discover":
@@ -2588,9 +2591,7 @@ def ionex_page_discover():
         "and turn focused learning into meaningful progress.",
     )
     video = st.session_state.get("ionex_selected_video")
-    st.write("SELECTED VIDEO:", video)
-    st.write("SOURCE URL:", video.get("source_url") if isinstance(video, dict) else "VIDEO IS NOT A DICTIONARY")
-
+    
     if not video:
         st.info("Open a video from the Homepage to load it in the Workspace.")
         return
@@ -2749,9 +2750,9 @@ def ionex_page_history():
         depends on the application's database integration.
     """
     ionex_hero(
-                "YOU Learning Journey",
-                "History",
-                "return to videos you have recently explored"
+        "YOU Learning Journey",
+        "History",
+        "return to videos you have recently explored"
     )
     history=st.session_state.get("ionex_video_history",[])
 
