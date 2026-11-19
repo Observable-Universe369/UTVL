@@ -650,12 +650,11 @@ def ionex_page_discover():
     )
     
     video = st.session_state.get("ionex_selected_video")
+    st.markdown("### Explore IONEX")
 
-st.markdown("### Explore IONEX")
+    cols = st.columns(3)
 
-cols = st.columns(3)
-
-cards = [
+    cards = [
         ("DISCOVER", "Knowledge that matters",
          "Explore educational content and meaningful ideas."),
 
