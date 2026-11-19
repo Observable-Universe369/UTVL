@@ -757,28 +757,28 @@ with mood_col:
         height=120,
     )
 
-    video_page = st.session_state.Ionex_video_page
+video_page = st.session_state.Ionex_video_page
 
-    if video_page == "Videos":
-        ionex_page_discover()
+if video_page == "Videos":
+    ionex_page_discover()
 
-    elif video_page == "Video Workspace":
-        ionex_page_workspace()
+elif video_page == "Video Workspace":
+    ionex_page_workspace()
 
-    elif video_page == "History":
-        ionex_page_history()
+elif video_page == "History":
+    ionex_page_history()
 
-    elif video_page == "Shorts & Clips":
-        ionex_page_sparks()
+elif video_page == "Shorts & Clips":
+    ionex_page_sparks()
 
-    elif video_page == "Creator Studio":
-        render_creator_studio()
+elif video_page == "Creator Studio":
+    render_creator_studio()
 
-    elif video_page == "Saved & Playlists":
-        ionex_page_saved()
+elif video_page == "Saved & Playlists":
+    ionex_page_saved()
 
-    elif video_page == "Live & Community":
-        ionex_page_community()
+elif video_page == "Live & Community":
+    ionex_page_community()
 
-    elif video_page == "IONEX Premium":
-        ionex_page_premium()
+elif video_page == "IONEX Premium":
+    ionex_page_premium()
