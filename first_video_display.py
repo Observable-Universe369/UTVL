@@ -537,10 +537,9 @@ def render_ionex_load_first_videos(
     if "ionex_selected_video" not in st.session_state:
         st.session_state["ionex_selected_video"]=selected_video
     
-    
     st.markdown("### Enjoy Learning")
     
-    ionex_play_video(st.session_state["ionex_selected_video"]
+    ionex_play_video(st.session_state["ionex_selected_video"])
     
     st.markdown("### Explore More")
         
@@ -644,10 +643,7 @@ def ionex_page_discover():
         "Discover useful knowledge, develop valuable skills, "
         "and turn focused learning into meaningful progress.",
     )
-    render_ionex_load_first_videos(
-        category=Utility_Category.MOTIVATION,
-        query="growth and success motivation",
-    )
+    render_ionex_load_first_videos()
     
     video = st.session_state.get("ionex_selected_video")
     
