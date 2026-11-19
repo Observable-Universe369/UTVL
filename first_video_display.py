@@ -535,8 +535,6 @@ def ionex_play_video(video):
 
     st.video(video_url) 
 
-category_value=category.value
-
 def render_ionex_load_first_videos(
     category=selected_category,
     query=search_query,
