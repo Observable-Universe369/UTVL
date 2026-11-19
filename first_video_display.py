@@ -489,6 +489,8 @@ query=st.text_input(
     placeholder="Enter any skill , conecpt  or idea you wanna learn...",
     key="Ionex_search_query",
 )
+search_query=(query.strip or "") or "Learning Cosmos"
+
 if selected_category == "All":
     for category in categories:
         max_results=5
