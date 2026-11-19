@@ -479,9 +479,23 @@ def render_ionex_discover(videos):
 # IONEX VIDEO DISCOVERY INTEGRATION
 # ==========================================
 
+selected_category=st.selectbox(
+    "Choose your cateory ?",
+    options=categories
+    key="Ionex_Video_Category",
+) 
+query=st.text_input(
+    "Search what you want to learn ?",
+    placeholder="Enter any skill , conecpt  or idea you wanna learn...",
+    key="Ionex_search_query",
+)
+if selected_category == "All":
+    for category in categories:
+        max_results=5
+    
 def ionex_load_first_video(
-    category,
-    query = "growth",
+    category = None,
+    query = None,
     max_results = 50,
 ):
     database,ingestion=initialize_video_services()
@@ -519,8 +533,8 @@ def ionex_play_video(video):
     st.video(video_url) 
 
 def render_ionex_load_first_videos(
-    category,
-    query="growth",
+    category=None,
+    query=None,
 ):
     videos= ionex_load_first_video(
         category=category,
