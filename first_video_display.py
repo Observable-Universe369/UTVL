@@ -681,7 +681,7 @@ def ionex_page_discover():
     )
    
 if page == "Videos":
-    st.title("🎬 Videos")
+    st.title("Videos")
     st.subheader("IONEX Video Discovery & Knowledge")
     
     video_page = st.session_state.Ionex_video_page
