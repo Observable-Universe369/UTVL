@@ -2408,6 +2408,11 @@ categories = {
     "Technology & Engineering": Utility_Category.TECHNOLOGY_ENGINEERING,
     "Knowledge Documentaries": Utility_Category.KNOWLEDGE_DOCUMENTARIES,
 }
+selected_label=st.selectbox(
+    "Choose Category",
+    Options=list(category.keys())
+    key="Ionex_Video_Category"
+    )
 
     filter_col,duration_col,mood_col = st.columns(3)
 
