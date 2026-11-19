@@ -2410,7 +2410,7 @@ categories = {
 }
 selected_label=st.selectbox(
     "Choose Category",
-    Options=list(category.keys())
+    Options=list(category.keys()),
     key="Ionex_Video_Category"
     )
 
