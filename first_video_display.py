@@ -665,7 +665,7 @@ def ionex_page_discover():
     ionex_play_video(video)
 
     if isinstance(video,dict):
-        st.markdown(f"###{video.get('title','selected video')}")
+        st.markdown(f"#####{video.get('title','selected video')}")
 
     if page == "Videos":
         st.title("Videos")
