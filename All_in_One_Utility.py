@@ -1874,7 +1874,6 @@ VIDEO_PAGES = [
 ]
 
 VIDEO_CATEGORIES = [
-    "All",
     "Education",
     "Skills & Projects",
     "Business & Finance",
