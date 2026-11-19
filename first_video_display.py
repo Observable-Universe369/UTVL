@@ -477,11 +477,6 @@ def render_ionex_discover(videos):
 # IONEX VIDEO DISCOVERY INTEGRATION
 # ==========================================
 
-selected_category=st.selectbox(
-    "Choose your cateory ?",
-    options=categories,
-    key="Ionex_Video_Category",
-) 
 query=st.text_input(
     "Search what you want to learn ?",
     placeholder="Enter any skill , conecpt  or idea you wanna learn...",
