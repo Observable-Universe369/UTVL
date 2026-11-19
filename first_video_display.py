@@ -481,7 +481,7 @@ def render_ionex_discover(videos):
 
 selected_category=st.selectbox(
     "Choose your cateory ?",
-    options=categories
+    options=categories,
     key="Ionex_Video_Category",
 ) 
 query=st.text_input(
