@@ -188,7 +188,7 @@ BORDER="rgba(167,139,250,0.19)"
 VIOLET="#B9A1FF"
 CYAN="#67E8F9"
 BLUE="#7798FF"
-MUTED="#9AAA6BD"
+MUTED="#9AA6BD"
 TEXT="#F3F6FF"
 
 #Categories
@@ -471,7 +471,6 @@ def render_ionex_discover(videos):
                         <div class="ionex-video-channel">{channel}</div>
                     </div>
                 </div>
-            </a>
             """,
             unsafe_allow_html=True,
             )
@@ -489,7 +488,7 @@ query=st.text_input(
     placeholder="Enter any skill , conecpt  or idea you wanna learn...",
     key="Ionex_search_query",
 )
-search_query=(query.strip or "") or "Learning Cosmos"
+search_query = query.strip or "Learning Cosmos"
 
 if selected_category == "All":
     for category in categories:
@@ -508,7 +507,9 @@ def ionex_load_first_video(
         max_results=max_results,
         page_token = None,
     ) 
-
+    if not isinstance(query,str) or not query.strip():
+        raise ValueError("Search query must be a non-empty string.")
+        
     if not isinstance(result, dict):
         raise TypeError(
             "Video discovery must return a dictionary."
@@ -535,7 +536,7 @@ def ionex_play_video(video):
     st.video(video_url) 
 
 def render_ionex_load_first_videos(
-    category=None,
+    category=selected_category,
     query=search_query,
 ):
     videos= ionex_load_first_video(
@@ -555,7 +556,7 @@ def render_ionex_load_first_videos(
     
     st.markdown("### Enjoy Learning")
     
-    ionex_play_video(st.session_state["ionex_selected_video"])
+    video = st.session_state.get("ionex_selected_video")
     
     st.markdown("### Explore More")
         
@@ -660,8 +661,6 @@ def ionex_page_discover():
         "and turn focused learning into meaningful progress.",
     )
     render_ionex_load_first_videos()
-    
-    video = st.session_state.get("ionex_selected_video")
     
     st.markdown("### Explore IONEX")
     cols = st.columns(3)
