@@ -655,8 +655,8 @@ def ionex_page_discover():
         "and turn focused learning into meaningful progress.",
     )
     render_ionex_load_first_videos(
-        category=selected_category,,
-        query=search_query
+        category=selected_category,
+        query=search_query,
         )
     
     st.markdown("### Explore IONEX")
