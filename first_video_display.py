@@ -681,7 +681,7 @@ def render_utility_interface():
         key="ionex_category",
     )    
 categories = {
-    "UTILITY":UTILITY_CATEGORY.UTILITY,
+    "UTILITY":Utility_Category.UTILITY,
     "Education": Utility_Category.EDUCATION,
     "Skills Projects": Utility_Category.SKILLS_PROJECTS,
     "Motivation": Utility_Category.MOTIVATION,
