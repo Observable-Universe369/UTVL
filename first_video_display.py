@@ -657,7 +657,7 @@ def ionex_page_discover():
     
     st.markdown("### Explore IONEX")
 
-    video=st.session_state("ionex_selected_video")
+    video=st.session_state.get("ionex_selected_video")
     
     if not video:
         st.info("Open a video from the Homepage to load it in the Workspace.")
