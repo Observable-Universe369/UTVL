@@ -657,18 +657,6 @@ def ionex_page_discover():
     render_ionex_load_first_videos()
     
     st.markdown("### Explore IONEX")
-    cols = st.columns(3)
-
-    cards = [
-        ("DISCOVER", "Knowledge that matters",
-         "Explore educational content and meaningful ideas."),
-
-        ("CREATE", "Creator Studio",
-         "Develop original videos and creative projects."),
-
-        ("PROGRESS", "Build valuable skills",
-         "Connect what you learn with practical goals."),
-    ]
 
     if not video:
         st.info("Open a video from the Homepage to load it in the Workspace.")
@@ -691,70 +679,7 @@ def ionex_page_discover():
         or video.get("id")
         or video.get('title','selected_video')
     )
-    notes_key = f"Notes ~ {video_id}"
-
-    if notes_key not in st.session_state:
-        st.session_state[notes_key] = " "
-        
-    notes_key = f"Notes ~ {video_id}"
-
-    st.markdown(
-        """
-        <style>
-        div[data-testid="stTextArea"] textarea {
-            background-color: #0D111C !important;
-            color: #FFFFFF !important;
-            border: 1px solid #414653 !important;
-            border-radius: 18px !important;
-            padding: 14px 16px !important;
-            font-family: Arial, sans-serif !important;
-            font-size: 15px !important;
-            line-height: 1.6 !important;
-            transition: border-color 0.2s ease,
-                        box-shadow 0.2s ease !important;
-        }
-
-        div[data-testid="stTextArea"] textarea:focus {
-            border-color: #8874FF !important;
-            box-shadow: 0 0 0 1px #8874FF !important;
-        }
-
-        div[data-testid="stTextArea"] textarea::placeholder {
-            color: #8991A3 !important;
-        }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
-    st.markdown("""
-<style>
-html,
-body,
-[data-testid="stAppViewContainer"] {
-    min-height: 100%;
-    height: auto;
-    overflow-y: auto;
-}
-
-[data-testid="stMain"] {
-    overflow: visible;
-    height: auto;
-}
-</style>
-""", unsafe_allow_html=True)
-
-    st.text_area(
-        "Learning notes",
-        placeholder="✍️ Capture a thought or precious idea...",
-        key=notes_key,
-        height="content",
-        label_visibility="collapsed",
-    )
-
-    saved_notes = st.session_state[notes_key]
-page=st.session_state.page
-
-
+   
 if page == "Videos":
     st.title("🎬 Videos")
     st.subheader("IONEX Video Discovery & Knowledge")
