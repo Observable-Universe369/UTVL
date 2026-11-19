@@ -23,7 +23,21 @@ if "page" not in st.session_state:
     
 if "Ionex_video_page"not in st.session_state:
       st.session_state["Ionex_video_page"]="Videos"
+    
+from enum import Enum
 
+class Utility_Category(Enum):
+    EDUCATION = "education"
+    SKILLS_PROJECTS = "skills_projects"
+    BUSINESS_FINANCE = "business_finance"
+    CAREER_GROWTH = "career_growth"
+    TECHNOLOGY_ENGINEERING = "technology_engineering"
+    SCIENCE_RESEARCH = "science_research"
+    INNOVATION_IDEAS = "innovation_ideas"
+    KNOWLEDGE_DOCUMENTARIES = "knowledge_documentaries"
+    MOTIVATION = "motivation"
+    UNIVERSITY_ADVANCED_KNOWLEDGE = "university_advanced_knowledge"
+    
 page=st.session_state.page
 
 #---------------------UI of Video-Stystem-----------------------------------------------
