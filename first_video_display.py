@@ -659,51 +659,50 @@ def ionex_page_discover():
     "Technology & Engineering": Utility_Category.TECHNOLOGY_ENGINEERING,
     "Knowledge Documentaries": Utility_Category.KNOWLEDGE_DOCUMENTARIES,
     "University & Advanced Knowledge": Utility_Category.UNIVERSITY_ADVANCED_KNOWLEDGE,
-}
+    }
+    selected_label = st.selectbox(
+        "Choose Category",
+        options=list(categories.keys()),
+        key="Ionex_Video_Category",
+    )
 
-selected_label = st.selectbox(
-    "Choose Category",
-    options=list(categories.keys()),
-    key="Ionex_Video_Category",
-)
+    selected_category = categories[selected_label]
 
-selected_category = categories[selected_label]
-
-ionex_hero(
-    "YOUR LEARNING UNIVERSE",
-    "Think beyond. Build without limits.",
-    "Discover useful knowledge, develop valuable skills, "
-    "and turn focused learning into meaningful progress.",
-)
-render_ionex_load_first_videos(category=selected_category,query=search_query)
+    ionex_hero(
+        "YOUR LEARNING UNIVERSE",
+        "Think beyond. Build without limits.",
+        "Discover useful knowledge, develop valuable skills, "
+        "and turn focused learning into meaningful progress.",
+    )
+    render_ionex_load_first_videos(category=selected_category,query=search_query)
     
-st.markdown("### Explore IONEX")
+    st.markdown("### Explore IONEX")
 
-if not video:
-    st.info("Open a video from the Homepage to load it in the Workspace.")
+    if not video:
+        st.info("Open a video from the Homepage to load it in the Workspace.")
 
     
-st.markdown(f"###{video.get('title','selected video')}")
+    st.markdown(f"###{video.get('title','selected video')}")
 
-url = (
-    video.get("url")
-    or video.get("source_url")
-    or video.get("video_url")
-)
-if url:
-    st.video(url)
-else:
-    st.warning("This record has no playback url connected.")
+    url = (
+        video.get("url")
+        or video.get("source_url")
+        or video.get("video_url")
+    )
+    if url:
+        st.video(url)
+    else:
+        st.warning("This record has no playback url connected.")
 
-video_id = str(
-    video.get("video_id")
-    or video.get("id")
-    or video.get('title','selected_video')
-)
+    video_id = str(
+        video.get("video_id")
+        or video.get("id")
+        or video.get('title','selected_video')
+    )
    
-if page == "Videos":
-    st.title("Videos")
-    st.subheader("IONEX Video Discovery & Knowledge")
+    if page == "Videos":
+        st.title("Videos")
+        st.subheader("IONEX Video Discovery & Knowledge")
     
     video_page = st.session_state.Ionex_video_page
 
