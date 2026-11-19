@@ -101,7 +101,7 @@ class Utility_Video:
 
     channel_name:str
 
-    category:Utility_Category=Utility_Category.EDUCATION
+    category:Utility_Category=Utility_Category.ALL
 
     topics:list[str]=field(default_factory=list)
 
