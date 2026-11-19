@@ -2588,6 +2588,8 @@ def ionex_page_discover():
         "and turn focused learning into meaningful progress.",
     )
     video = st.session_state.get("ionex_selected_video")
+    st.write("SELECTED VIDEO:", video)
+    st.write("SOURCE URL:", video.get("source_url") if isinstance(video, dict) else "VIDEO IS NOT A DICTIONARY")
 
     if not video:
         st.info("Open a video from the Homepage to load it in the Workspace.")
@@ -2609,53 +2611,7 @@ def ionex_page_discover():
         video.get("video_id")
         or video.get("id")
         or video.get('title','selected_video')
-    )
-    notes_key = f"Notes ~ {video_id}"
-
-    if notes_key not in st.session_state:
-        st.session_state[notes_key] = " "
         
-    notes_key = f"Notes ~ {video_id}"
-
-    st.markdown(
-        """
-        <style>
-        div[data-testid="stTextArea"] textarea {
-            background-color: #0D111C !important;
-            color: #FFFFFF !important;
-            border: 1px solid #414653 !important;
-            border-radius: 18px !important;
-            padding: 14px 16px !important;
-            font-family: Arial, sans-serif !important;
-            font-size: 15px !important;
-            line-height: 1.6 !important;
-            transition: border-color 0.2s ease,
-                        box-shadow 0.2s ease !important;
-        }
-
-        div[data-testid="stTextArea"] textarea:focus {
-            border-color: #8874FF !important;
-            box-shadow: 0 0 0 1px #8874FF !important;
-        }
-
-        div[data-testid="stTextArea"] textarea::placeholder {
-            color: #8991A3 !important;
-        }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    st.text_area(
-        "Learning notes",
-        placeholder="✍️ Capture a thought or precious idea...",
-        key=notes_key,
-        height="content",
-        label_visibility="collapsed",
-    )
-
-    saved_notes = st.session_state[notes_key]
-
 #--------------------------------------------------------------------------------
 SPARKS_ICON = """
 
