@@ -2452,7 +2452,6 @@ def render_utility_interface():
             key="ionex_video_context",
             height=120,
         )
-    )
 
 
 def ionex_video_cards(videos):
