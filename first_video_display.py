@@ -194,6 +194,7 @@ TEXT="#F3F6FF"
 #Categories
 
 categories=[
+    "Utility",
     "Education",
     "Skills_Projects",
     "Motivation",
