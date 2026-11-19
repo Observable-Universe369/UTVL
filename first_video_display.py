@@ -5,7 +5,7 @@
 
 import streamlit as st
 import html
-from All_in_One_Utility import(Utility_Category ,initialize_video_services)
+from All_in_One_Utility import Utility_Category ,initialize_video_services
 
 print("MODULE_AVAILABLE :",initialize_video_services.__module__)
 print("AVAILABLE_CATEGORY :",Utility_Category)
