@@ -196,14 +196,14 @@ TEXT="#F3F6FF"
 categories=[
     "All",
     "Education",
-    "Skills_Projects",
+    "Skills Projects",
     "Motivation",
-    "Career_Growth",
-    "University_Advanced_knowledge",
-    "Science_Research",
-    "Innovation_Ideas",
-    "Technology_Engineering",
-    "Knowledge_Documentaries",
+    "Career Growth",
+    "University &  Advanced knowledge",
+    "Science & Research",
+    "Innovation& Ideas",
+    "Technology & Engineering",
+    "Knowledge Documentaries",
 ]
 
 pages=[
@@ -237,14 +237,14 @@ def __init__(self) -> None:
     "Ionex_video_custom_categories": [
         "All",
         "Education",
-        "Skills_Projects",
+        "Skills & Projects",
         "Motivation",
-        "Career_Growth",
-        "University_Advanced_knowledge",
-        "Science_Research",
-        "Innovation_Ideas",
-        "Technology_Engineering",
-        "Knowledge_Documentaries",
+        "Career & Growth",
+        "University & Advanced knowledge",
+        "Science & Research",
+        "Innovation & Ideas",
+        "Technology & Engineering",
+        "Knowledge & Documentaries",
     ],
     }
 def inject_style(
@@ -438,7 +438,6 @@ def render_ionex_discover(videos):
     if not videos:
         st.info("No videos available yet.")
 
-
     columns = st.columns(2, gap="medium")
 
     for index, video in enumerate(videos):
@@ -489,9 +488,6 @@ query=st.text_input(
     key="Ionex_search_query",
 )
 search_query = query.strip or "Learning Cosmos"
-
-if selected_category == "All":
-    category=None
     
 def ionex_load_first_video(
     category = None,
