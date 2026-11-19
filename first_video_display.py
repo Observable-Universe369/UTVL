@@ -696,13 +696,14 @@ categories = {
     "Knowledge Documentaries": Utility_Category.KNOWLEDGE_DOCUMENTARIES,
     "University & Advanced Knowledge": Utility_Category.UNIVERSITY_ADVANCED_KNOWLEDGE,
     }
-    selected_label = st.selectbox(
-        "Choose Category",
-        options=list(categories.keys()),
-        key="Ionex_Video_Category",
-    )
+selected_label = st.selectbox(
+    "Choose Category",
+    options=list(categories.keys()),
+    key="Ionex_Video_Category",
+)
 
-    selected_category = categories[selected_label]
+selected_category = categories[selected_label]
+
 filter_col,duration_col,mood_col = st.columns(3)
 
 with filter_col:
