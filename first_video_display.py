@@ -201,7 +201,7 @@ categories=[
     "Career Growth",
     "University &  Advanced knowledge",
     "Science & Research",
-    "Innovation& Ideas",
+    "Innovation & Ideas",
     "Technology & Engineering",
     "Knowledge Documentaries",
 ]
