@@ -651,6 +651,21 @@ def ionex_page_discover():
     
     video = st.session_state.get("ionex_selected_video")
 
+st.markdown("### Explore IONEX")
+
+cols = st.columns(3)
+
+cards = [
+        ("DISCOVER", "Knowledge that matters",
+         "Explore educational content and meaningful ideas."),
+
+        ("CREATE", "Creator Studio",
+         "Develop original videos and creative projects."),
+
+        ("PROGRESS", "Build valuable skills",
+         "Connect what you learn with practical goals."),
+    ]
+
     if not video:
         st.info("Open a video from the Homepage to load it in the Workspace.")
         return
