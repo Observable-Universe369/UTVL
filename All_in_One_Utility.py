@@ -2396,6 +2396,18 @@ def render_utility_interface():
         VIDEO_CATEGORIES,
         key="ionex_category",
     )    
+categories = {
+    "All": Utility_Category.ALL,
+    "Education": Utility_Category.EDUCATION,
+    "Skills Projects": Utility_Category.SKILLS_PROJECTS,
+    "Motivation": Utility_Category.MOTIVATION,
+    "Career Growth": Utility_Category.CAREER_GROWTH,
+    "University & Advanced Knowledge": Utility_Category.UNIVERSITY_ADVANCED_KNOWLEDGE,
+    "Science & Research": Utility_Category.SCIENCE_RESEARCH,
+    "Innovation & Ideas": Utility_Category.INNOVATION_IDEAS,
+    "Technology & Engineering": Utility_Category.TECHNOLOGY_ENGINEERING,
+    "Knowledge Documentaries": Utility_Category.KNOWLEDGE_DOCUMENTARIES,
+}
 
     filter_col,duration_col,mood_col = st.columns(3)
 
