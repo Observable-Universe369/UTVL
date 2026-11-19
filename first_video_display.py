@@ -650,9 +650,7 @@ def ionex_page_discover():
         "and turn focused learning into meaningful progress.",
     )
     if page == "Videos":
-        st.subheader("Videos")
-        st.subheader("IONEX Video Discovery & Knowledge")
-    st.markdown("### Explore IONEX")
+        st.markdown("### Explore IONEX")
 
     video=st.session_state.get("ionex_selected_video")
     
