@@ -1874,6 +1874,7 @@ VIDEO_PAGES = [
 ]
 
 VIDEO_CATEGORIES = [
+    "Utility",
     "Education",
     "Skills & Projects",
     "Business & Finance",
@@ -2378,9 +2379,6 @@ def video_published_age(value):
 
     except (TypeError,ValueError,OverflowError):
         return None
-
-
-
 
 def ionex_video_cards(videos):
     """
