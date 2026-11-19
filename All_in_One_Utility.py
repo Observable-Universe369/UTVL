@@ -2414,63 +2414,63 @@ selected_label=st.selectbox(
     key="Ionex_Video_Category"
     )
 
-    filter_col,duration_col,mood_col = st.columns(3)
+filter_col,duration_col,mood_col = st.columns(3)
 
-    with filter_col:
-        st.selectbox(
-            "Learning Objective",
-            [
-                "Explore",
-                "Understand a concept",
-                "Build a Project",
-                "Learn a new Skill",
-                "Career Development",
-                "Research a Topic",
-            ],
-            key="ionex_video_goal",
-        )
+with filter_col:
+    st.selectbox(
+        "Learning Objective",
+        [
+            "Explore",
+            "Understand a concept",
+            "Build a Project",
+            "Learn a new Skill",
+            "Career Development",
+            "Research a Topic",
+        ],
+        key="ionex_video_goal",
+    )
 
-    # Available learning time
-    with duration_col:
-        st.selectbox(
-            "Available Time",
-            [
-                "Under 5 Min",
-                "5-15 Min",
-                "15-30 Min",
-                "30-60 Min",
-                "Over an Hour",
-                "No Preference",
-            ],
-            key="ionex_video_duration",
+# Available learning time
+with duration_col:
+    st.selectbox(
+        "Available Time",
+        [
+            "Under 5 Min",
+            "5-15 Min",
+            "15-30 Min",
+            "30-60 Min",
+            "Over an Hour",
+            "No Preference",
+        ],
+        key="ionex_video_duration",
 
-        )
+    )
 
-    # Optional mood preference
-    with mood_col:
-        st.selectbox(
-            "How are you Today ?",
-            [
-                "No Preference",
-                "Curious",
-                "Relaxed",
-                "Low Energy",
-                "Frustrated",
-                "Other/Prefer Not to Say",
-            ],
-            key="ionex_mood_system",
-        )
+# Optional mood preference
+with mood_col:
+    st.selectbox(
+        "How are you Today ?",
+        [
+            "No Preference",
+            "Curious",
+            "Relaxed",
+            "Low Energy",
+            "Frustrated",
+            "Other/Prefer Not to Say",
+        ],
+        key="ionex_mood_system",
+    )
     
-        st.text_area(
-            "Tell what you want ?",
-            placeholder=(
-                "Describe what you'd like to learn, "
-                "how much time you have or "
-                "what would help you today..."
-            ),
-            key="ionex_video_context",
-            height=120,
-        )
+    st.text_area(
+        "Tell what you want ?",
+        placeholder=(
+            "Describe what you'd like to learn, "
+            "how much time you have or "
+            "what would help you today..."
+        ),
+        key="ionex_video_context",
+        height=120,
+    )
 
 
 def ionex_video_cards(videos):
