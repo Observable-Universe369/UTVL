@@ -648,25 +648,6 @@ def ionex_page_discover():
         Video discovery, database persistence and presentation
         are handled by their respective application components.
     """
-    categories = {
-    "All": Utility_Category.ALL,
-    "Education": Utility_Category.EDUCATION,
-    "Skills Projects": Utility_Category.SKILLS_PROJECTS,
-    "Motivation": Utility_Category.MOTIVATION,
-    "Career Growth": Utility_Category.CAREER_GROWTH,
-    "Science & Research": Utility_Category.SCIENCE_RESEARCH,
-    "Innovation & Ideas": Utility_Category.INNOVATION_IDEAS,
-    "Technology & Engineering": Utility_Category.TECHNOLOGY_ENGINEERING,
-    "Knowledge Documentaries": Utility_Category.KNOWLEDGE_DOCUMENTARIES,
-    "University & Advanced Knowledge": Utility_Category.UNIVERSITY_ADVANCED_KNOWLEDGE,
-    }
-    selected_label = st.selectbox(
-        "Choose Category",
-        options=list(categories.keys()),
-        key="Ionex_Video_Category",
-    )
-
-    selected_category = categories[selected_label]
 
     ionex_hero(
         "YOUR LEARNING UNIVERSE",
@@ -691,6 +672,95 @@ def ionex_page_discover():
         st.title("Videos")
         st.subheader("IONEX Video Discovery & Knowledge")
     
+def render_utility_interface():
+    query_col,category_col = st.columns(2)
+
+    with query_col:st.text_input(
+        "Search",
+        key="ionex_search_bar",
+    )
+    with category_col:st.selectbox(
+        "Category",
+        VIDEO_CATEGORIES,
+        key="ionex_category",
+    )    
+categories = {
+    "All": Utility_Category.ALL,
+    "Education": Utility_Category.EDUCATION,
+    "Skills Projects": Utility_Category.SKILLS_PROJECTS,
+    "Motivation": Utility_Category.MOTIVATION,
+    "Career Growth": Utility_Category.CAREER_GROWTH,
+    "Science & Research": Utility_Category.SCIENCE_RESEARCH,
+    "Innovation & Ideas": Utility_Category.INNOVATION_IDEAS,
+    "Technology & Engineering": Utility_Category.TECHNOLOGY_ENGINEERING,
+    "Knowledge Documentaries": Utility_Category.KNOWLEDGE_DOCUMENTARIES,
+    "University & Advanced Knowledge": Utility_Category.UNIVERSITY_ADVANCED_KNOWLEDGE,
+    }
+    selected_label = st.selectbox(
+        "Choose Category",
+        options=list(categories.keys()),
+        key="Ionex_Video_Category",
+    )
+
+    selected_category = categories[selected_label]
+filter_col,duration_col,mood_col = st.columns(3)
+
+with filter_col:
+    st.selectbox(
+        "Learning Objective",
+        [
+            "Explore",
+            "Understand a concept",
+            "Build a Project",
+            "Learn a new Skill",
+            "Career Development",
+            "Research a Topic",
+        ],
+        key="ionex_video_goal",
+    )
+
+# Available learning time
+with duration_col:
+    st.selectbox(
+        "Available Time",
+        [
+            "Under 5 Min",
+            "5-15 Min",
+            "15-30 Min",
+            "30-60 Min",
+            "Over an Hour",
+            "No Preference",
+        ],
+        key="ionex_video_duration",
+
+    )
+
+# Optional mood preference
+with mood_col:
+    st.selectbox(
+        "How are you Today ?",
+        [
+            "No Preference",
+            "Curious",
+            "Relaxed",
+            "Low Energy",
+            "Frustrated",
+            "Other/Prefer Not to Say",
+        ],
+        key="ionex_mood_system",
+    )
+    
+    st.text_area(
+        "Tell what you want ?",
+        placeholder=(
+            "Describe what you'd like to learn, "
+            "how much time you have or "
+            "what would help you today..."
+        ),
+        key="ionex_video_context",
+        height=120,
+    )
+
     video_page = st.session_state.Ionex_video_page
 
     if video_page == "Videos":
