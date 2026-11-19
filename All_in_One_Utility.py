@@ -1437,7 +1437,7 @@ class YoutubeVideoIngestion:
         if not 1 <= max_results <= 50:
             raise ValueError("max_results must be between 1 and 50.")
             
-         if category is not None and not isinstance(category,Utility_Category):
+        if category is not None and not isinstance(category,Utility_Category):
             try:
                 category=Utility_Category(category.value if isinstance(category,Enum) else category)
                 
