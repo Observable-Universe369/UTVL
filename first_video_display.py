@@ -5,7 +5,7 @@
 
 import streamlit as st
 import html
-from All_in_One_Utility import Utility_Catgory ,initialize_video_services
+from All_in_One_Utility import initialize_video_services
 
 #----------------------------------Initial Mechanism-------------------------------
 
@@ -15,7 +15,33 @@ from copy import deepcopy
 from urllib.parse import urlparse,parse_qs
 import re
 from typing import Any 
+from enum import Enum
 
+
+# ============================================================
+# IONEX UTILITY CONTENT
+# ============================================================
+
+class ContentSource(Enum):
+    """Content source."""
+    YOUTUBE = "youtube"
+
+
+class Utility_Category(Enum):
+    """Unified top-level categories for IONEX videos."""
+
+    UTILITY = "utility"
+    EDUCATION = "education"
+    SKILLS_PROJECTS = "skills_projects"
+    BUSINESS_FINANCE = "business_finance"
+    CAREER_GROWTH = "career_growth"
+    TECHNOLOGY_ENGINEERING = "technology_engineering"
+    SCIENCE_RESEARCH = "science_research"
+    INNOVATION_IDEAS = "innovation_ideas"
+    KNOWLEDGE_DOCUMENTARIES = "knowledge_documentaries"
+    MOTIVATION = "motivation"
+    UNIVERSITY_ADVANCED_KNOWLEDGE = "university_advanced_knowledge"
+    
 st.set_page_config(
     page_title="Ionex", 
     page_icon="⚡",
