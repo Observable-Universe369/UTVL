@@ -491,8 +491,7 @@ query=st.text_input(
 search_query = query.strip or "Learning Cosmos"
 
 if selected_category == "All":
-    for category in categories:
-        max_results=5
+    categgory=None
     
 def ionex_load_first_video(
     category = None,
