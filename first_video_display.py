@@ -681,7 +681,7 @@ st.markdown("### Explore IONEX")
 
 if not video:
     st.info("Open a video from the Homepage to load it in the Workspace.")
-    return
+        return
 
 st.markdown(f"###{video.get('title','selected video')}")
 
