@@ -657,6 +657,8 @@ def ionex_page_discover():
     
     st.markdown("### Explore IONEX")
 
+    video=st.session_state("ionex_selected_video")
+    
     if not video:
         st.info("Open a video from the Homepage to load it in the Workspace.")
 
@@ -679,6 +681,7 @@ def render_utility_interface():
         key="ionex_category",
     )    
 categories = {
+    "UTILITY":UTILITY_CATEGORY.UTILITY,
     "Education": Utility_Category.EDUCATION,
     "Skills Projects": Utility_Category.SKILLS_PROJECTS,
     "Motivation": Utility_Category.MOTIVATION,
