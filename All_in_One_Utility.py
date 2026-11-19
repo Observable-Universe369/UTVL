@@ -1421,6 +1421,7 @@ class YoutubeVideoIngestion:
         YouTube API search and video-detail requests are
         separate operations and consume API quota.
         """
+        st.write("DEBUG CATEGORY:", repr(category))
         if page_token is not None:
             if not isinstance(page_token, str)or not page_token.strip():
                 raise ValueError(
@@ -1442,7 +1443,7 @@ class YoutubeVideoIngestion:
                 category=Utility_Category(category.value if isinstance(category,Enum) else category)
                 
             except (AttributeError,ValueError,TypeError):
-                raise TypeError(f"Category valluee is not valid {category!r}",
+                raise TypeError(f"Category value is not valid {category!r}",
                     "category must be utility category.")
             
         query = query.strip()
