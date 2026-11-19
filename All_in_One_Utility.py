@@ -1443,7 +1443,6 @@ class YoutubeVideoIngestion:
                 
             except (AttributeError,ValueError,TypeError):
                 raise TypeError(
-                    f"Invalid Category value{category!r}",
                     "category must be utility category."
                 )
             
