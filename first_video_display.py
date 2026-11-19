@@ -33,8 +33,8 @@ st.markdown(
 
     /* MAIN CONTENT WIDTH AND SPACING */
     .block-container {
-        padding-top: 0.5rem;
-        padding-bottom: 3rem;
+        padding-top: 0rem;
+        padding-bottom: 1rem;
         max-width: 1500px;
     }
 
