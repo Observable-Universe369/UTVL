@@ -99,7 +99,7 @@ class Utility_Video:
 
     channel_name:str
 
-    category:Utility_Category=Utility_Category.ALL
+    category:Utility_Category=Utility_Category.UTILITY
 
     topics:list[str]=field(default_factory=list)
 
