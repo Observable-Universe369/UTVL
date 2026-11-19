@@ -534,7 +534,7 @@ def ionex_play_video(video):
 
 def render_ionex_load_first_videos(
     category=None,
-    query=query,
+    query=search_query,
 ):
     videos= ionex_load_first_video(
         category=category,
