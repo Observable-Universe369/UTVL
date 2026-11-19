@@ -2611,7 +2611,7 @@ def ionex_page_discover():
         video.get("video_id")
         or video.get("id")
         or video.get('title','selected_video')
-        
+                    )
 #--------------------------------------------------------------------------------
 SPARKS_ICON = """
 
