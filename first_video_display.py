@@ -661,8 +661,11 @@ def ionex_page_discover():
     
     if not video:
         st.info("Open a video from the Homepage to load it in the Workspace.")
+    
+    ionex_play_video(video)
 
-    st.markdown(f"###{video.get('title','selected video')}")
+    if isinstance(vidoe,dict):
+        st.markdown(f"###{video.get('title','selected video')}")
 
     if page == "Videos":
         st.title("Videos")
