@@ -674,32 +674,19 @@ def ionex_page_discover():
         "Discover useful knowledge, develop valuable skills, "
         "and turn focused learning into meaningful progress.",
     )
-    render_ionex_load_first_videos(category=selected_category,query=search_query)
+    
+    render_ionex_load_first_videos(
+        category=selected_category,
+        query=search_query
+        )
     
     st.markdown("### Explore IONEX")
 
     if not video:
         st.info("Open a video from the Homepage to load it in the Workspace.")
 
-    
     st.markdown(f"###{video.get('title','selected video')}")
 
-    url = (
-        video.get("url")
-        or video.get("source_url")
-        or video.get("video_url")
-    )
-    if url:
-        st.video(url)
-    else:
-        st.warning("This record has no playback url connected.")
-
-    video_id = str(
-        video.get("video_id")
-        or video.get("id")
-        or video.get('title','selected_video')
-    )
-   
     if page == "Videos":
         st.title("Videos")
         st.subheader("IONEX Video Discovery & Knowledge")
