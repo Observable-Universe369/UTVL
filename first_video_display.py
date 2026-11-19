@@ -491,7 +491,7 @@ query=st.text_input(
 search_query = query.strip or "Learning Cosmos"
 
 if selected_category == "All":
-    categgory=None
+    category=None
     
 def ionex_load_first_video(
     category = None,
@@ -542,8 +542,7 @@ def render_ionex_load_first_videos(
         category=category,
         query=query,
         max_results=50,
-    )
-
+)
     if not videos:
         st.info("No videos found.")
         return
