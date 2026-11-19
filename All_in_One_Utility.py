@@ -43,6 +43,8 @@ class Utility_Category(Enum):
     Utility Categories for IONEX Utility Platform.
     Unified top-level categories for IONEX videos."""
 
+    ALL="all"
+    
     UTILITY="utility"
 
     EDUCATION = "education"
