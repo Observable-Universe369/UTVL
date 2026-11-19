@@ -532,7 +532,7 @@ def render_ionex_load_first_videos(
         st.info("No videos found.")
         return
 
-    selected_video = videos[5]
+    selected_video = videos[0]
 
     if "ionex_selected_video" not in st.session_state:
         st.session_state["ionex_selected_video"]=selected_video
@@ -540,8 +540,8 @@ def render_ionex_load_first_videos(
     
     st.markdown("### Enjoy Learning")
     
-    ionex_play_video(selected_video)
-
+    ionex_play_video(st.session_state["ionex_selected_video"]
+    
     st.markdown("### Explore More")
         
     render_ionex_discover(videos)
