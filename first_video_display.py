@@ -1094,11 +1094,11 @@ def ionex_page_discover():
 # UT-VL — Learning Universe Hero
 
 st.markdown("""
-<style>
+    <style>
 
 /* HERO CONTAINER */
 
-.utvl-hero {
+.ionex-hero {
     background:
         radial-gradient(
             circle at 90% 15%,
@@ -1122,7 +1122,7 @@ st.markdown("""
 
 /* EYEBROW TITLE */
 
-.utvl-eyebrow {
+.ionex-eyebrow {
     color: #C4B3FF;
 
     font-family: Inter, "Segoe UI", sans-serif;
@@ -1137,7 +1137,7 @@ st.markdown("""
 
 /* MAIN HEADLINE */
 
-.utvl-headline {
+.ionex-headline {
     color: #F4F3FC;
 
     font-family: Inter, "Segoe UI", sans-serif;
@@ -1152,7 +1152,7 @@ st.markdown("""
 
 /* DESCRIPTION */
 
-.utvl-description {
+.ionex-description {
     color: #B2B9CD;
 
     font-family: Inter, "Segoe UI", sans-serif;
@@ -1170,42 +1170,45 @@ st.markdown("""
 
 @media (max-width: 768px) {
 
-    .utvl-hero {
+    .ionex-hero {
         padding: 34px 24px;
         border-radius: 21px;
     }
 
-    .utvl-eyebrow {
+    .ionex-eyebrow {
         font-size: 12px;
         letter-spacing: 2.4px;
         margin-bottom: 25px;
     }
 
-    .utvl-headline {
+    .ionex-headline {
         font-size: 34px;
         letter-spacing: -0.8px;
         margin-bottom: 20px;
     }
 
-    .utvl-description {
+    .ionex-description {
         font-size: 16px;
         line-height: 1.7;
     }
 }
 
 </style>
+""", 
+unsafe_allow_html=True
+)
+st.markdown("""
+<div class="ionex-hero">
 
-<div class="utvl-hero">
-
-    <div class="utvl-eyebrow">
+    <div class="ionex-eyebrow">
         YOUR LEARNING UNIVERSE
     </div>
 
-    <h1 class="utvl-headline">
+    <h1 class="ionex-headline">
         Think beyond. Build without limits.
     </h1>
 
-    <p class="utvl-description">
+    <p class="ionex-description">
         Discover useful knowledge, develop valuable skills,
         and turn focused learning into meaningful progress.
     </p>
@@ -1214,6 +1217,7 @@ st.markdown("""
 """, 
 unsafe_allow_html=True
 )
+
 if page == "Videos":
     st.markdown("### Explore IONEX")
 
