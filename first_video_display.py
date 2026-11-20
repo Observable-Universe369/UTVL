@@ -809,6 +809,14 @@ def ionex_play_video(video):
         return
 
     st.video(video_url) 
+    
+selected_label = st.selectbox(
+    "Choose Category",
+    options=list(categories.keys()),
+    key="Ionex_Video_Category",
+)
+
+selected_category = categories[selected_label]
 
 def render_ionex_load_first_videos(
     category,
