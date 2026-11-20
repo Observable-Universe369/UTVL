@@ -2231,7 +2231,7 @@ def ionex_video_init():
         "ionex_video_clip_end": 60,
         "ionex_creator_title": "",
         "ionex_creator_description": "",
-        "ionex_creator_type": "Educational video",
+        "ionex_creator_type": "Informational video",
         "ionex_creator_prompt": "",
         "ionex_live_query": "",
     }
