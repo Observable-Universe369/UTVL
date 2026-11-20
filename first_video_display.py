@@ -1232,6 +1232,17 @@ st.markdown("""
     </p>
 
 </div>
+/* STREAMLIT MARKDOWN SPACING */
+
+.stMarkdown:has(.ionex-hero) {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+}
+
+.ionex-hero {
+    width: 100%;
+    box-sizing: border-box;
+}
 """, 
 unsafe_allow_html=True
 )
