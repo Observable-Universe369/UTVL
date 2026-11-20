@@ -812,7 +812,7 @@ def ionex_play_video(video):
     
 selected_category = st.selectbox(
     "Choose category",
-    options=dict(categories.keys()),
+    options=categories.keys(),
     key="Ionex_Video_Category",
 ) 
 
