@@ -613,45 +613,80 @@ def ionex_hero(eyebrow, title, description):
         """,
         unsafe_allow_html=True,
     )
-    st.markdown(f"""
-        <style>
-        div[data-testid="stTextInput"] input {{
-            background: #0D1427 !important;
-            color: #FFFFFF !important;
-            border: 1px solid rgba(136,116,255,0.35) !important;
-            border-radius: 18px !important;
-            padding: 16px 20px !important;
-            min-height: 55px !important;
-        }}
+   # IONEX CHATGPT-STYLE SEARCH COMPOSER
 
-        div[data-testid="stTextInput"] input:focus {{
-            border-color: #8874FF !important;
-            box-shadow: 0 0 0 2px rgba(136,116,255,0.15) !important;
-            }}
+st.markdown("""
+<style>
+.ionex-search-title {
+    color: #FFFFFF;
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
 
-        /* IONEX Selectbox */
+div[data-testid="stTextArea"] textarea {
+    background: #0D1427 !important;
+    color: #FFFFFF !important;
+    border: 1px solid rgba(136,116,255,0.30) !important;
+    border-radius: 22px !important;
+    padding: 18px 20px !important;
+    min-height: 90px !important;
+    font-size: 16px !important;
+    resize: none !important;
+}
 
-        div[data-testid="stSelectbox"] div[data-baseweb="select"] > div {{
-            background: #0D1427 !important;
-            border: 1px solid rgba(103,232,249,0.25) !important;
-            border-radius: 12px !important;
-            color: #FFFFFF !important;
-        }}
+div[data-testid="stTextArea"] textarea:focus {
+    border-color: #8874FF !important;
+    box-shadow: 0 0 0 2px rgba(136,116,255,0.14) !important;
+}
 
-        /* IONEX Search Button */
+div[data-testid="stButton"] button {
+    background: linear-gradient(120deg,#8874FF,#55D8FF) !important;
+    color: #070B18 !important;
+    border: none !important;
+    border-radius: 50% !important;
+    min-height: 45px !important;
+    min-width: 45px !important;
+    font-size: 20px !important;
+    font-weight: 700 !important;
+}
+</style>
+""", unsafe_allow_html=True)
 
-        div[data-testid="stButton"] button {{
-            background: linear-gradient(120deg,#8874FF,#55D8FF) !important;
-            color: #070B18 !important;
-            border: none !important;
-            border-radius: 12px !important;
-            font-weight: 600 !important;
-        }}
-    </style>
-        """,
-        unsafe_allow_html=True,
-    )
-    
+st.markdown(
+    '<div class="ionex-search-title">What do you want to learn today?</div>',
+    unsafe_allow_html=True
+)
+
+with st.container():
+    search_col, action_col = st.columns([8, 1])
+
+    with search_col:
+        ionex_search_query = st.text_area(
+            "IONEX Search",
+            placeholder="Search knowledge, skills, research, technology...",
+            key="ionex_library_search",
+            label_visibility="collapsed",
+            height=90
+        )
+
+    with action_col:
+        st.write("")
+        search_clicked = st.button(
+            "↑",
+            key="ionex_search_submit"
+        )
+
+if search_clicked:
+    query = ionex_search_query.strip()
+
+    if not query:
+        st.warning("Enter something to search.")
+    else:
+        st.session_state["ionex_search_query"] = query
+        st.session_state["ionex_search_submitted"] = True
+        st.rerun()
+        
 def ionex_page_discover(): 
     """
     Render the IONEX Discover page.
