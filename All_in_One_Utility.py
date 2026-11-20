@@ -2474,7 +2474,7 @@ def ionex_video_cards(videos):
                     video.get("channel_title")
                     or video.get("untitled_channel")
                     or video.get("unknown_title")
-                    or "unkown_channel"
+                    or "unknown_channel"
                 )
                 
                 views = video.get(
