@@ -13,11 +13,297 @@ from urllib.parse import urlparse,parse_qs
 import re
 from typing import Any 
 
+def ionex_video_system_ui():
+    st.markdown("""
+    <style>
+
+    /* =========================================
+       IONEX VIDEO SYSTEM — GLOBAL DESIGN
+    ========================================= */
+
+    :root {
+        --ionex-bg: #070B18;
+        --ionex-surface: #0D1427;
+        --ionex-card: #111C30;
+        --ionex-border: rgba(136,116,255,0.20);
+        --ionex-cyan: #55D8FF;
+        --ionex-violet: #8874FF;
+        --ionex-blue: #7798FF;
+        --ionex-text: #F3F6FF;
+        --ionex-muted: #A8B5D0;
+    }
+
+    /* MAIN BACKGROUND */
+
+    .stApp {
+        background: var(--ionex-bg) !important;
+        color: var(--ionex-text) !important;
+    }
+
+    [data-testid="stAppViewContainer"] {
+        background:
+            radial-gradient(
+                ellipse at 15% 0%,
+                rgba(85,216,255,0.055),
+                transparent 38%
+            ),
+            radial-gradient(
+                ellipse at 90% 15%,
+                rgba(136,116,255,0.075),
+                transparent 35%
+            ),
+            #070B18 !important;
+    }
+
+    [data-testid="stHeader"] {
+        background: rgba(7,11,24,0.92) !important;
+    }
+
+    [data-testid="stMain"] {
+        background: transparent !important;
+    }
+
+    .main .block-container {
+        max-width: 1450px;
+        padding-top: 2rem;
+        padding-bottom: 4rem;
+    }
+
+    /* SIDEBAR */
+
+    [data-testid="stSidebar"] {
+        background: #0A1020 !important;
+        border-right: 1px solid rgba(85,216,255,0.12);
+    }
+
+    [data-testid="stSidebar"] > div:first-child {
+        background: transparent !important;
+    }
+
+    [data-testid="stSidebar"] * {
+        color: var(--ionex-text);
+    }
+
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
+        color: var(--ionex-muted);
+    }
+
+    /* HEADINGS AND TEXT */
+
+    h1, h2, h3, h4 {
+        color: var(--ionex-text) !important;
+        letter-spacing: -0.5px;
+    }
+
+    p, label, .stMarkdown {
+        color: var(--ionex-text);
+    }
+
+    [data-testid="stCaptionContainer"] {
+        color: var(--ionex-muted) !important;
+    }
+
+    /* SEARCH INPUT AND TEXT INPUT */
+
+    div[data-testid="stTextInput"] input {
+        background: #0D1427 !important;
+        color: #FFFFFF !important;
+        border: 1px solid rgba(136,116,255,0.30) !important;
+        border-radius: 16px !important;
+        min-height: 54px !important;
+        padding: 12px 18px !important;
+        transition: all 0.2s ease;
+    }
+
+    div[data-testid="stTextInput"] input:focus {
+        border-color: var(--ionex-cyan) !important;
+        box-shadow: 0 0 0 2px rgba(85,216,255,0.12) !important;
+    }
+
+    div[data-testid="stTextInput"] input::placeholder {
+        color: #8290AA !important;
+    }
+
+    /* SELECTBOX */
+
+    div[data-testid="stSelectbox"] div[data-baseweb="select"] > div {
+        background: #0D1427 !important;
+        color: #FFFFFF !important;
+        border: 1px solid rgba(85,216,255,0.25) !important;
+        border-radius: 13px !important;
+        min-height: 48px !important;
+    }
+
+    div[data-testid="stSelectbox"] svg {
+        fill: var(--ionex-cyan) !important;
+    }
+
+    /* SELECTBOX DROPDOWN */
+
+    div[data-baseweb="popover"] {
+        background: #111C30 !important;
+        border: 1px solid var(--ionex-border) !important;
+        border-radius: 12px !important;
+    }
+
+    div[data-baseweb="menu"] {
+        background: #111C30 !important;
+    }
+
+    div[data-baseweb="menu"] li {
+        color: #F3F6FF !important;
+    }
+
+    div[data-baseweb="menu"] li:hover {
+        background: rgba(85,216,255,0.12) !important;
+    }
+
+    /* TEXT AREA / DESCRIPTION */
+
+    div[data-testid="stTextArea"] textarea {
+        background: #0D1427 !important;
+        color: #FFFFFF !important;
+        border: 1px solid rgba(136,116,255,0.28) !important;
+        border-radius: 14px !important;
+        padding: 14px !important;
+        min-height: 120px !important;
+    }
+
+    div[data-testid="stTextArea"] textarea:focus {
+        border-color: var(--ionex-violet) !important;
+        box-shadow: 0 0 0 2px rgba(136,116,255,0.12) !important;
+    }
+
+    /* BUTTONS */
+
+    div[data-testid="stButton"] button {
+        background: linear-gradient(
+            115deg,
+            #8874FF,
+            #55D8FF
+        ) !important;
+        color: #070B18 !important;
+        border: none !important;
+        border-radius: 12px !important;
+        font-weight: 650 !important;
+        min-height: 43px !important;
+        transition: all 0.2s ease;
+    }
+
+    div[data-testid="stButton"] button:hover {
+        box-shadow: 0 0 20px rgba(85,216,255,0.20);
+        transform: translateY(-1px);
+    }
+
+    div[data-testid="stButton"] button:active {
+        transform: scale(0.98);
+    }
+
+    /* SECONDARY BUTTONS */
+
+    div[data-testid="stButton"] button[kind="secondary"] {
+        background: #111C30 !important;
+        color: #DCE7FF !important;
+        border: 1px solid rgba(85,216,255,0.22) !important;
+    }
+
+    /* VIDEO CARDS / BORDERED CONTAINERS */
+
+    [data-testid="stVerticalBlockBorderWrapper"] {
+        background: rgba(17,28,48,0.78) !important;
+        border: 1px solid rgba(136,116,255,0.17) !important;
+        border-radius: 17px !important;
+        transition: border-color 0.2s ease,
+                    box-shadow 0.2s ease;
+    }
+
+    [data-testid="stVerticalBlockBorderWrapper"]:hover {
+        border-color: rgba(85,216,255,0.40) !important;
+        box-shadow: 0 5px 24px rgba(0,0,0,0.18);
+    }
+
+    /* TABS */
+
+    div[data-testid="stTabs"] button {
+        color: #A8B5D0 !important;
+        border-radius: 10px !important;
+    }
+
+    div[data-testid="stTabs"] button[aria-selected="true"] {
+        color: var(--ionex-cyan) !important;
+        border-bottom: 2px solid var(--ionex-cyan) !important;
+    }
+
+    /* EXPANDERS */
+
+    [data-testid="stExpander"] {
+        background: #0D1427 !important;
+        border: 1px solid var(--ionex-border) !important;
+        border-radius: 13px !important;
+    }
+
+    /* CHECKBOXES */
+
+    [data-testid="stCheckbox"] label {
+        color: var(--ionex-text) !important;
+    }
+
+    /* DIVIDERS */
+
+    hr {
+        border-color: rgba(136,116,255,0.15) !important;
+    }
+
+    /* SCROLLBAR */
+
+    ::-webkit-scrollbar {
+        width: 7px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: #070B18;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: #344466;
+        border-radius: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: #7798FF;
+    }
+
+    /* REMOVE UNNECESSARY INPUT INSTRUCTIONS */
+
+    [data-testid="InputInstructions"] {
+        display: none !important;
+    }
+
+    /* MOBILE RESPONSIVENESS */
+
+    @media (max-width: 768px) {
+        .main .block-container {
+            padding: 1rem 0.8rem 3rem 0.8rem;
+        }
+
+        div[data-testid="stTextInput"] input {
+            min-height: 49px !important;
+        }
+
+        h1 {
+            font-size: 1.8rem !important;
+        }
+    }
+
+    </style>
+    """, unsafe_allow_html=True)
+
 st.set_page_config(
     page_title="Ionex", 
     page_icon="⚡",
     layout="wide",
 )
+ionex_video_system_ui()
 if "page" not in st.session_state:
     st.session_state.page="Videos"
     
