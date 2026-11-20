@@ -1898,7 +1898,7 @@ def render_ionex_video_app():
         st.session_state["ionex_selected_video"]=None
         
     selected_page = st.session_state.get("ionex_video_page", "Discover")
-    ionex_video_style()
+    ionex_video_styles()
     if selected_page == "Discover":
         ionex_page_discover()
 
@@ -2622,7 +2622,7 @@ def ionex_page_discover():
         video.get("video_id")
         or video.get("id")
         or video.get('title','selected_video')
-        )
+    )
 #--------------------------------------------------------------------------------
 SPARKS_ICON = """
 
