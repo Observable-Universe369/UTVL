@@ -810,6 +810,18 @@ def ionex_play_video(video):
 
     st.video(video_url) 
     
+categories = {
+    "UTILITY":Utility_Category.UTILITY,
+    "Education": Utility_Category.EDUCATION,
+    "Skills Projects": Utility_Category.SKILLS_PROJECTS,
+    "Motivation": Utility_Category.MOTIVATION,
+    "Career Growth": Utility_Category.CAREER_GROWTH,
+    "Science & Research": Utility_Category.SCIENCE_RESEARCH,
+    "Innovation & Ideas": Utility_Category.INNOVATION_IDEAS,
+    "Technology & Engineering": Utility_Category.TECHNOLOGY_ENGINEERING,
+    "Knowledge Documentaries": Utility_Category.KNOWLEDGE_DOCUMENTARIES,
+    "University & Advanced Knowledge": Utility_Category.UNIVERSITY_ADVANCED_KNOWLEDGE,
+    }   
 selected_category = st.selectbox(
     "Choose category",
     options=categories.keys(),
@@ -967,7 +979,6 @@ div[data-testid="stTextInput"] input:focus {
     box-shadow: 0 0 0 2px rgba(136,116,255,0.13) !important;
 }
 
-
 /* SELECTBOX - CYAN */
 div[data-testid="stSelectbox"] div[data-baseweb="select"] > div {
     background: #101E29 !important;
@@ -1004,7 +1015,6 @@ div[data-testid="stMultiSelect"] div[data-baseweb="select"] > div {
     border-radius: 13px !important;
     color: #FFFFFF !important;
 }
-
 
 /* TEXTAREA - BLUE */
 div[data-testid="stTextArea"] textarea {
@@ -1254,26 +1264,7 @@ def render_utility_interface():
         "Category",
         VIDEO_CATEGORIES,
         key="ionex_category",
-    )    
-categories = {
-    "UTILITY":Utility_Category.UTILITY,
-    "Education": Utility_Category.EDUCATION,
-    "Skills Projects": Utility_Category.SKILLS_PROJECTS,
-    "Motivation": Utility_Category.MOTIVATION,
-    "Career Growth": Utility_Category.CAREER_GROWTH,
-    "Science & Research": Utility_Category.SCIENCE_RESEARCH,
-    "Innovation & Ideas": Utility_Category.INNOVATION_IDEAS,
-    "Technology & Engineering": Utility_Category.TECHNOLOGY_ENGINEERING,
-    "Knowledge Documentaries": Utility_Category.KNOWLEDGE_DOCUMENTARIES,
-    "University & Advanced Knowledge": Utility_Category.UNIVERSITY_ADVANCED_KNOWLEDGE,
-    }
-selected_label = st.selectbox(
-    "Choose Category",
-    options=list(categories.keys()),
-    key="Ionex_Video_Category",
-)
-
-selected_category = categories[selected_label]
+    )  
 
 filter_col,duration_col,mood_col = st.columns(3)
 
