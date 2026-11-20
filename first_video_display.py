@@ -828,7 +828,7 @@ selected_category = st.selectbox(
     key="Ionex_Video_Category",
 ) 
 
-selected_category = categories[selected_label]
+selected_category = categories[selected_category]
 
 def render_ionex_load_first_videos(
     category,
