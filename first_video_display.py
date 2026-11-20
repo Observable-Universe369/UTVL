@@ -609,11 +609,44 @@ def ionex_hero(eyebrow, title, description):
                 border-radius: 16px;
             }}
         }}
-        </style>
+        
+    div[data-testid="stTextInput"] input {
+        background: #0D1427 !important;
+        color: #FFFFFF !important;
+        border: 1px solid rgba(136,116,255,0.35) !important;
+        border-radius: 18px !important;
+        padding: 16px 20px !important;
+        min-height: 55px !important;
+    }
+
+    div[data-testid="stTextInput"] input:focus {
+        border-color: #8874FF !important;
+        box-shadow: 0 0 0 2px rgba(136,116,255,0.15) !important;
+    }
+
+    /* IONEX Selectbox */
+
+    div[data-testid="stSelectbox"] div[data-baseweb="select"] > div {
+        background: #0D1427 !important;
+        border: 1px solid rgba(103,232,249,0.25) !important;
+        border-radius: 12px !important;
+        color: #FFFFFF !important;
+    }    
+
+    /* IONEX Search Button */
+
+    div[data-testid="stButton"] button {
+        background: linear-gradient(120deg,#8874FF,#55D8FF) !important;
+        color: #070B18 !important;
+        border: none !important;
+        border-radius: 12px !important;
+        font-weight: 600 !important;
+    }
+</style>
         """,
         unsafe_allow_html=True,
     )
-
+    
 def ionex_page_discover(): 
     """
     Render the IONEX Discover page.
