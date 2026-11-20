@@ -2786,9 +2786,8 @@ def ionex_page_workspace():
     )
     if not video_url:
         st.error("The selected video has no playback URL.")
-        st.write("Available video data:",list(video.key())
+        st.write("Available video data:",list(video.key()))
         return
+        
     st.video(video_url)
         
-
-
