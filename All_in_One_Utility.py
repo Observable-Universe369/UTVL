@@ -2774,21 +2774,20 @@ def ionex_page_workspace():
         "Video Workspace",
         "Watch, understand, take notes, and retain what matters.",
     )
-   video= st.session_state.get("ionex_selected_video")
+    video= st.session_state.get("ionex_selected_video")
 
-   if not video:
-       st.info("Select a video from Discover to begin learning.")
-       return
-   video_url=str(
-       video.get("source_url")
-       or video.get("url")
-       or video.gt("video_url")
-   )
-   if not video_url:
-       st.error("The selected video has no playback URL.")
-       st.write("Available video data:",list(video.key())
-       return
-       
+    if not video:
+        st.info("Select a video from Discover to begin learning.")
+        return
+    video_url=str(
+        video.get("source_url")
+        or video.get("url")
+        or video.gt("video_url")
+    )
+    if not video_url:
+        st.error("The selected video has no playback URL.")
+        st.write("Available video data:",list(video.key())
+        return
     st.video(video_url)
         
 
