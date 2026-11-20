@@ -2618,11 +2618,7 @@ def ionex_page_discover():
     else:
         st.warning("This record has no playback url connected.")
 
-    video_id = str(
-        video.get("video_id")
-        or video.get("id")
-        or video.get('title','selected_video')
-    )
+    video_id = str(video.get("video_id")or video.get("id")or video.get('title','selected_video'))
 #--------------------------------------------------------------------------------
 SPARKS_ICON = """
 
