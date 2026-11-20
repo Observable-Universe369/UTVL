@@ -1899,6 +1899,7 @@ def render_ionex_video_app():
         
     selected_page = st.session_state.get("ionex_video_page", "Discover")
     ionex_video_styles()
+    
     if selected_page == "Discover":
         ionex_page_discover()
 
@@ -2782,11 +2783,11 @@ def ionex_page_workspace():
     video_url=str(
         video.get("source_url")
         or video.get("url")
-        or video.gt("video_url")
+        or video.get("video_url")
     )
     if not video_url:
         st.error("The selected video has no playback URL.")
-        st.write("Available video data:",list(video.key()))
+        st.write("Available video data:",list(video.keys()))
         return
         
     st.video(video_url)
