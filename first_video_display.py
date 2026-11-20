@@ -614,49 +614,49 @@ def ionex_hero(eyebrow, title, description):
         unsafe_allow_html=True,
     )
    # IONEX CHATGPT-STYLE SEARCH COMPOSER
-
 st.markdown("""
 <style>
-.ionex-search-title {
-    color: #FFFFFF;
-    font-size: 17px;
-    font-weight: 600;
-    margin-bottom: 10px;
+
+/* Remove Streamlit textarea wrapper appearance */
+div[data-testid="stTextArea"] {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
 }
 
+/* Remove extra wrapper styling */
+div[data-testid="stTextArea"] > div {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+/* IONEX composer */
 div[data-testid="stTextArea"] textarea {
     background: #0D1427 !important;
     color: #FFFFFF !important;
-    border: 1px solid rgba(136,116,255,0.30) !important;
-    border-radius: 22px !important;
-    padding: 18px 20px !important;
-    min-height: 90px !important;
+    border: 1px solid rgba(136,116,255,0.35) !important;
+    border-radius: 24px !important;
+    padding: 20px !important;
+    min-height: 105px !important;
     font-size: 16px !important;
     resize: none !important;
+    box-shadow: none !important;
 }
 
+/* Focus */
 div[data-testid="stTextArea"] textarea:focus {
-    border-color: #8874FF !important;
-    box-shadow: 0 0 0 2px rgba(136,116,255,0.14) !important;
+    border: 1px solid #8874FF !important;
+    box-shadow: 0 0 0 2px rgba(136,116,255,0.12) !important;
 }
 
-div[data-testid="stButton"] button {
-    background: linear-gradient(120deg,#8874FF,#55D8FF) !important;
-    color: #070B18 !important;
-    border: none !important;
-    border-radius: 50% !important;
-    min-height: 45px !important;
-    min-width: 45px !important;
-    font-size: 20px !important;
-    font-weight: 700 !important;
+/* Hide Streamlit keyboard instructions */
+div[data-testid="InputInstructions"] {
+    display: none !important;
 }
+
 </style>
 """, unsafe_allow_html=True)
-
-st.markdown(
-    '<div class="ionex-search-title">What do you want to learn today?</div>',
-    unsafe_allow_html=True
-)
 
 with st.container():
     search_col, action_col = st.columns([8, 1])
