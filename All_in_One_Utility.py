@@ -1886,6 +1886,10 @@ VIDEO_CATEGORIES = [
     "University & Advanced Knowledge",
 ]
 
+def select_ionex_video(video):
+    st.session_state["ionex_selected_video"]=video
+    st.session_state["ionex_video_page"]="Video_workspace"
+
 # IONEX VIDEO APP NAVIGATION
 def render_ionex_video_app():
     ionex_video_init()
@@ -1894,7 +1898,7 @@ def render_ionex_video_app():
         st.session_state["ionex_selected_video"]=None
         
     selected_page = st.session_state.get("ionex_video_page", "Discover")
-
+    ionex_video_style()
     if selected_page == "Discover":
         ionex_page_discover()
 
@@ -2467,13 +2471,15 @@ def ionex_video_cards(videos):
 
                 channel=str(
                     video.get("channel_title")
-                    or "untitled_channel"
-                    or "unknown_title"
+                    or video.get("untitled_channel")
+                    or video.get("unknown_title")
+                    or "unkown_channel"
                 )
                 
                 views = video.get(
-                    "view_Count",
-                    video.get("views:")
+                    video.get("view_Count")
+                    or video.get("views:")
+                    or video.get("view_count")
                 )
 
                 published = video.get(
@@ -2496,9 +2502,9 @@ def ionex_video_cards(videos):
 
                     safe_channel=html.escape(str(channel or "Unknown_channel"))
 
-                    safe_views=html.escape(format_views(views))
+                    safe_views=html.escape(str(format_views(views) or "Views_Unavailable"))
 
-                    safe_age=html.escape(video_published_age(published))
+                    safe_age=html.escape(str(video_published_age(published) or "Data_Unavailable"))
 
                     safe_description=html.escape(str(description)[:40])
 
@@ -2513,13 +2519,10 @@ def ionex_video_cards(videos):
                         'class="ionex-video-thumbnail" '
                         'alt="Video thumbnail">'
                         )
+                        
                     st.markdown(
                         f"""
-                        <a class="ionex-video-card"
-                            href="{safe_url}"
-                            target="_blank"
-                            rel="noopener noreferrer">
-
+                        <div class="ionex-video-card">
                             {thumbnail_html}
 
                             <div class="ionex-video-content">
@@ -2549,10 +2552,17 @@ def ionex_video_cards(videos):
                             </div>
 
                             </div>
-                        </a>
+                        </div>
                         """,
                         unsafe_allow_html=True,
                     )
+
+    video=str(
+        video.get("video_id")
+        or video.get("id")
+        or f"{start}_{title}"
+    )
+    
 
 st.markdown("### Your Learning Universe.")
 
