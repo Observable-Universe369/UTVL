@@ -1090,13 +1090,129 @@ def ionex_page_discover():
         Video discovery, database persistence and presentation
         are handled by their respective application components.
     """
+    
+# UT-VL — Learning Universe Hero
 
-    ionex_hero(
-        "YOUR LEARNING UNIVERSE",
-        "Think beyond. Build without limits.",
-        "Discover useful knowledge, develop valuable skills, "
-        "and turn focused learning into meaningful progress.",
-    )
+st.markdown("""
+<style>
+
+/* HERO CONTAINER */
+
+.utvl-hero {
+    background:
+        radial-gradient(
+            circle at 90% 15%,
+            rgba(139, 116, 255, 0.09),
+            transparent 38%
+        ),
+        linear-gradient(
+            115deg,
+            #101222,
+            #111C2B
+        );
+
+    border: 1px solid rgba(174, 157, 255, 0.17);
+    border-radius: 28px;
+
+    padding: 58px 66px 62px 66px;
+    margin-bottom: 28px;
+
+    font-family: Inter, "Segoe UI", sans-serif;
+}
+
+/* EYEBROW TITLE */
+
+.utvl-eyebrow {
+    color: #C4B3FF;
+
+    font-family: Inter, "Segoe UI", sans-serif;
+    font-size: 14px;
+    font-weight: 650;
+
+    letter-spacing: 3px;
+    line-height: 1.6;
+
+    margin-bottom: 34px;
+}
+
+/* MAIN HEADLINE */
+
+.utvl-headline {
+    color: #F4F3FC;
+
+    font-family: Inter, "Segoe UI", sans-serif;
+    font-size: clamp(36px, 4.2vw, 53px);
+
+    font-weight: 720;
+    letter-spacing: -1.5px;
+    line-height: 1.2;
+
+    margin: 0 0 27px 0;
+}
+
+/* DESCRIPTION */
+
+.utvl-description {
+    color: #B2B9CD;
+
+    font-family: Inter, "Segoe UI", sans-serif;
+    font-size: 19px;
+    font-weight: 400;
+
+    line-height: 1.85;
+    letter-spacing: 0.05px;
+
+    max-width: 1050px;
+    margin: 0;
+}
+
+/* MOBILE */
+
+@media (max-width: 768px) {
+
+    .utvl-hero {
+        padding: 34px 24px;
+        border-radius: 21px;
+    }
+
+    .utvl-eyebrow {
+        font-size: 12px;
+        letter-spacing: 2.4px;
+        margin-bottom: 25px;
+    }
+
+    .utvl-headline {
+        font-size: 34px;
+        letter-spacing: -0.8px;
+        margin-bottom: 20px;
+    }
+
+    .utvl-description {
+        font-size: 16px;
+        line-height: 1.7;
+    }
+}
+
+</style>
+
+<div class="utvl-hero">
+
+    <div class="utvl-eyebrow">
+        YOUR LEARNING UNIVERSE
+    </div>
+
+    <h1 class="utvl-headline">
+        Think beyond. Build without limits.
+    </h1>
+
+    <p class="utvl-description">
+        Discover useful knowledge, develop valuable skills,
+        and turn focused learning into meaningful progress.
+    </p>
+
+</div>
+""", unsafe_allow_html=True)
+
     if page == "Videos":
         st.markdown("### Explore IONEX")
 
