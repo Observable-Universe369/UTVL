@@ -2221,7 +2221,7 @@ def ionex_video_init():
         "ionex_video_goal": "",
         "ionex_video_duration": "Any duration",
         "ionex_video_mood": "Curious",
-        "ionex_video_selected": None,
+        "ionex_selected_video": None,
         "ionex_video_history": [],
         "ionex_video_saved": [],
         "ionex_video_playlists": {"Growth Queue": []},
