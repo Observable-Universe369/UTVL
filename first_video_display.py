@@ -481,7 +481,7 @@ query=st.text_input(
     placeholder="Enter any skill , conecpt  or idea you wanna learn...",
     key="Ionex_search_query",
 )
-search_query = query.strip() or "Learning Useful things.(success,science,universe,facts, knowledge)"
+search_query = query.strip() or "Success Motivation & Sonu Sharma "
     
 def ionex_load_first_video(
     category = None,
