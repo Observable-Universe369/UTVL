@@ -1211,26 +1211,26 @@ st.markdown("""
     </p>
 
 </div>
-""", unsafe_allow_html=True)
+""", 
+unsafe_allow_html=True
+)
+if page == "Videos":
+    st.markdown("### Explore IONEX")
 
-    if page == "Videos":
-        st.markdown("### Explore IONEX")
+video=st.session_state.get("ionex_selected_video")
+    
+if not video:
+    st.info("Open a video from the Homepage to load it in the Workspace.")
+    
+ionex_play_video(video)
 
-    video=st.session_state.get("ionex_selected_video")
+if isinstance(video,dict):
+    st.markdown(f"{video.get('title','selected video')}")
     
-    if not video:
-        st.info("Open a video from the Homepage to load it in the Workspace.")
-    
-    ionex_play_video(video)
-
-    if isinstance(video,dict):
-        st.markdown(f"{video.get('title','selected video')}")
-    
-    render_ionex_load_first_videos(
-        category=selected_category,
-        query=search_query
-        )
-    
+render_ionex_load_first_videos(
+    category=selected_category,
+    query=search_query
+    )
 def render_utility_interface():
     query_col,category_col = st.columns(2)
 
