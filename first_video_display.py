@@ -1294,7 +1294,7 @@ with mood_col:
         key="utvl_video_context",
     )
 
-video_page = st.session_state.Ut-vl_video_page
+video_page = st.session_state.get("Ut-vl_video_page","Discover")
 
 if video_page == "Videos":
     utvl_page_discover()
