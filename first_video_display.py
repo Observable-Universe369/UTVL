@@ -11,6 +11,7 @@ import streamlit as st
 from copy import deepcopy
 from urllib.parse import urlparse,parse_qs
 import re
+import requests
 from typing import Any 
 
 def utvl_video_system_ui():
@@ -598,6 +599,7 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
+
 def render_utvl_discover(videos):
 
     st.markdown("""
@@ -693,24 +695,37 @@ def render_utvl_discover(videos):
         thumbnail = html.escape(str(get("thumbnail_url", "")), quote=True)
         video_url = html.escape(str(get("source_url", "")), quote=True)
         title = html.escape(str(get("title", "Untitled video")))
-
+        
+        video_id=(
+            get("video_id")
+            or get("identifier")
+            or str(index)
+        )
         with columns[index % 2]:
             st.markdown(
                 f"""
                 <div class="utvl-video-card">
-                <img
-                class="utvl-thumbnail"
-                    src="{thumbnail}"
-                    alt="Video thumbnail">
+                    <img class="utvl-thumbnail"
+                         src="{thumbnail}"
+                         alt="Video thumbnail">
                     <div class="utvl-video-info">
                         <div class="utvl-video-category">{category}</div>
                         <div class="utvl-video-title">{title}</div>
                         <div class="utvl-video-channel">{channel}</div>
                     </div>
                 </div>
-            """,
-            unsafe_allow_html=True,
+                """,
+                unsafe_allow_html=True,
             )
+            if st.button(
+                "▶",
+                key = f"utvl_open_video_{video_id}",
+                use_container_width=True,
+                help="Play_video"
+            ):
+                st.session_state["utvl_selected_video"]=video
+                st.rerun()
+            
 # ==========================================
 # IONEX VIDEO DISCOVERY INTEGRATION
 # ==========================================
@@ -1282,10 +1297,11 @@ with mood_col:
     st.text_area(
         "Tell what you want ?",
         placeholder=(
-            "Describe what you'd like to learn "
+            "Describe what you'd like to learn ",
             "Tell what is your mind working on..."
         ),
         key="utvl_video_context",
+        container_width=True
     )
 
 video_page = st.session_state.Ut-vl_video_page
