@@ -218,7 +218,7 @@ class Utility_Video:
 # OVERALL IONEX SCORE
 # --------------------------------------------------------
 
-    def calculate_overall_ionex_score(self)->float:
+    def calculate_overall_utvl_score(self)->float:
         return round(
             self.usefulness_score*0.50
             +self.relevance_score*0.30
@@ -381,7 +381,7 @@ CREATE INDEX IF NOT EXISTS idx_video_sessions_user
     ON user_video_sessions (user_id, started_at DESC);
 """
 
-class IONEXDatabase:
+class UTVLDatabase:
     def __init__(
         self,
         database_url: str,
@@ -546,63 +546,12 @@ class IONEXDatabase:
 
     def insert_video(self, video: Utility_Video) -> bool:        
         """
-        Search approved IONEX videos using text and category filters.
+        Insert a validated video into the utility_videos table.
 
-        Retrieves matching video records from the PostgreSQL
-        utility_videos table. Searches video titles, descriptions
-        and category names using case-insensitive partial matching.
+        Returns True if a new record is inserted.
+        Returns False if the video already exists.
 
-        Only videos marked as approved are included in the results.
-        Matching records are ordered by their weighted IONEX
-        quality score, with the highest-scoring videos first.
-
-        Args:
-            query (str):
-                Search text used to match video titles,
-                descriptions and category names.
-                An empty or whitespace-only query returns
-                approved videos without text filtering.
-
-            limit (int, optional):
-                Maximum number of video records to return.
-                Must be between 1 and 100. Defaults to 50.
-
-            category (Utility_Category | None, optional):
-                Restricts results to the specified IONEX
-                category. If None, searches across all categories.
-
-        Returns:
-            list[dict]:
-                A list of database records represented as
-                dictionaries. Each dictionary contains the
-                selected columns from utility_videos.
-
-                Returns an empty list if no records match.
-
-        Raises:
-            TypeError:
-                If query is not a string, limit is not an
-                integer or category is neither a
-                Utility_Category instance nor None.
-
-            ValueError:
-                If limit is outside the permitted range
-                of 1 to 100.
-
-            Exception:
-                May propagate database connection or
-                query execution errors.
-
-        Notes:
-            Uses parameterized SQL values to protect against
-            SQL injection.
-
-            Search matching is case-insensitive and uses
-            PostgreSQL ILIKE.
-
-            Results are restricted to approved videos.
-            This method does not discover new YouTube videos,
-            approve records, update metadata or play videos.
+        Does not automatically approve or score videos.
         """
         video.validate()
 
@@ -859,8 +808,7 @@ class IONEXDatabase:
 
         if "category" in values:
             if not isinstance(values["category"], Utility_Category):
-                raise TypeError(f" Invalid category value {category_value!r}",
-                                "Category must be Utility_Category.")
+                raise TypeError("Category must be Utility_Category.")
 
         for field in values:
 
@@ -954,7 +902,7 @@ class YoutubeVideoIngestion:
         timeout=15.0
     ):    
         """
-        Initialize the IONEX YouTube video ingestion service.
+        Initialize the UT-VL YouTube video ingestion service.
 
         Configures the database dependency, retrieves the YouTube
         Data API key from the supplied argument or environment
@@ -962,7 +910,7 @@ class YoutubeVideoIngestion:
 
         Args:
             database:
-                Initialized IONEXDatabase instance used for
+                Initialized UTVLDatabase instance used for
                 video retrieval and persistence operations.
 
             api_key (str | None, optional):
@@ -1018,7 +966,7 @@ class YoutubeVideoIngestion:
 
     def get_video(self,video_id:str,source:ContentSource=ContentSource.YOUTUBE)->dict|None:
         """
-        Retrieve a stored video from the IONEX database.
+        Retrieve a stored video from the UT-VL database.
 
         Returns a dictionary if the video exists,
         otherwise returns None.
@@ -1733,7 +1681,7 @@ def initialize_video_services():
     if not DATABASE_URL:
         raise RuntimeError("IONEX DATABASE_URL is not configured.")
 
-    database=IONEXDatabase(
+    database=UTVLDatabase(
         database_url=DATABASE_URL,
         min_pool_size=2,
         max_pool_size=10,
@@ -1772,17 +1720,17 @@ Min_feedback_count=0
 #-----------------------------------------------------------------------
 #score
 #-----------------------------------------------------------------------
-Ionex_Min_score=0.0
+UTVL_Min_score=0.0
 
-Ionex_Max_score=100.0
+UTVL_Max_score=100.0
 
-Ionex_Topic_count=100000
+UTVL_Topic_count=100000
 
-Ionex_topic_length=100000
+UTVL_topic_length=100000
 
-Ionex_channel_name_count=10000
+UTVL_channel_name_count=10000
 
-Ionex_description_length=1000000000
+UTVL_description_length=1000000000
 
 #------------------------------------------------------------------------
 #size
@@ -1834,7 +1782,7 @@ Max_page_size=100
     '''
 
 # ============================================================
-# IONEX VIDEO SYSTEM — COMPLETE UI LAYER
+# UTVL VIDEO SYSTEM — COMPLETE UI LAYER
 # Premium futuristic design | Streamlit
 # UI only: connect existing services where indicated.
 # ============================================================
@@ -1857,9 +1805,9 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-IONEX_CYAN = "#67E8F9"
-IONEX_VIOLET = "#B9A1FF"
-IONEX_BLUE = "#7798FF"
+UTVL_CYAN = "#67E8F9"
+UTVL_VIOLET = "#B9A1FF"
+UTVL_BLUE = "#7798FF"
 
 VIDEO_PAGES = [
     "Discover",
@@ -1886,45 +1834,45 @@ VIDEO_CATEGORIES = [
     "University & Advanced Knowledge",
 ]
 
-def select_ionex_video(video):
+def select_utvl_video(video):
     st.session_state["ionex_selected_video"]=video
     st.session_state["ionex_video_page"]="Video Workspace"
 
-# IONEX VIDEO APP NAVIGATION
-def render_ionex_video_app():
-    ionex_video_init()
+# UTVL VIDEO APP NAVIGATION
+def render_utvl_video_app():
+    utvl_video_init()
 
-    if "ionex_selected_video" not in st.session_state:
-        st.session_state["ionex_selected_video"]=None
+    if "utvl_selected_video" not in st.session_state:
+        st.session_state["utvl_selected_video"]=None
         
-    selected_page = st.session_state.get("ionex_video_page", "Discover")
-    ionex_video_styles()
+    selected_page = st.session_state.get("utvl_video_page", "Discover")
+    utvl_video_styles()
     
     if selected_page == "Discover":
-        ionex_page_discover()
+        utvl_page_discover()
 
     elif selected_page == "Video Workspace":
-        ionex_page_workspace()
+        utvl_page_workspace()
 
     elif selected_page == "Shorts & Clips":
-        ionex_page_shorts()
+        utvl_page_shorts()
 
     elif selected_page == "Creator Studio":
-        ionex_page_creator_studio()
+        utvl_page_creator_studio()
 
     elif selected_page == "Live & Community":
-        ionex_page_live_community()
+        utvl_page_live_community()
 
     elif selected_page == "History":
-        ionex_page_history()
+        utvl_page_history()
 
     elif selected_page == "Saved & Playlists":
-        ionex_page_saved_playlists()
+        utvl_page_saved_playlists()
 
     elif selected_page == "IONEX Premium":
-        ionex_page_premium()
+        utvl_page_premium()
 
-def ionex_video_styles():
+def utvl_video_styles():
     st.markdown(
         """
         <style>
@@ -2012,14 +1960,14 @@ def ionex_video_styles():
             border-radius: 10px;
         }
 
-        .ionex-brand {
+        .utvl-brand {
             font-size: 12px;
             font-weight: 800;
             letter-spacing: 5px;
             color: #67E8F9;
         }
 
-        .ionex-hero {
+        .utvl-hero {
             padding: 26px;
             margin: 12px 0 22px 0;
             border: 1px solid rgba(103,232,249,.22);
@@ -2031,7 +1979,7 @@ def ionex_video_styles():
                     rgba(13,17,28,.95));
         }
 
-        .ionex-eyebrow {
+        .utvl-eyebrow {
             font-size: 11px;
             font-weight: 750;
             letter-spacing: 2.5px;
@@ -2039,13 +1987,13 @@ def ionex_video_styles():
             color: #B9A1FF;
         }
 
-        .ionex-description {
+        .utvl-description {
             font-size: 14px;
             line-height: 1.8;
             color: #9AA8C0;
         }
 
-        .ionex-card {
+        .utvl-card {
             padding: 17px;
             min-height: 125px;
             border: 1px solid #202B3D;
@@ -2053,7 +2001,7 @@ def ionex_video_styles():
             background: linear-gradient(145deg,#111827,#090D17);
         }
 
-        .ionex-card-tag {
+        .utvl-card-tag {
             color: #67E8F9;
             font-size: 10px;
             font-weight: 750;
@@ -2061,21 +2009,21 @@ def ionex_video_styles():
             text-transform: uppercase;
         }
 
-        .ionex-card-title {
+        .utvl-card-title {
             margin-top: 11px;
             font-size: 17px;
             font-weight: 700;
             color: #F4F7FF;
         }
 
-        .ionex-card-copy {
+        .utvl-card-copy {
             margin-top: 7px;
             font-size: 12px;
             line-height: 1.7;
             color: #9AA8C0;
         }
 
-        .ionex-pill {
+        .utvl-pill {
             display: inline-block;
             border: 1px solid #344256;
             border-radius: 6px;
@@ -2085,18 +2033,18 @@ def ionex_video_styles():
             letter-spacing: .5px;
         }
 
-        .ionex-divider {
+        .utvl-divider {
             height: 1px;
             background: #202B3D;
             margin: 15px 0;
         }
 
 /* ==========================================
-   IONEX SPARKS — ANIMATED ENERGY ICON
+   UTVL SPARKS — ANIMATED ENERGY ICON
    Original wave + lightning bolt
    ========================================== */
 
-.ionex-shorts-heading::before {
+.utvl-shorts-heading::before {
     content: "";
     display: inline-block;
 
@@ -2213,10 +2161,10 @@ def ionex_video_styles():
         unsafe_allow_html=True,
     )
 
-def ionex_video_init():
+def utvl_video_init():
     defaults = {
-        "ionex_video_page": "Discover",
-        "ionex_video_query": "",
+        "utvl_video_page": "Discover",
+        "utvl_video_query": "",
         "ionex_video_category": "All",
         "ionex_video_goal": "",
         "ionex_video_duration": "Any duration",
@@ -2239,7 +2187,7 @@ def ionex_video_init():
         if key not in st.session_state:
             st.session_state[key]=value 
 
-def ionex_tap(label, action, key):
+def utvl_tap(label, action, key):
     """Reusable text-style tap that can trigger IONEX Python actions."""
     with st.container(key=f"ionex_tap_{key}"):
         return st.button(
@@ -2248,7 +2196,7 @@ def ionex_tap(label, action, key):
             on_click=action,
             type="tertiary",
         )
-def ionex_hero(eyebrow, title, description):
+def utvl_hero(eyebrow, title, description):
     st.markdown(
         f"""
         <div class="ionex-hero">
@@ -2262,7 +2210,7 @@ def ionex_hero(eyebrow, title, description):
         unsafe_allow_html=True,
     )
 
-def ionex_card(tag, title, description):
+def utvl_card(tag, title, description):
     st.markdown(
         f"""
         <div class="ionex-card">
@@ -2274,13 +2222,13 @@ def ionex_card(tag, title, description):
         unsafe_allow_html=True,
     )
 
-def ionex_service_notice(feature):
+def utvl_service_notice(feature):
     st.info(
         f"{feature} interface is ready. Connect the existing "
         "IONEX service to make this action operational."
     )
     
-    return  ionex_video_cards
+    return  utvl_video_cards
 
 def format_views(value):
     if value is None:
@@ -2387,7 +2335,7 @@ def video_published_age(value):
     except (TypeError,ValueError,OverflowError):
         return None
 
-def ionex_video_cards(videos):
+def utvl_video_cards(videos):
     """
     Render supplied video records as IONEX interface cards.
 
@@ -2523,27 +2471,27 @@ def ionex_video_cards(videos):
                         
                     st.markdown(
                         f"""
-                        <div class="ionex-video-card">
+                        <div class="utvl-video-card">
                             {thumbnail_html}
 
-                            <div class="ionex-video-content">
+                            <div class="utvl-video-content">
 
-                            <div class="ionex-video-category">
+                            <div class="utvl-video-category">
                             {safe_category}
                             </div>
-                            <div class="ionex-video-title">
+                            <div class="utvl-video-title">
                             {safe_title}
                             </div>
 
-                            <div class="ionex-video-meta">
+                            <div class="utvl-video-meta">
                             {safe_channel} · {safe_views}
                             </div>
 
-                            <div class="ionex-video-meta">
+                            <div class="utvl-video-meta">
                             {safe_age}
                             </div>
 
-                        <div class="ionex-video-description"
+                        <div class="utvl-video-description"
                             style="font-size:12px;
                                 line-height:1.4;
                                 color:#9CA3AF;
@@ -2567,9 +2515,9 @@ def ionex_video_cards(videos):
 
 st.markdown("### Your Learning Universe.")
 
-def ionex_page_discover(): 
+def utvl_page_discover(): 
     """
-    Render the IONEX Discover page.
+    Render the UTVL Discover page.
 
     Displays the Discover page hero section and presents
     useful learning videos retrieved from the IONEX content
@@ -2595,13 +2543,13 @@ def ionex_page_discover():
         Video discovery, database persistence and presentation
         are handled by their respective application components.
     """
-    ionex_hero(
+    utvl_hero(
         "YOUR LEARNING UNIVERSE",
         "Think beyond. Build without limits.",
         "Discover useful knowledge, develop valuable skills, "
         "and turn focused learning into meaningful progress.",
     )
-    video = st.session_state.get("ionex_selected_video")
+    video = st.session_state.get("utvl_selected_video")
     
     if not video:
         st.info("Open a video from the Homepage to load it in the Workspace.")
@@ -2702,7 +2650,7 @@ def ionex_page_sparks():
         unsafe_allow_html=True,
     )
 
-    video = st.session_state.get("ionex_selected_video")
+    video = st.session_state.get("utvl_selected_video")
 
     if not video:
         st.info("Select a video in Discover to open it here.")
@@ -2730,7 +2678,7 @@ def ionex_page_sparks():
     else:
         st.warning("A playback URL is not available for this video.")
 
-def ionex_page_history():
+def utvl_page_history():
     """
     Render the IONEX video learning history page.
 
@@ -2757,7 +2705,7 @@ def ionex_page_history():
         Video history persistence across separate sessions
         depends on the application's database integration.
     """
-    ionex_hero(
+    utvl_hero(
         "YOU Learning Journey",
         "History",
         "return to videos you have recently explored"
@@ -2768,15 +2716,15 @@ def ionex_page_history():
         st.info("Your Learning history will appear here as you explore videos.")
         return
 
-    ionex_video_cards(history)
+    utvl_video_cards(history)
 
-def ionex_page_workspace():
-    ionex_hero(
+def utvl_page_workspace():
+    utvl_hero(
         "FOCUSED LEARNING",
         "Video Workspace",
         "Watch, understand, take notes, and retain what matters.",
     )
-    video= st.session_state.get("ionex_selected_video")
+    video= st.session_state.get("utvl_selected_video")
 
     if not video:
         st.info("Select a video from Discover to begin learning.")
