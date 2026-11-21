@@ -1292,7 +1292,6 @@ with mood_col:
             "Tell what is your mind working on..."
         ),
         key="utvl_video_context",
-        container_width=True
     )
 
 video_page = st.session_state.Ut-vl_video_page
