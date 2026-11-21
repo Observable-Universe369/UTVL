@@ -794,7 +794,7 @@ def render_utvl_load_first_video(
         query=query,
         max_results=50,
 )
-    if not video:
+    if not videos:
         st.info("No videos found.")
         return 
     if "utvl_selected_video" not in st.session_state:
