@@ -875,17 +875,6 @@ def utvl_hero(eyebrow, title, description):
         unsafe_allow_html=True,
     )
   
-
-if search_clicked:
-    query = utvl_search_query.strip()
-
-    if not query:
-        st.warning("Enter something to search.")
-    else:
-        st.session_state["utvl_search_query"] = query
-        st.session_state["utvl_search_submitted"] = True
-        st.rerun()
-        
 def utvl_play_video(video):
     if not video:
         st.info("Select a video to start learning.")
