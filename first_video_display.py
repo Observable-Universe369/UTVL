@@ -784,11 +784,14 @@ def render_utvl_load_first_videos(
         return
 
     selected_video = videos[0]
-
+    
     if "utvl_selected_video" not in st.session_state:
-        st.session_state["utvl_selected_video"]=selected_video
+        st.session_state["utvl_selected_video"]=video[0]
     
     st.markdown("### Enjoy Learning")
+    
+    selected_video=st.session_state["utvl_selected_video"]
+    utvl_play_video(selected_video)
     
     video = st.session_state["utvl_selected_video"]
     
