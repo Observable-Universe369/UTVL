@@ -789,7 +789,7 @@ def render_utvl_load_first_videos(
     category,
     query,
 ):
-    videos= utvl_load_first_video(
+    videos= utvl_load_first_videos(
         category=category,
         query=query,
         max_results=50,
@@ -809,7 +809,7 @@ def render_utvl_load_first_videos(
     
     st.markdown("### Explore More")
     
-    utvl_play_videos(video)
+    utvl_play_video(video)
     
 def utvl_hero(eyebrow, title, description):
     st.markdown(
