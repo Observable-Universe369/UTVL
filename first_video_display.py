@@ -803,7 +803,7 @@ def render_utvl_load_first_videos(
     st.markdown("### Enjoy Learning")
     
     selected_video=st.session_state["utvl_selected_video"]
-    utvl_play_videos(selected_video)
+    utvl_play_video(selected_video)
     
     video = st.session_state["utvl_selected_video"]
     
