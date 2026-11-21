@@ -1178,28 +1178,6 @@ st.markdown("""
 """, 
 unsafe_allow_html=True
 )
-st.markdown(
-    """
-    <div class="utvl-hero">
-
-        <div class="utvl-eyebrow">
-            YOUR LEARNING UNIVERSE
-        </div>
-
-        <h1 class="utvl-headline">
-            Think beyond. Build without limits.
-        </h1>
-
-        <p class="utvl-description">
-            Discover useful knowledge, develop valuable skills,
-            and turn focused learning into meaningful progress.
-        </p>
-
-    </div>
-            
-    """, 
-unsafe_allow_html=True
-)
 
 if page == "Videos":
     st.markdown("### Explore UT-VL")
