@@ -9,7 +9,7 @@ from All_in_One_Utility import Utility_Category ,initialize_video_services
 import os
 import streamlit as st
 from copy import deepcopy
-from urllib.parse import urlparse,parse_qs
+from urllib.parse import urlparse,parse_qs,qoute
 import re
 import requests
 from typing import Any 
@@ -1315,10 +1315,13 @@ elif video_page == "UT-VL Premium":
     utvl_page_premium()
 
 def get_archive_video_url(identifier):
-    api_url=f"https://archive.org/metadata/{identifier
+    if not identifier:
+        return None
+        
+    api_url=f"https://archive.org/metadata/{identifier}"
     
-    response=response.get(api, timeout=15)
-    response raise for status()
+    response=request.get(api, timeout=15)
+    response.raise_for_status()
     
     files=response.json().get("files",[])
     
@@ -1328,17 +1331,34 @@ def get_archive_video_url(identifier):
         if name.lower().endswith(".mp4"):
             return(
                 f"https://archive.org/metadata/dowload/",
-                f"{identifier}/{name}
+                f"{quote(identifier,safe='')}/"
+                f"{quote(name,safe='/')}"
+                
     return None
     
 def utvl_play_video(video):
-
+    if not videos:
+        st.info("Select a video to start learning.")
+        return
+        
     if isinstance(video, dict):
         video_url = video.get("source_url")
+
+        identifier=(
+            video.get("identifier")
+            or video.get("archive_identifier")
+        )
+        
     else:
         video_url = getattr(video, "source_url", None)
-
-    if not video_url:
+        identifier = (
+            getattr(video,"identifier",None)
+            or getattr(video,"archive_identifier",None)
+            )
+    if not video_url and identifier:
+        video_url=get_archive_video_url(identifier)
+        
+    if not videeo_url:
         st.error("Video source URL is missing.")
         return
 
