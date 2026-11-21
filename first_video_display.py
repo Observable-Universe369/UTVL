@@ -785,20 +785,20 @@ selected_category = st.selectbox(
 
 selected_category = categories[selected_category]
 
-def render_utvl_load_first_videos(
+def render_utvl_load_first_video(
     category,
     query,
 ):
-    videos= utvl_load_first_videos(
+    videos= utvl_load_first_video(
         category=category,
         query=query,
         max_results=50,
 )
-    if not videos:
+    if not video:
         st.info("No videos found.")
         return 
     if "utvl_selected_video" not in st.session_state:
-        st.session_state["utvl_selected_video"]=videos[0]
+        st.session_state["utvl_selected_video"]=video[0]
     
     st.markdown("### Enjoy Learning")
     
