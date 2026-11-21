@@ -9,7 +9,7 @@ from All_in_One_Utility import Utility_Category ,initialize_video_services
 import os
 import streamlit as st
 from copy import deepcopy
-from urllib.parse import urlparse,parse_qs,qoute
+from urllib.parse import urlparse,parse_qs,quote
 import re
 import requests
 from typing import Any 
