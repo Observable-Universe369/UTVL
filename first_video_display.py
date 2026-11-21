@@ -1033,6 +1033,34 @@ if search_clicked:
         st.session_state["utvl_search_submitted"] = True
         st.rerun()
         
+def utvl_play_video(video):
+    if not videos:
+        st.info("Select a video to start learning.")
+        return
+        
+    if isinstance(video, dict):
+        video_url = video.get("source_url")
+
+        identifier=(
+            video.get("identifier")
+            or video.get("archive_identifier")
+        )
+        
+    else:
+        video_url = getattr(video, "source_url", None)
+        identifier = (
+            getattr(video,"identifier",None)
+            or getattr(video,"archive_identifier",None)
+            )
+    if not video_url and identifier:
+        video_url=get_archive_video_url(identifier)
+        
+    if not videeo_url:
+        st.error("Video source URL is missing.")
+        return
+
+    st.video(video_url) 
+
 def utvl_page_discover(): 
     """
     Render the UTVL Discover page.
@@ -1314,30 +1342,3 @@ def get_archive_video_url(identifier):
 )
     return None
     
-def utvl_play_video(video):
-    if not videos:
-        st.info("Select a video to start learning.")
-        return
-        
-    if isinstance(video, dict):
-        video_url = video.get("source_url")
-
-        identifier=(
-            video.get("identifier")
-            or video.get("archive_identifier")
-        )
-        
-    else:
-        video_url = getattr(video, "source_url", None)
-        identifier = (
-            getattr(video,"identifier",None)
-            or getattr(video,"archive_identifier",None)
-            )
-    if not video_url and identifier:
-        video_url=get_archive_video_url(identifier)
-        
-    if not videeo_url:
-        st.error("Video source URL is missing.")
-        return
-
-    st.video(video_url) 
