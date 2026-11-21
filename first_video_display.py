@@ -786,7 +786,7 @@ def render_utvl_load_first_videos(
     selected_video = videos[0]
 
     if "utvl_selected_video" not in st.session_state:
-        st.session_state["ionex_selected_video"]=selected_video
+        st.session_state["utvl_selected_video"]=selected_video
     
     st.markdown("### Enjoy Learning")
     
