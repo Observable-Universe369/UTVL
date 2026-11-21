@@ -803,7 +803,7 @@ def render_utvl_load_first_videos(
     st.markdown("### Enjoy Learning")
     
     selected_video=st.session_state["utvl_selected_video"]
-    utvl_play_video(selected_video)
+    utvl_play_videos(selected_video)
     
     video = st.session_state["utvl_selected_video"]
     
@@ -1056,7 +1056,7 @@ def utvl_play_video(video):
     if not video_url and identifier:
         video_url=get_archive_video_url(identifier)
         
-    if not videeo_url:
+    if not video_url:
         st.error("Video source URL is missing.")
         return
 
