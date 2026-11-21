@@ -308,7 +308,7 @@ utvl_video_system_ui()
 if "page" not in st.session_state:
     st.session_state.page="Videos"
     
-if "UT-VL_video_page"not in st.session_state:
+if "UTVL_video_page"not in st.session_state:
       st.session_state["Ionex_video_page"]="Videos"
     
 page=st.session_state.page
@@ -598,7 +598,7 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
-def render_ionex_discover(videos):
+def render_utvl_discover(videos):
 
     st.markdown("""
     <style>
