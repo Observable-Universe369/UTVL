@@ -1327,12 +1327,10 @@ with mood_col:
     st.text_area(
         "Tell what you want ?",
         placeholder=(
-            "Describe what you'd like to learn, "
-            "how much time you have or "
-            "what would help you today..."
+            "Describe what you'd like to learn "
+            "Tell what is your mind working on..."
         ),
         key="ionex_video_context",
-        height=120,
     )
 
 video_page = st.session_state.Ionex_video_page
