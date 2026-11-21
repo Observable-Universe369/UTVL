@@ -1034,7 +1034,7 @@ if search_clicked:
         st.rerun()
         
 def utvl_play_video(video):
-    if not videos:
+    if not video:
         st.info("Select a video to start learning.")
         return
         
@@ -1052,6 +1052,7 @@ def utvl_play_video(video):
             getattr(video,"identifier",None)
             or getattr(video,"archive_identifier",None)
             )
+            
     if not video_url and identifier:
         video_url=get_archive_video_url(identifier)
         
