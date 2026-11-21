@@ -1288,8 +1288,8 @@ with mood_col:
     st.text_area(
         "Tell what you want ?",
         placeholder=(
-            "Describe what you'd like to learn ",
-            "Tell what is your mind working on..."
+            "Describe what you'd like to learn 
+            Tell what is your mind working on..."
         ),
         key="utvl_video_context",
     )
