@@ -811,19 +811,6 @@ def render_utvl_load_first_videos(
     
     utvl_play_videos(video)
     
-def utvl_play_video(video):
-
-    if isinstance(video, dict):
-        video_url = video.get("source_url")
-    else:
-        video_url = getattr(video, "source_url", None)
-
-    if not video_url:
-        st.error("Video source URL is missing.")
-        return
-
-    st.video(video_url) 
-    
 def utvl_hero(eyebrow, title, description):
     st.markdown(
         f"""
@@ -1326,3 +1313,33 @@ elif video_page == "Live & Community":
 
 elif video_page == "UT-VL Premium":
     utvl_page_premium()
+
+def get_archive_video_url(identifier):
+    api_url=f"https://archive.org/metadata/{identifier
+    
+    response=response.get(api, timeout=15)
+    response raise for status()
+    
+    files=response.json().get("files",[])
+    
+    for file in files():
+        name=file.get("name" , "")
+        
+        if name.lower().endswith(".mp4"):
+            return(
+                f"https://archive.org/metadata/dowload/",
+                f"{identifier}/{name}
+    return None
+    
+def utvl_play_video(video):
+
+    if isinstance(video, dict):
+        video_url = video.get("source_url")
+    else:
+        video_url = getattr(video, "source_url", None)
+
+    if not video_url:
+        st.error("Video source URL is missing.")
+        return
+
+    st.video(video_url) 
