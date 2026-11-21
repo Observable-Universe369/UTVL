@@ -13,31 +13,31 @@ from urllib.parse import urlparse,parse_qs
 import re
 from typing import Any 
 
-def ut-vl_video_system_ui():
+def utvl_video_system_ui():
     st.markdown("""
     <style>
 
     /* =========================================
-       UT-VL  VIDEO SYSTEM — GLOBAL DESIGN
+       UTVL  VIDEO SYSTEM — GLOBAL DESIGN
     ========================================= */
 
     :root {
-        --ut-vl-bg: #070B18;
-        --ut-vl-surface: #0D1427;
-        --ut-vl-card: #111C30;
-        --ut-vl-border: rgba(136,116,255,0.20);
-        --ut-vl-cyan: #55D8FF;
-        --ut-vl-violet: #8874FF;
-        --ut-vl-blue: #7798FF;
-        --ut-vl-text: #F3F6FF;
-        --ut-vl-muted: #A8B5D0;
+        --utvl-bg: #070B18;
+        --utvl-surface: #0D1427;
+        --utvl-card: #111C30;
+        --utvl-border: rgba(136,116,255,0.20);
+        --utvl-cyan: #55D8FF;
+        --utvl-violet: #8874FF;
+        --utvl-blue: #7798FF;
+        --utvl-text: #F3F6FF;
+        --utvl-muted: #A8B5D0;
     }
 
     /* MAIN BACKGROUND */
 
     .stApp {
-        background: var(--ionex-bg) !important;
-        color: var(--ionex-text) !important;
+        background: var(--utvl-bg) !important;
+        color: var(--utvl-text) !important;
     }
 
     [data-testid="stAppViewContainer"] {
@@ -81,26 +81,26 @@ def ut-vl_video_system_ui():
     }
 
     [data-testid="stSidebar"] * {
-        color: var(--ionex-text);
+        color: var(--utvl-text);
     }
 
     [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
-        color: var(--ionex-muted);
+        color: var(--utvl-muted);
     }
 
     /* HEADINGS AND TEXT */
 
     h1, h2, h3, h4 {
-        color: var(--ionex-text) !important;
+        color: var(--utvl-text) !important;
         letter-spacing: -0.5px;
     }
 
     p, label, .stMarkdown {
-        color: var(--ionex-text);
+        color: var(--utvl-text);
     }
 
     [data-testid="stCaptionContainer"] {
-        color: var(--ionex-muted) !important;
+        color: var(--utvl-muted) !important;
     }
 
     /* SEARCH INPUT AND TEXT INPUT */
@@ -135,14 +135,14 @@ def ut-vl_video_system_ui():
     }
 
     div[data-testid="stSelectbox"] svg {
-        fill: var(--ionex-cyan) !important;
+        fill: var(--utvl-cyan) !important;
     }
 
     /* SELECTBOX DROPDOWN */
 
     div[data-baseweb="popover"] {
         background: #111C30 !important;
-        border: 1px solid var(--ut-vl-border) !important;
+        border: 1px solid var(--utvl-border) !important;
         border-radius: 12px !important;
     }
 
@@ -170,7 +170,7 @@ def ut-vl_video_system_ui():
     }
 
     div[data-testid="stTextArea"] textarea:focus {
-        border-color: var(--ionex-violet) !important;
+        border-color: var(--utvlviolet) !important;
         box-shadow: 0 0 0 2px rgba(136,116,255,0.12) !important;
     }
 
@@ -231,21 +231,21 @@ def ut-vl_video_system_ui():
 
     div[data-testid="stTabs"] button[aria-selected="true"] {
         color: var(--ionex-cyan) !important;
-        border-bottom: 2px solid var(--ionex-cyan) !important;
+        border-bottom: 2px solid var(--utvl-cyan) !important;
     }
 
     /* EXPANDERS */
 
     [data-testid="stExpander"] {
         background: #0D1427 !important;
-        border: 1px solid var(--ionex-border) !important;
+        border: 1px solid var(--utvl-border) !important;
         border-radius: 13px !important;
     }
 
     /* CHECKBOXES */
 
     [data-testid="stCheckbox"] label {
-        color: var(--ionex-text) !important;
+        color: var(--utvl-text) !important;
     }
 
     /* DIVIDERS */
@@ -303,7 +303,8 @@ st.set_page_config(
     page_icon="⚡",
     layout="wide",
 )
-ut-vl_video_system_ui()
+utvl_video_system_ui()
+
 if "page" not in st.session_state:
     st.session_state.page="Videos"
     
@@ -404,12 +405,12 @@ st.markdown(
     }
 
     :root {
-        --ut-vl-bg: #0e1117;
-        --ut-vl-panel: #161b22;
-        --ut-vl-blue: #1f6feb;
-        --ut-vl-violet: #8957e5;
-        --ut-vl-cyan: #39d353;
-        --ut-vl-text: #c9d1d9;
+        --utvl-bg: #0e1117;
+        --utvl-panel: #161b22;
+        --utvl-blue: #1f6feb;
+        --utvl-violet: #8957e5;
+        --utvl-cyan: #39d353;
+        --utvl-text: #c9d1d9;
     }
     </style>
     """,
@@ -497,12 +498,12 @@ def inject_style(
         f"""
         <style>
         :root {{
-            --ionex-bg: {BG};
-            --ionex-panel: {PANEL};
-            --ionex-blue: {BLUE};
-            --ionex-violet: {VIOLET};
-            --ionex-cyan: {CYAN};
-            --ionex-text: {TEXT};
+            --utvl-bg: {BG};
+            --utvl-panel: {PANEL};
+            --utvl-blue: {BLUE};
+            --utvl-violet: {VIOLET};
+            --utvl-cyan: {CYAN};
+            --utvl-text: {TEXT};
         }}
 
         .stApp {{
@@ -570,7 +571,7 @@ nav_columns=st.columns(1)
 st.markdown(
     """
     <style>
-    .ut-vl-nav {
+    .utvl-nav {
         display: flex;
         flex-direction: row;
         align-items: center;
@@ -580,7 +581,7 @@ st.markdown(
         white-space: nowrap;
     }
 
-    .ut-vl-nav a {
+    .utvl-nav a {
         text-decoration: none;
         display: inline-block;
     }
@@ -591,7 +592,7 @@ st.markdown(
 
 st.markdown(
     """
-    <div class="ut-vl-nav">
+    <div class="utvl-nav">
         <a href="?page=Videos" target="_self">Videos</a>
     </div>
     """,
@@ -601,25 +602,25 @@ def render_ionex_discover(videos):
 
     st.markdown("""
     <style>
-    .ut-vl-discover {
+    .utvl-discover {
         color: #E8ECF8;
         font-family: Inter, sans-serif;
     }
 
-    .ut-vl-heading {
+    .utvl-heading {
         font-size: 27px;
         font-weight: 700;
         letter-spacing: 1px;
         margin-bottom: 5px;
     }
 
-    .ut-vl-subheading {
+    .utvl-subheading {
         color: #8995B2;
         font-size: 13px;
         margin-bottom: 25px;
     }
 
-    .ut-vl-video-card {
+    .utvl-video-card {
         background: #0D111C;
         border: 1px solid #20283B;
         border-radius: 14px;
@@ -628,22 +629,22 @@ def render_ionex_discover(videos):
         transition: border-color .2s ease;
     }
 
-    .ut-vl-video-card:hover {
+    .utvl-video-card:hover {
         border-color: #718BFF;
     }
 
-    .ut-vl-thumbnail {
+    .utvl-thumbnail {
         width: 100%;
         aspect-ratio: 16 / 9;
         object-fit: cover;
         display: block;
     }
 
-    .ut-vl-video-info {
+    .utvl-video-info {
         padding: 14px;
     }
 
-    .ut-vl-video-title {
+    .utvl-video-title {
         color: #F1F4FF;
         font-size: 15px;
         font-weight: 650;
@@ -651,12 +652,12 @@ def render_ionex_discover(videos):
         margin-bottom: 8px;
     }
 
-    .ut-vl-video-channel {
+    .utvl-video-channel {
         color: #929DB7;
         font-size: 12px;
     }
 
-    .ut-vl-video-category {
+    .utvl-video-category {
         color: #79DFFF;
         font-size: 10px;
         letter-spacing: 1px;
@@ -664,7 +665,7 @@ def render_ionex_discover(videos):
         text-transform: uppercase;
     }
 
-    .ut-vl-video-open {
+    .utvl-video-open {
         display: block;
         text-decoration: none;
         color: inherit;
@@ -696,15 +697,15 @@ def render_ionex_discover(videos):
         with columns[index % 2]:
             st.markdown(
                 f"""
-                <div class="ut-vll-video-card">
+                <div class="utvl-video-card">
                 <img
-                class="ut-vl-thumbnail"
+                class="utvl-thumbnail"
                     src="{thumbnail}"
                     alt="Video thumbnail">
-                    <div class="ut-vl-video-info">
-                        <div class="ut-vl-video-category">{category}</div>
-                        <div class="ut-vl-video-title">{title}</div>
-                        <div class="ut-vl-video-channel">{channel}</div>
+                    <div class="utvl-video-info">
+                        <div class="utvl-video-category">{category}</div>
+                        <div class="utvl-video-title">{title}</div>
+                        <div class="utvl-video-channel">{channel}</div>
                     </div>
                 </div>
             """,
@@ -717,11 +718,11 @@ def render_ionex_discover(videos):
 query=st.text_input(
     "Search what you want to learn ?",
     placeholder="Enter any skill , conecpt  or idea you wanna learn...",
-    key="Ut-vl_search_query",
+    key="UT-VL_search_query",
 )
 search_query = query.strip() or "Success Motivation & Sonu Sharma "
     
-def ut-vl_load_first_video(
+def utvl_load_first_video(
     category = None,
     query = None,
     max_results = 50,
@@ -769,11 +770,11 @@ selected_category = st.selectbox(
 
 selected_category = categories[selected_category]
 
-def render_ut-vl_load_first_videos(
+def render_utvl_load_first_videos(
     category,
     query,
 ):
-    videos= ut-vl_load_first_video(
+    videos= utvl_load_first_video(
         category=category,
         query=query,
         max_results=50,
@@ -784,18 +785,18 @@ def render_ut-vl_load_first_videos(
 
     selected_video = videos[0]
 
-    if "ut-vl_selected_video" not in st.session_state:
+    if "utvl_selected_video" not in st.session_state:
         st.session_state["ionex_selected_video"]=selected_video
     
     st.markdown("### Enjoy Learning")
     
-    video = st.session_state.get("ut-vl_selected_video")
+    video = st.session_state.get("utvl_selected_video")
     
     st.markdown("### Explore More")
         
-    render_ut-vl_discover(videos)
+    render_utvl_discover(videos)
     
-def ut-vl_play_video(video):
+def utvl_play_video(video):
 
     if isinstance(video, dict):
         video_url = video.get("source_url")
@@ -807,19 +808,20 @@ def ut-vl_play_video(video):
         return
 
     st.video(video_url) 
-def ut-vl_hero(eyebrow, title, description):
+    
+def utvl_hero(eyebrow, title, description):
     st.markdown(
         f"""
-        <section class="ut-vl-hero">
-            <div class="ut-vl-hero-content">
-                <div class="ut-vl-hero-eyebrow">{html.escape(eyebrow)}</div>
+        <section class="utvl-hero">
+            <div class="utvl-hero-content">
+                <div class="utvl-hero-eyebrow">{html.escape(eyebrow)}</div>
                 <h1>{html.escape(title)}</h1>
                 <p>{html.escape(description)}</p>
             </div>
         </section>
 
         <style>
-        .ut-vl-hero {{
+        .utvl-hero {{
             width: 100%;
             padding: 38px 34px;
             margin: 12px 0 30px 0;
@@ -833,11 +835,11 @@ def ut-vl_hero(eyebrow, title, description):
             border-radius: 22px;
         }}
 
-        .ut-vl-hero-content {{
+        .utvl-hero-content {{
             max-width: 850px;
         }}
 
-        .ut-vl-hero-eyebrow {{
+        .utvl-hero-eyebrow {{
             color: #67E8F9;
             font-size: 12px;
             font-weight: 700;
@@ -845,7 +847,7 @@ def ut-vl_hero(eyebrow, title, description):
             margin-bottom: 14px;
         }}
 
-        .ut-vl-hero h1 {{
+        .utvl-hero h1 {{
             color: #F3F6FF;
             font-size: clamp(28px, 4vw, 46px);
             font-weight: 750;
@@ -853,7 +855,7 @@ def ut-vl_hero(eyebrow, title, description):
             margin: 0 0 14px 0;
         }}
 
-        .ut-vl-hero p {{
+        .utvl-hero p {{
             color: #AAB5CC;
             font-size: 16px;
             line-height: 1.7;
@@ -861,7 +863,7 @@ def ut-vl_hero(eyebrow, title, description):
         }}
 
         @media (max-width: 640px) {{
-            .ut-vl-hero {{
+            .utvl-hero {{
                 padding: 26px 20px;
                 border-radius: 16px;
             }}
@@ -870,7 +872,7 @@ def ut-vl_hero(eyebrow, title, description):
         """,
         unsafe_allow_html=True,
     )
-   # UT-VL CHATGPT-STYLE SEARCH COMPOSER
+   # UTVL CHATGPT-STYLE SEARCH COMPOSER
 st.markdown("""
 <style>
 
@@ -888,7 +890,7 @@ div[data-testid="stTextArea"] > div {
     box-shadow: none !important;
 }
 
-/* UT-VL composer */
+/* UTVL composer */
 div[data-testid="stTextArea"] textarea {
     background: #0D1427 !important;
     color: #FFFFFF !important;
@@ -942,7 +944,6 @@ div[data-testid="stSelectbox"] div[data-baseweb="select"] > div {
 div[data-testid="stSelectbox"] svg {
     fill: #55D8FF !important;
 }
-
 
 /* NUMBER INPUT - GREEN */
 div[data-testid="stNumberInput"] input {
@@ -1005,10 +1006,10 @@ with st.container():
     search_col, action_col = st.columns([8, 1])
 
     with search_col:
-        ut-vl_search_query = st.text_area(
-            "UT-VL Search",
+        utvl_search_query = st.text_area(
+            "UTVL Search",
             placeholder="Search knowledge, skills, research, technology...",
-            key="ut-vl_library_search",
+            key="utvl_library_search",
             label_visibility="collapsed",
             height=90
         )
@@ -1017,22 +1018,22 @@ with st.container():
         st.write("")
         search_clicked = st.button(
             "↑",
-            key="ut-vl_search_submit"
+            key="utvl_search_submit"
         )
 
 if search_clicked:
-    query = ut-vl_search_query.strip()
+    query = utvl_search_query.strip()
 
     if not query:
         st.warning("Enter something to search.")
     else:
-        st.session_state["ut-vl_search_query"] = query
-        st.session_state["ut-vl_search_submitted"] = True
+        st.session_state["utvl_search_query"] = query
+        st.session_state["utvl_search_submitted"] = True
         st.rerun()
         
-def ut-vl_page_discover(): 
+def utvl_page_discover(): 
     """
-    Render the UT-VL Discover page.
+    Render the UTVL Discover page.
 
     Displays the Discover page hero section and presents
     useful learning videos retrieved from the IONEX content
@@ -1040,7 +1041,7 @@ def ut-vl_page_discover():
 
     Allows users to explore available videos, inspect
     their information and select a video for further
-    learning in the UT-VL Video Workspace.
+    learning in the UTVL Video Workspace.
 
     Returns:
         None:
@@ -1059,14 +1060,14 @@ def ut-vl_page_discover():
         are handled by their respective application components.
     """
     
-# UT-VL — Learning Universe Hero
+# UTVL — Learning Universe Hero
 
 st.markdown("""
     <style>
 
 /* HERO CONTAINER */
 
-.ut-vl-hero {
+.utvl-hero {
     background:
         radial-gradient(
             circle at 90% 15%,
@@ -1090,7 +1091,7 @@ st.markdown("""
 
 /* EYEBROW TITLE */
 
-.ut-vl-eyebrow {
+.utvl-eyebrow {
     color: #C4B3FF;
 
     font-family: Inter, "Segoe UI", sans-serif;
@@ -1105,7 +1106,7 @@ st.markdown("""
 
 /* MAIN HEADLINE */
 
-.ut-vl-headline {
+.utvl-headline {
     color: #F4F3FC;
 
     font-family: Inter, "Segoe UI", sans-serif;
@@ -1120,7 +1121,7 @@ st.markdown("""
 
 /* DESCRIPTION */
 
-.ut-vl-description {
+.utvl-description {
     color: #B2B9CD;
 
     font-family: Inter, "Segoe UI", sans-serif;
@@ -1138,36 +1139,36 @@ st.markdown("""
 
 @media (max-width: 768px) {
 
-    .ut-vl-hero {
+    .utvl-hero {
         padding: 34px 24px;
         border-radius: 21px;
     }
 
-    .ut-vl-eyebrow {
+    .utvl-eyebrow {
         font-size: 12px;
         letter-spacing: 2.4px;
         margin-bottom: 25px;
     }
 
-    .ut-vl-headline {
+    .utvl-headline {
         font-size: 34px;
         letter-spacing: -0.8px;
         margin-bottom: 20px;
     }
 
-    .ut-vl-description {
+    .utvl-description {
         font-size: 16px;
         line-height: 1.7;
     }
 }
 /* STREAMLIT MARKDOWN SPACING */
 
-.stMarkdown:has(.ionex-hero) {
+.stMarkdown:has(.utvl-hero) {
     margin-top: 0 !important;
     margin-bottom: 0 !important;
 }
 
-.ut-vl-hero {
+.utvl-hero {
     width: 100%;
     box-sizing: border-box;
 }
@@ -1177,17 +1178,17 @@ unsafe_allow_html=True
 )
 st.markdown(
     """
-    <div class="ut-vl-hero">
+    <div class="utvl-hero">
 
-        <div class="ut-vl-eyebrow">
+        <div class="utvl-eyebrow">
             YOUR LEARNING UNIVERSE
         </div>
 
-        <h1 class="ut-vl-headline">
+        <h1 class="utvl-headline">
             Think beyond. Build without limits.
         </h1>
 
-        <p class="ut-vl-description">
+        <p class="utvl-description">
             Discover useful knowledge, develop valuable skills,
             and turn focused learning into meaningful progress.
         </p>
@@ -1201,17 +1202,17 @@ unsafe_allow_html=True
 if page == "Videos":
     st.markdown("### Explore UT-VL")
 
-video=st.session_state.get("ut-vl_selected_video")
+video=st.session_state.get("utvl_selected_video")
     
 if not video:
     st.info("Open a video from the Homepage to load it in the Workspace.")
     
-ut-vl_play_video(video)
+utvl_play_video(video)
 
 if isinstance(video,dict):
     st.markdown(f"{video.get('title','selected video')}")
     
-render_ut-vl_load_first_videos(
+render_utvl_load_first_videos(
     category=selected_category,
     query=search_query
     )
@@ -1220,12 +1221,12 @@ def render_utility_interface():
 
     with query_col:st.text_input(
         "Search",
-        key="ut-vl_search_bar",
+        key="utvl_search_bar",
     )
     with category_col:st.selectbox(
         "Category",
         VIDEO_CATEGORIES,
-        key="ut-vl_category",
+        key="utvl_category",
     )  
 
 filter_col,duration_col,mood_col = st.columns(3)
@@ -1281,31 +1282,31 @@ with mood_col:
             "Describe what you'd like to learn "
             "Tell what is your mind working on..."
         ),
-        key="ut-vl_video_context",
+        key="utvl_video_context",
     )
 
 video_page = st.session_state.Ut-vl_video_page
 
 if video_page == "Videos":
-    ut-vl_page_discover()
+    utvl_page_discover()
 
 elif video_page == "Video Workspace":
-    ut-vl_page_workspace()
+    utvl_page_workspace()
 
 elif video_page == "History":
-    ut-vl_page_history()
+    utvl_page_history()
 
 elif video_page == "Shorts & Clips":
-    ut-vl_page_sparks()
+    utvl_page_sparks()
 
 elif video_page == "Creator Studio":
     render_creator_studio()
 
 elif video_page == "Saved & Playlists":
-    ut-vl_page_saved()
+    utvl_page_saved()
 
 elif video_page == "Live & Community":
-    ut-vl_page_community()
+    utvl_page_community()
 
-elif video_page == "IONEX Premium":
-    ut-vl_page_premium()
+elif video_page == "UT-VL Premium":
+    utvl_page_premium()
