@@ -1221,7 +1221,7 @@ utvl_play_video(video)
 if isinstance(video,dict):
     st.markdown(f"{video.get('title','selected video')}")
     
-render_utvl_load_first_videos(
+render_utvl_load_first_video(
     category=selected_category,
     query=search_query
     )
