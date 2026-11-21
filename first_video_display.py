@@ -798,7 +798,7 @@ def render_utvl_load_first_videos(
         st.info("No videos found.")
         return 
     if "utvl_selected_video" not in st.session_state:
-        st.session_state["utvl_selected_video"]=video[0]
+        st.session_state["utvl_selected_video"]=videos[0]
     
     st.markdown("### Enjoy Learning")
     
