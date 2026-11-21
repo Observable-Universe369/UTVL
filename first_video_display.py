@@ -1333,7 +1333,7 @@ def get_archive_video_url(identifier):
                 f"https://archive.org/metadata/dowload/",
                 f"{quote(identifier,safe='')}/"
                 f"{quote(name,safe='/')}"
-                
+)
     return None
     
 def utvl_play_video(video):
