@@ -790,11 +790,13 @@ def render_utvl_load_first_videos(
     
     st.markdown("### Enjoy Learning")
     
-    video = st.session_state.get("utvl_selected_video")
+    video = st.session_state["utvl_selected_video"]
     
     st.markdown("### Explore More")
         
     render_utvl_discover(videos)
+
+    utvl_play_videos(vidoe)
     
 def utvl_play_video(video):
 
