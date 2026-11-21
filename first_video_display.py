@@ -1225,25 +1225,26 @@ st.markdown("""
 """, 
 unsafe_allow_html=True
 )
-st.markdown("""
-<div class="ionex-hero">
+st.markdown(
+    """
+    <div class="ionex-hero">
 
-    <div class="ionex-eyebrow">
-        YOUR LEARNING UNIVERSE
+        <div class="ionex-eyebrow">
+            YOUR LEARNING UNIVERSE
+        </div>
+
+        <h1 class="ionex-headline">
+            Think beyond. Build without limits.
+        </h1>
+
+        <p class="ionex-description">
+            Discover useful knowledge, develop valuable skills,
+            and turn focused learning into meaningful progress.
+        </p>
+
     </div>
-
-    <h1 class="ionex-headline">
-        Think beyond. Build without limits.
-    </h1>
-
-    <p class="ionex-description">
-        Discover useful knowledge, develop valuable skills,
-        and turn focused learning into meaningful progress.
-    </p>
-
-</div>
             
-""", 
+    """, 
 unsafe_allow_html=True
 )
 
