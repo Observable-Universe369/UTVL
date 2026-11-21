@@ -13,24 +13,24 @@ from urllib.parse import urlparse,parse_qs
 import re
 from typing import Any 
 
-def ionex_video_system_ui():
+def ut-vl_video_system_ui():
     st.markdown("""
     <style>
 
     /* =========================================
-       IONEX VIDEO SYSTEM — GLOBAL DESIGN
+       UT-VL  VIDEO SYSTEM — GLOBAL DESIGN
     ========================================= */
 
     :root {
-        --ionex-bg: #070B18;
-        --ionex-surface: #0D1427;
-        --ionex-card: #111C30;
-        --ionex-border: rgba(136,116,255,0.20);
-        --ionex-cyan: #55D8FF;
-        --ionex-violet: #8874FF;
-        --ionex-blue: #7798FF;
-        --ionex-text: #F3F6FF;
-        --ionex-muted: #A8B5D0;
+        --ut-vl-bg: #070B18;
+        --ut-vl-surface: #0D1427;
+        --ut-vl-card: #111C30;
+        --ut-vl-border: rgba(136,116,255,0.20);
+        --ut-vl-cyan: #55D8FF;
+        --ut-vl-violet: #8874FF;
+        --ut-vl-blue: #7798FF;
+        --ut-vl-text: #F3F6FF;
+        --ut-vl-muted: #A8B5D0;
     }
 
     /* MAIN BACKGROUND */
@@ -142,7 +142,7 @@ def ionex_video_system_ui():
 
     div[data-baseweb="popover"] {
         background: #111C30 !important;
-        border: 1px solid var(--ionex-border) !important;
+        border: 1px solid var(--ut-vl-border) !important;
         border-radius: 12px !important;
     }
 
@@ -299,15 +299,15 @@ def ionex_video_system_ui():
     """, unsafe_allow_html=True)
 
 st.set_page_config(
-    page_title="Ionex", 
+    page_title="UT-VL", 
     page_icon="⚡",
     layout="wide",
 )
-ionex_video_system_ui()
+ut-vl_video_system_ui()
 if "page" not in st.session_state:
     st.session_state.page="Videos"
     
-if "Ionex_video_page"not in st.session_state:
+if "UT-VL_video_page"not in st.session_state:
       st.session_state["Ionex_video_page"]="Videos"
     
 page=st.session_state.page
@@ -334,54 +334,6 @@ st.markdown(
     p, label, .stMarkdown {
         color: #D7DEEE;
     }
-
-    /* CHAT INPUT CONTAINER */
-    [data-testid="stChatInput"] {
-        border: 1px solid #263448;
-        border-radius: 10px;
-        background: #0D111C;
-        box-shadow: 0 0 12px rgba(103, 232, 249, 0.08);
-    }
-
-    [data-testid="stChatInput"]:focus-within {
-        border-color: #67E8F9;
-        box-shadow:
-            0 0 8px rgba(103, 232, 249, 0.25),
-            0 0 22px rgba(103, 232, 249, 0.08);
-    }
-
-    [data-testid="stChatInput"] textarea {
-        color: #F4F7FF !important;
-        caret-color: #67E8F9;
-    }
-
-    [data-testid="stChatInput"] textarea::placeholder {
-        color: #8290A8 !important;
-    }
-
-    /* CHAT MESSAGE CARDS */
-    [data-testid="stChatMessage"] {
-        background: #0D111C;
-        border: 1px solid #1D293A;
-        border-radius: 8px;
-        padding: 16px;
-        margin-bottom: 12px;
-    }
-
-    /* USER MESSAGE ACCENT */
-    [data-testid="stChatMessage"]:has(
-        [data-testid="chatAvatarIcon-user"]
-    ) {
-        border-left: 3px solid #67E8F9;
-    }
-
-    /* ASSISTANT MESSAGE ACCENT */
-    [data-testid="stChatMessage"]:has(
-        [data-testid="chatAvatarIcon-assistant"]
-    ) {
-        border-left: 3px solid #B9A1FF;
-    }
-
     /* DIVIDERS */
     hr {
         border-color: #202B3D !important;
@@ -423,7 +375,7 @@ st.markdown(
 st.markdown(
     """
     <style>
-    /* IONEX APP-STYLE NAVIGATION */
+    /* UT-VL APP-STYLE NAVIGATION */
 
     .creator-nav a {
         display: block;
@@ -452,12 +404,12 @@ st.markdown(
     }
 
     :root {
-        --ionex-bg: #0e1117;
-        --ionex-panel: #161b22;
-        --ionex-blue: #1f6feb;
-        --ionex-violet: #8957e5;
-        --ionex-cyan: #39d353;
-        --ionex-text: #c9d1d9;
+        --ut-vl-bg: #0e1117;
+        --ut-vl-panel: #161b22;
+        --ut-vl-blue: #1f6feb;
+        --ut-vl-violet: #8957e5;
+        --ut-vl-cyan: #39d353;
+        --ut-vl-text: #c9d1d9;
     }
     </style>
     """,
@@ -504,23 +456,23 @@ pages=[
 ]
 def __init__(self) -> None:
     defaults:dict[str,Any]={
-        "Ionex_video_page":"Discover",
-        "Ionex_video_query":"",
-        "Ionex_video_history":[],
+        "UT-VL_video_page":"Discover",
+        "UT-VL_video_query":"",
+        "UT-VL_video_history":[],
 
-        "Ionex_video_saved":[],
-        "Ionex_video_playlists":{"Growth_Queu":[]},
-        "Ionex_video_clip_start":0,
+        "UT-VL_video_saved":[],
+        "UT-VL_video_playlists":{"Growth_Queu":[]},
+        "UT-VL_video_clip_start":0,
 
-        "Ionex_video_clip_end":120,
-        "Ionex_video_goal":"Understand unique information for time productivity",
-        "Ionex_video_mood":"Curious",
+        "UT-VL_video_clip_end":120,
+        "UT-VL_video_goal":"Understand unique information for time productivity",
+        "UT-VL_video_mood":"Curious",
 
-        "Ionex_video_duration":"Any_Duration",
-        "Ionex_video_notes": {},
-        "Ionex_video_category": "All",
+        "UT-VL_video_duration":"Any_Duration",
+        "UT-VL_video_notes": {},
+        "UT-VL_video_category": "UTILITY",
 
-    "Ionex_video_custom_categories": [
+    "UT-VL_video_custom_categories": [
         "Education",
         "Skills_Projects",
         "Motivation",
@@ -575,9 +527,9 @@ import html
 
 st.markdown(
     """
-    <div class="ionex-discover">
-        <div class="ionex-heading">IONEX</div>
-        <div class="ionex-subheading">
+    <div class="ut-vl-discover">
+        <div class="ut-vl-heading">UT-VL</div>
+        <div class="ut-vl-subheading">
             Discover knowledge. Explore ideas. Build your future.
         </div>
     </div>
@@ -589,14 +541,14 @@ st.markdown(
 # -----------------------------------------
 
 MAIN_NAVIGATION = [
-    ("Home", "ionex-home"),
-    ("Learning", "ionex-learning"),
-    ("Labs", "ionex-labs"),
-    ("Career & Business", "ionex-career"),
-    ("Ideas & Future", "ionex-future"),
-    ("Library", "ionex-library"),
-    ("Progress", "ionex-progress"),
-    ("Videos", "ionex-videos"),
+    ("Home", "ut-vl-home"),
+    ("Learning", "ut-vl-learning"),
+    ("Labs", "ut-vl-labs"),
+    ("Career & Business", "ut-vl-career"),
+    ("Ideas & Future", "ut-vl-future"),
+    ("Library", "ut-vl-library"),
+    ("Progress", "ut-vl-progress"),
+    ("Videos", "ut-vl-videos"),
 ]
 if "page" not in st.session_state:
     st.session_state.page="Videos"
@@ -606,9 +558,9 @@ if "page" not in st.session_state:
 
 st.markdown(
     """
-    <div class="ionex-navigation">
-        <div class="ionex-nav-title">IONEX</div>
-        <div class="ionex-nav-line"></div>
+    <div class="ut-vl-navigation">
+        <div class="ut-vl-nav-title">UT-VL</div>
+        <div class="ut-vl-nav-line"></div>
     </div>
     """,
     unsafe_allow_html=True,
@@ -618,7 +570,7 @@ nav_columns=st.columns(1)
 st.markdown(
     """
     <style>
-    .ionex-nav {
+    .ut-vl-nav {
         display: flex;
         flex-direction: row;
         align-items: center;
@@ -628,7 +580,7 @@ st.markdown(
         white-space: nowrap;
     }
 
-    .ionex-nav a {
+    .ut-vl-nav a {
         text-decoration: none;
         display: inline-block;
     }
@@ -639,7 +591,7 @@ st.markdown(
 
 st.markdown(
     """
-    <div class="ionex-nav">
+    <div class="ut-vl-nav">
         <a href="?page=Videos" target="_self">Videos</a>
     </div>
     """,
@@ -649,25 +601,25 @@ def render_ionex_discover(videos):
 
     st.markdown("""
     <style>
-    .ionex-discover {
+    .ut-vl-discover {
         color: #E8ECF8;
         font-family: Inter, sans-serif;
     }
 
-    .ionex-heading {
+    .ut-vl-heading {
         font-size: 27px;
         font-weight: 700;
         letter-spacing: 1px;
         margin-bottom: 5px;
     }
 
-    .ionex-subheading {
+    .ut-vl-subheading {
         color: #8995B2;
         font-size: 13px;
         margin-bottom: 25px;
     }
 
-    .ionex-video-card {
+    .ut-vl-video-card {
         background: #0D111C;
         border: 1px solid #20283B;
         border-radius: 14px;
@@ -676,22 +628,22 @@ def render_ionex_discover(videos):
         transition: border-color .2s ease;
     }
 
-    .ionex-video-card:hover {
+    .ut-vl-video-card:hover {
         border-color: #718BFF;
     }
 
-    .ionex-thumbnail {
+    .ut-vl-thumbnail {
         width: 100%;
         aspect-ratio: 16 / 9;
         object-fit: cover;
         display: block;
     }
 
-    .ionex-video-info {
+    .ut-vl-video-info {
         padding: 14px;
     }
 
-    .ionex-video-title {
+    .ut-vl-video-title {
         color: #F1F4FF;
         font-size: 15px;
         font-weight: 650;
@@ -699,12 +651,12 @@ def render_ionex_discover(videos):
         margin-bottom: 8px;
     }
 
-    .ionex-video-channel {
+    .ut-vl-video-channel {
         color: #929DB7;
         font-size: 12px;
     }
 
-    .ionex-video-category {
+    .ut-vl-video-category {
         color: #79DFFF;
         font-size: 10px;
         letter-spacing: 1px;
@@ -712,7 +664,7 @@ def render_ionex_discover(videos):
         text-transform: uppercase;
     }
 
-    .ionex-video-open {
+    .ut-vl-video-open {
         display: block;
         text-decoration: none;
         color: inherit;
@@ -744,15 +696,15 @@ def render_ionex_discover(videos):
         with columns[index % 2]:
             st.markdown(
                 f"""
-                <div class="ionex-video-card">
+                <div class="ut-vll-video-card">
                 <img
-                class="ionex-thumbnail"
+                class="ut-vl-thumbnail"
                     src="{thumbnail}"
                     alt="Video thumbnail">
-                    <div class="ionex-video-info">
-                        <div class="ionex-video-category">{category}</div>
-                        <div class="ionex-video-title">{title}</div>
-                        <div class="ionex-video-channel">{channel}</div>
+                    <div class="ut-vl-video-info">
+                        <div class="ut-vl-video-category">{category}</div>
+                        <div class="ut-vl-video-title">{title}</div>
+                        <div class="ut-vl-video-channel">{channel}</div>
                     </div>
                 </div>
             """,
@@ -765,11 +717,11 @@ def render_ionex_discover(videos):
 query=st.text_input(
     "Search what you want to learn ?",
     placeholder="Enter any skill , conecpt  or idea you wanna learn...",
-    key="Ionex_search_query",
+    key="Ut-vl_search_query",
 )
 search_query = query.strip() or "Success Motivation & Sonu Sharma "
     
-def ionex_load_first_video(
+def ut-vl_load_first_video(
     category = None,
     query = None,
     max_results = 50,
@@ -796,19 +748,6 @@ def ionex_load_first_video(
         return []
 
     return videos
-
-def ionex_play_video(video):
-
-    if isinstance(video, dict):
-        video_url = video.get("source_url")
-    else:
-        video_url = getattr(video, "source_url", None)
-
-    if not video_url:
-        st.error("Video source URL is missing.")
-        return
-
-    st.video(video_url) 
     
 categories = {
     "UTILITY":Utility_Category.UTILITY,
@@ -825,16 +764,16 @@ categories = {
 selected_category = st.selectbox(
     "Choose category",
     options=categories.keys(),
-    key="Ionex_Video_Category",
+    key="Ut-vl_Video_Category",
 ) 
 
 selected_category = categories[selected_category]
 
-def render_ionex_load_first_videos(
+def render_ut-vl_load_first_videos(
     category,
     query,
 ):
-    videos= ionex_load_first_video(
+    videos= ut-vl_load_first_video(
         category=category,
         query=query,
         max_results=50,
@@ -845,30 +784,42 @@ def render_ionex_load_first_videos(
 
     selected_video = videos[0]
 
-    if "ionex_selected_video" not in st.session_state:
+    if "ut-vl_selected_video" not in st.session_state:
         st.session_state["ionex_selected_video"]=selected_video
     
     st.markdown("### Enjoy Learning")
     
-    video = st.session_state.get("ionex_selected_video")
+    video = st.session_state.get("ut-vl_selected_video")
     
     st.markdown("### Explore More")
         
-    render_ionex_discover(videos)
+    render_ut-vl_discover(videos)
+    
+def ut-vl_play_video(video):
 
-def ionex_hero(eyebrow, title, description):
+    if isinstance(video, dict):
+        video_url = video.get("source_url")
+    else:
+        video_url = getattr(video, "source_url", None)
+
+    if not video_url:
+        st.error("Video source URL is missing.")
+        return
+
+    st.video(video_url) 
+def ut-vl_hero(eyebrow, title, description):
     st.markdown(
         f"""
-        <section class="ionex-hero">
-            <div class="ionex-hero-content">
-                <div class="ionex-hero-eyebrow">{html.escape(eyebrow)}</div>
+        <section class="ut-vl-hero">
+            <div class="ut-vl-hero-content">
+                <div class="ut-vl-hero-eyebrow">{html.escape(eyebrow)}</div>
                 <h1>{html.escape(title)}</h1>
                 <p>{html.escape(description)}</p>
             </div>
         </section>
 
         <style>
-        .ionex-hero {{
+        .ut-vl-hero {{
             width: 100%;
             padding: 38px 34px;
             margin: 12px 0 30px 0;
@@ -882,11 +833,11 @@ def ionex_hero(eyebrow, title, description):
             border-radius: 22px;
         }}
 
-        .ionex-hero-content {{
+        .ut-vl-hero-content {{
             max-width: 850px;
         }}
 
-        .ionex-hero-eyebrow {{
+        .ut-vl-hero-eyebrow {{
             color: #67E8F9;
             font-size: 12px;
             font-weight: 700;
@@ -894,7 +845,7 @@ def ionex_hero(eyebrow, title, description):
             margin-bottom: 14px;
         }}
 
-        .ionex-hero h1 {{
+        .ut-vl-hero h1 {{
             color: #F3F6FF;
             font-size: clamp(28px, 4vw, 46px);
             font-weight: 750;
@@ -902,7 +853,7 @@ def ionex_hero(eyebrow, title, description):
             margin: 0 0 14px 0;
         }}
 
-        .ionex-hero p {{
+        .ut-vl-hero p {{
             color: #AAB5CC;
             font-size: 16px;
             line-height: 1.7;
@@ -910,7 +861,7 @@ def ionex_hero(eyebrow, title, description):
         }}
 
         @media (max-width: 640px) {{
-            .ionex-hero {{
+            .ut-vl-hero {{
                 padding: 26px 20px;
                 border-radius: 16px;
             }}
@@ -919,7 +870,7 @@ def ionex_hero(eyebrow, title, description):
         """,
         unsafe_allow_html=True,
     )
-   # IONEX CHATGPT-STYLE SEARCH COMPOSER
+   # UT-VL CHATGPT-STYLE SEARCH COMPOSER
 st.markdown("""
 <style>
 
@@ -937,7 +888,7 @@ div[data-testid="stTextArea"] > div {
     box-shadow: none !important;
 }
 
-/* IONEX composer */
+/* UT-VL composer */
 div[data-testid="stTextArea"] textarea {
     background: #0D1427 !important;
     color: #FFFFFF !important;
@@ -962,7 +913,7 @@ div[data-testid="InputInstructions"] {
 }
 
 /* =================================
-   IONEX INPUT SYSTEM
+   UT-VL INPUT SYSTEM
 ================================= */
 
 /* TEXT INPUT - VIOLET */
@@ -1031,7 +982,6 @@ div[data-testid="stTextArea"] textarea:focus {
     box-shadow: 0 0 0 2px rgba(119,152,255,0.13) !important;
 }
 
-
 /* DATE INPUT - PURPLE */
 div[data-testid="stDateInput"] input {
     background: #20152C !important;
@@ -1055,10 +1005,10 @@ with st.container():
     search_col, action_col = st.columns([8, 1])
 
     with search_col:
-        ionex_search_query = st.text_area(
-            "IONEX Search",
+        ut-vl_search_query = st.text_area(
+            "UT-VL Search",
             placeholder="Search knowledge, skills, research, technology...",
-            key="ionex_library_search",
+            key="ut-vl_library_search",
             label_visibility="collapsed",
             height=90
         )
@@ -1067,22 +1017,22 @@ with st.container():
         st.write("")
         search_clicked = st.button(
             "↑",
-            key="ionex_search_submit"
+            key="ut-vl_search_submit"
         )
 
 if search_clicked:
-    query = ionex_search_query.strip()
+    query = ut-vl_search_query.strip()
 
     if not query:
         st.warning("Enter something to search.")
     else:
-        st.session_state["ionex_search_query"] = query
-        st.session_state["ionex_search_submitted"] = True
+        st.session_state["ut-vl_search_query"] = query
+        st.session_state["ut-vl_search_submitted"] = True
         st.rerun()
         
-def ionex_page_discover(): 
+def ut-vl_page_discover(): 
     """
-    Render the IONEX Discover page.
+    Render the UT-VL Discover page.
 
     Displays the Discover page hero section and presents
     useful learning videos retrieved from the IONEX content
@@ -1090,7 +1040,7 @@ def ionex_page_discover():
 
     Allows users to explore available videos, inspect
     their information and select a video for further
-    learning in the IONEX Video Workspace.
+    learning in the UT-VL Video Workspace.
 
     Returns:
         None:
@@ -1103,7 +1053,7 @@ def ionex_page_discover():
         session state using the appropriate video identifier.
 
         Full video playback, learning notes and detailed
-        interaction belong to the IONEX Video Workspace.
+        interaction belong to the UT-VL Video Workspace.
 
         Video discovery, database persistence and presentation
         are handled by their respective application components.
@@ -1116,7 +1066,7 @@ st.markdown("""
 
 /* HERO CONTAINER */
 
-.ionex-hero {
+.ut-vl-hero {
     background:
         radial-gradient(
             circle at 90% 15%,
@@ -1140,7 +1090,7 @@ st.markdown("""
 
 /* EYEBROW TITLE */
 
-.ionex-eyebrow {
+.ut-vl-eyebrow {
     color: #C4B3FF;
 
     font-family: Inter, "Segoe UI", sans-serif;
@@ -1155,7 +1105,7 @@ st.markdown("""
 
 /* MAIN HEADLINE */
 
-.ionex-headline {
+.ut-vl-headline {
     color: #F4F3FC;
 
     font-family: Inter, "Segoe UI", sans-serif;
@@ -1170,7 +1120,7 @@ st.markdown("""
 
 /* DESCRIPTION */
 
-.ionex-description {
+.ut-vl-description {
     color: #B2B9CD;
 
     font-family: Inter, "Segoe UI", sans-serif;
@@ -1188,24 +1138,24 @@ st.markdown("""
 
 @media (max-width: 768px) {
 
-    .ionex-hero {
+    .ut-vl-hero {
         padding: 34px 24px;
         border-radius: 21px;
     }
 
-    .ionex-eyebrow {
+    .ut-vl-eyebrow {
         font-size: 12px;
         letter-spacing: 2.4px;
         margin-bottom: 25px;
     }
 
-    .ionex-headline {
+    .ut-vl-headline {
         font-size: 34px;
         letter-spacing: -0.8px;
         margin-bottom: 20px;
     }
 
-    .ionex-description {
+    .ut-vl-description {
         font-size: 16px;
         line-height: 1.7;
     }
@@ -1217,7 +1167,7 @@ st.markdown("""
     margin-bottom: 0 !important;
 }
 
-.ionex-hero {
+.ut-vl-hero {
     width: 100%;
     box-sizing: border-box;
 }
@@ -1227,17 +1177,17 @@ unsafe_allow_html=True
 )
 st.markdown(
     """
-    <div class="ionex-hero">
+    <div class="ut-vl-hero">
 
-        <div class="ionex-eyebrow">
+        <div class="ut-vl-eyebrow">
             YOUR LEARNING UNIVERSE
         </div>
 
-        <h1 class="ionex-headline">
+        <h1 class="ut-vl-headline">
             Think beyond. Build without limits.
         </h1>
 
-        <p class="ionex-description">
+        <p class="ut-vl-description">
             Discover useful knowledge, develop valuable skills,
             and turn focused learning into meaningful progress.
         </p>
@@ -1249,19 +1199,19 @@ unsafe_allow_html=True
 )
 
 if page == "Videos":
-    st.markdown("### Explore IONEX")
+    st.markdown("### Explore UT-VL")
 
-video=st.session_state.get("ionex_selected_video")
+video=st.session_state.get("ut-vl_selected_video")
     
 if not video:
     st.info("Open a video from the Homepage to load it in the Workspace.")
     
-ionex_play_video(video)
+ut-vl_play_video(video)
 
 if isinstance(video,dict):
     st.markdown(f"{video.get('title','selected video')}")
     
-render_ionex_load_first_videos(
+render_ut-vl_load_first_videos(
     category=selected_category,
     query=search_query
     )
@@ -1270,12 +1220,12 @@ def render_utility_interface():
 
     with query_col:st.text_input(
         "Search",
-        key="ionex_search_bar",
+        key="ut-vl_search_bar",
     )
     with category_col:st.selectbox(
         "Category",
         VIDEO_CATEGORIES,
-        key="ionex_category",
+        key="ut-vl_category",
     )  
 
 filter_col,duration_col,mood_col = st.columns(3)
@@ -1291,7 +1241,7 @@ with filter_col:
             "Career Development",
             "Research a Topic",
         ],
-        key="ionex_video_goal",
+        key="ut-vl_video_goal",
     )
 
 # Available learning time
@@ -1306,7 +1256,7 @@ with duration_col:
             "Over an Hour",
             "No Preference",
         ],
-        key="ionex_video_duration",
+        key="ut-vl_video_duration",
 
     )
 
@@ -1322,7 +1272,7 @@ with mood_col:
             "Frustrated",
             "Other/Prefer Not to Say",
         ],
-        key="ionex_mood_system",
+        key="ut-vl_mood_system",
     )
     
     st.text_area(
@@ -1331,31 +1281,31 @@ with mood_col:
             "Describe what you'd like to learn "
             "Tell what is your mind working on..."
         ),
-        key="ionex_video_context",
+        key="ut-vl_video_context",
     )
 
-video_page = st.session_state.Ionex_video_page
+video_page = st.session_state.Ut-vl_video_page
 
 if video_page == "Videos":
-    ionex_page_discover()
+    ut-vl_page_discover()
 
 elif video_page == "Video Workspace":
-    ionex_page_workspace()
+    ut-vl_page_workspace()
 
 elif video_page == "History":
-    ionex_page_history()
+    ut-vl_page_history()
 
 elif video_page == "Shorts & Clips":
-    ionex_page_sparks()
+    ut-vl_page_sparks()
 
 elif video_page == "Creator Studio":
     render_creator_studio()
 
 elif video_page == "Saved & Playlists":
-    ionex_page_saved()
+    ut-vl_page_saved()
 
 elif video_page == "Live & Community":
-    ionex_page_community()
+    ut-vl_page_community()
 
 elif video_page == "IONEX Premium":
-    ionex_page_premium()
+    ut-vl_page_premium()
