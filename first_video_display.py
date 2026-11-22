@@ -1080,7 +1080,454 @@ def initialize_video_services():
         timeout=15.0,
     )
     return database,ingestion
+    st.markdown("""
+<style>
+[class*="st-key-ionex_tap_"] button {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0.15rem 0 !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+    font-weight: 600 !important;
+}
+[class*="st-key-ionex_tap_"] button:hover {
+    background: transparent !important;
+    text-decoration: underline !important;
+}
+</style>
+""", unsafe_allow_html=True)
+
+UTVL_CYAN = "#67E8F9"
+UTVL_VIOLET = "#B9A1FF"
+UTVL_BLUE = "#7798FF"
+
+VIDEO_PAGES = [
+    "Discover",
+    "Video Workspace",
+    "Shorts & Clips",
+    "Creator Studio",
+    "Live & Community",
+    "History",
+    "Saved & Playlists",
+    "IONEX Premium",
+]
+
+VIDEO_CATEGORIES = [
+    "Utility",
+    "Education",
+    "Skills & Projects",
+    "Business & Finance",
+    "Career Growth",
+    "Technology & Engineering",
+    "Science & Research",
+    "Innovation & Ideas",
+    "Knowledge Documentaries",
+    "Motivation",
+    "University & Advanced Knowledge",
+]
+
+def select_utvl_video(video):
+    st.session_state["ionex_selected_video"]=video
+    st.session_state["ionex_video_page"]="Video Workspace"
+
+# UTVL VIDEO APP NAVIGATION
+def render_utvl_video_app():
+    utvl_video_init()
+
+    if "utvl_selected_video" not in st.session_state:
+        st.session_state["utvl_selected_video"]=None
+        
+    selected_page = st.session_state.get("utvl_video_page", "Discover")
+    utvl_video_styles()
     
+    if selected_page == "Discover":
+        utvl_page_discover()
+
+    elif selected_page == "Video Workspace":
+        utvl_page_workspace()
+
+    elif selected_page == "Shorts & Clips":
+        utvl_page_shorts()
+
+    elif selected_page == "Creator Studio":
+        utvl_page_creator_studio()
+
+    elif selected_page == "Live & Community":
+        utvl_page_live_community()
+
+    elif selected_page == "History":
+        utvl_page_history()
+
+    elif selected_page == "Saved & Playlists":
+        utvl_page_saved_playlists()
+
+    elif selected_page == "IONEX Premium":
+        utvl_page_premium()
+
+def utvl_video_styles():
+    st.markdown(
+        """
+        <style>
+        :root { color-scheme: dark; }
+
+        .stApp {
+            background:
+                radial-gradient(ellipse at 5% 0%,
+                    rgba(103,232,249,.075), transparent 34%),
+                radial-gradient(ellipse at 95% 5%,
+                    rgba(185,161,255,.075), transparent 32%),
+                #070910;
+            color: #F4F7FF;
+        }
+
+        .block-container {
+            max-width: 1500px;
+            padding-top: 1.4rem;
+            padding-bottom: 3rem;
+        }
+
+        h1, h2, h3 {
+            color: #F4F7FF !important;
+            letter-spacing: -.35px;
+        }
+
+        p, label, [data-testid="stMarkdownContainer"] {
+            color: #D7DEEE;
+        }
+
+        [data-testid="stVerticalBlockBorderWrapper"] {
+            border-color: #202B3D;
+            border-radius: 14px;
+        }
+
+        [data-testid="stTextInput"] input,
+        [data-testid="stTextArea"] textarea,
+        [data-testid="stNumberInput"] input {
+            background: #0D111C;
+            color: #F4F7FF;
+            border-color: #263448;
+            border-radius: 10px;
+        }
+
+        [data-testid="stSelectbox"] > div > div,
+        [data-testid="stMultiSelect"] > div > div {
+            background: #0D111C;
+            border-color: #263448;
+            border-radius: 10px;
+        }
+
+        [data-testid="stButton"] > button {
+            background: #0D111C;
+            color: #D7DEEE;
+            border: 1px solid #263448;
+            border-radius: 9px;
+            min-height: 40px;
+            transition: all 160ms ease;
+        }
+
+        [data-testid="stButton"] > button:hover {
+            color: #67E8F9;
+            border-color: #67E8F9;
+            background: rgba(103,232,249,.06);
+        }
+
+        [data-testid="stButton"] > button:focus-visible {
+            outline: 2px solid #67E8F9;
+            outline-offset: 2px;
+        }
+
+        [data-testid="stChatInput"] {
+            background: #0D111C;
+            border: 1px solid #263448;
+            border-radius: 12px;
+        }
+
+        [data-testid="stChatInput"]:focus-within {
+            border-color: #67E8F9;
+        }
+
+        [data-testid="stAlert"] {
+            background: #0D111C;
+            border: 1px solid #263448;
+            border-radius: 10px;
+        }
+
+        .utvl-brand {
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 5px;
+            color: #67E8F9;
+        }
+
+        .utvl-hero {
+            padding: 26px;
+            margin: 12px 0 22px 0;
+            border: 1px solid rgba(103,232,249,.22);
+            border-radius: 18px;
+            background:
+                linear-gradient(115deg,
+                    rgba(103,232,249,.075),
+                    rgba(185,161,255,.065) 58%,
+                    rgba(13,17,28,.95));
+        }
+
+        .utvl-eyebrow {
+            font-size: 11px;
+            font-weight: 750;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            color: #B9A1FF;
+        }
+
+        .utvl-description {
+            font-size: 14px;
+            line-height: 1.8;
+            color: #9AA8C0;
+        }
+
+        .utvl-card {
+            padding: 17px;
+            min-height: 125px;
+            border: 1px solid #202B3D;
+            border-radius: 13px;
+            background: linear-gradient(145deg,#111827,#090D17);
+        }
+
+        .utvl-card-tag {
+            color: #67E8F9;
+            font-size: 10px;
+            font-weight: 750;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        .utvl-card-title {
+            margin-top: 11px;
+            font-size: 17px;
+            font-weight: 700;
+            color: #F4F7FF;
+        }
+
+        .utvl-card-copy {
+            margin-top: 7px;
+            font-size: 12px;
+            line-height: 1.7;
+            color: #9AA8C0;
+        }
+
+        .utvl-pill {
+            display: inline-block;
+            border: 1px solid #344256;
+            border-radius: 6px;
+            padding: 4px 8px;
+            color: #9AA8C0;
+            font-size: 10px;
+            letter-spacing: .5px;
+        }
+
+        .utvl-divider {
+            height: 1px;
+            background: #202B3D;
+            margin: 15px 0;
+        }
+
+/* ==========================================
+   UTVL SPARKS — ANIMATED ENERGY ICON
+   Original wave + lightning bolt
+   ========================================== */
+
+.utvl-shorts-heading::before {
+    content: "";
+    display: inline-block;
+
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    margin-right: 10px;
+    vertical-align: middle;
+
+    background: linear-gradient(
+        135deg,
+        #48E7FF 0%,
+        #648DFF 55%,
+        #C69BFF 100%
+    );
+
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M9 69 C28 69 31 39 48 37 C61 35 67 55 91 22' fill='none' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M57 12 L35 51 L49 47 L40 84 L69 39 L53 43 Z' fill='white' stroke='white' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E");
+
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M9 69 C28 69 31 39 48 37 C61 35 67 55 91 22' fill='none' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M57 12 L35 51 L49 47 L40 84 L69 39 L53 43 Z' fill='white' stroke='white' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E");
+
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+
+    filter: drop-shadow(0 0 4px #48E7FF66);
+}
+
+/* Moving energy shimmer */
+.ionex-shorts-heading::before {
+    background-size: 220% 220%;
+    animation: sparks-energy-flow 2.8s ease-in-out infinite;
+}
+
+@keyframes sparks-energy-flow {
+    0% {
+        background-position: 0% 50%;
+        filter: drop-shadow(0 0 3px #48E7FF55);
+    }
+
+    50% {
+        background-position: 100% 50%;
+        filter: drop-shadow(0 0 7px #648DFFAA);
+    }
+
+    100% {
+        background-position: 0% 50%;
+        filter: drop-shadow(0 0 3px #48E7FF55);
+    }
+}
+
+
+/* IONEX SPARKS — Energy in Motion */
+
+.sparks-icon {
+    display: inline-block;
+    width: 32px;
+    height: 32px;
+    vertical-align: middle;
+    overflow: visible;
+    filter: drop-shadow(0 0 4px #48E7FF66);
+}
+
+/* Responsive regular-video grid */
+.ionex-video-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    width: 100%;
+}
+
+/* Responsive Shorts grid */
+.ionex-shorts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+}
+
+/* Phones: one regular video per row */
+@media (max-width: 600px) {
+    .ionex-video-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    /* Keep two Shorts per row on phones */
+    .ionex-shorts-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+}
+
+/* Larger screens: allow more regular videos when space permits */
+@media (min-width: 1100px) {
+    .ionex-video-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+        #MainMenu, footer { visibility: hidden; }
+
+        @media (max-width: 700px) {
+            .block-container {
+                padding-left: 1rem;
+                padding-right: 1rem;
+            }
+            .ionex-hero { padding: 19px; }
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+def utvl_video_init():
+    defaults = {
+        "utvl_video_page": "Discover",
+        "utvl_video_query": "",
+        "ionex_video_category": "All",
+        "ionex_video_goal": "",
+        "ionex_video_duration": "Any duration",
+        "ionex_video_mood": "Curious",
+        "ionex_selected_video": None,
+        "ionex_video_history": [],
+        "ionex_video_saved": [],
+        "ionex_video_playlists": {"Growth Queue": []},
+        "ionex_video_notes": {},
+        "ionex_video_feedback": {},
+        "ionex_video_clip_start": 0,
+        "ionex_video_clip_end": 60,
+        "ionex_creator_title": "",
+        "ionex_creator_description": "",
+        "ionex_creator_type": "Informational video",
+        "ionex_creator_prompt": "",
+        "ionex_live_query": "",
+    }
+    for key,value in defaults.items():
+        if key not in st.session_state:
+            st.session_state[key]=value 
+
+def utvl_tap(label, action, key):
+    """Reusable text-style tap that can trigger IONEX Python actions."""
+    with st.container(key=f"ionex_tap_{key}"):
+        return st.button(
+            label,
+            key=f"ionex_tap_button_{key}",
+            on_click=action,
+            type="tertiary",
+        )
+def utvl_hero(eyebrow, title, description):
+    st.markdown(
+        f"""
+        <div class="ionex-hero">
+            <div class="ionex-eyebrow">{escape(eyebrow)}</div>
+            <h1>{escape(title)}</h1>
+            <div class="ionex-description">
+                {escape(description)}
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+def utvl_card(tag, title, description):
+    st.markdown(
+        f"""
+        <div class="ionex-card">
+            <div class="ionex-card-tag">{escape(tag)}</div>
+            <div class="ionex-card-title">{escape(title)}</div>
+            <div class="ionex-card-copy">{escape(description)}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+def utvl_service_notice(feature):
+    st.info(
+        f"{feature} interface is ready. Connect the existing "
+        "IONEX service to make this action operational."
+    )
+    
+    return  utvl_video_cards
+
+def format_views(value):
+    if value is None:
+        return None
+
+
 def utvl_video_system_ui():
     st.markdown("""
     <style>
