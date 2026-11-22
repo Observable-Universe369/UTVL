@@ -988,8 +988,8 @@ class InternetArchiveVideoIngestion:
         
         return None
     
-   def build_playable_url(self, identifier, file):
-       if not isinstance(identifier, str) or not identifier.strip():
+    def build_playable_url(self, identifier, file):
+        if not isinstance(identifier, str) or not identifier.strip():
            raise ValueError("Invalid identifier.")
 
         if not isinstance(file, dict):
