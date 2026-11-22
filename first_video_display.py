@@ -987,28 +987,7 @@ class InternetArchiveVideoIngestion:
             return file
         
         return None
-    
-    def build_playable_url(self, identifier, file):
-        
-        if not isinstance(identifier, str) or not identifier.strip():
-           raise ValueError("Invalid identifier.")
-
-        if not isinstance(file, dict):
-            raise ValueError("Invalid video file.")
-
-        filename = file.get("name", "")
-
-        if not filename:
-            raise ValueError("Video filename missing.")
-
-        encoded_identifier = quote(identifier.strip(), safe="")
-        encoded_filename = quote(filename, safe="/")
-
-        return (
-            f"https://archive.org/download/"
-            f"{encoded_identifier}/{encoded_filename}"
-        )
-    def get_video(self,identifier):
+     def get_video(self,identifier):
         metadata=self.fetch_item_metadata(identifier)
         
         logging.warning(
@@ -1031,6 +1010,27 @@ class InternetArchiveVideoIngestion:
             "playback_url": playable_url,
             "metadata": metadata.get("metadata", {})
         }
+    def build_playable_url(self, identifier, file):
+        
+        if not isinstance(identifier, str) or not identifier.strip():
+           raise ValueError("Invalid identifier.")
+
+        if not isinstance(file, dict):
+            raise ValueError("Invalid video file.")
+
+        filename = file.get("name", "")
+
+        if not filename:
+            raise ValueError("Video filename missing.")
+
+        encoded_identifier = quote(identifier.strip(), safe="")
+        encoded_filename = quote(filename, safe="/")
+
+        return (
+            f"https://archive.org/download/"
+            f"{encoded_identifier}/{encoded_filename}"
+        )
+   
     def search_and_prepare_videos(self,query="",rows=50,page=1):
         search_result=self.search_videos(
             query=query,
