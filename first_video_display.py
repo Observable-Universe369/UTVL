@@ -1006,13 +1006,14 @@ class InternetArchiveVideoIngestion:
             f"{quote(filename, safe='/')}"
         ) 
     def get_video(self,identifier):
+        
+        metadata=self.fetch_item_metadata(identifier)
+        
         logging.warning(
             "ARCHIVE METADATA: identifier=%s, files=%s",
             identifier,
             len(metadata.get("files", []))
-        )
-        metadata=self.fetch_item_metadata(identifier)
-        
+        )       
         playable_file=self.find_playable_videos(metadata)
 
         if not playable_file:
