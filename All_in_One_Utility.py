@@ -1747,19 +1747,20 @@ class InternetArchiveVideoIngestion:
         
     def find_playable_videos(self,metadata):
         files=metadata.get("files",[])
-
-        filename=file.get("name","").lower()
-
-        if not filename.endswith(self.EXTENSIONS):
-            continue
-        if file.get("private")=="True":
-            continue
-        if not file.get("size") or int(file["size"])<=0:
-            continue
-            
-        return file
         
-    return None
+        for file in files :
+            filename=file.get("name","").lower()
+            
+            if not filename.endswith(self.EXTENSIONS):
+                continue
+            if file.get("private")=="True":
+                continue
+            if not file.get("size") or int(file["size"])<=0:
+                continue
+            
+            return file
+        
+        return None
     
     def build_playback_url(self,identifier,file):
         if not identifier or not isinstance(identifier, str):
