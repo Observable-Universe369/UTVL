@@ -1035,7 +1035,7 @@ class InternetArchiveVideoIngestion:
             page=page
         )
         if not isinstance(search_result,dict):
-            raise TypeError(f"search_result returned{type(search_result).__name__,expected result")
+            raise TypeError(f"search_result returned{type(search_result).__name__},expected result")
         prepared_videos=[]
 
         for item in search_result.get("items",[]):
