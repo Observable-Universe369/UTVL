@@ -2585,7 +2585,6 @@ def render_utvl_load_first_video(
     
     if not videos:
         st.info("No videos found.")
-        return 
         
     if "utvl_selected_video" not in st.session_state:
         st.session_state["utvl_selected_video"]=videos[0]
