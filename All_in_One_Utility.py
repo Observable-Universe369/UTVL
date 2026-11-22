@@ -1686,19 +1686,24 @@ class InternetArchiveVideoIngestion:
             headers={
                 "User-Agent": "UT-VL/1.0 (Video Discovery)"
             }
+        )
         try:
             with urlopen(request,timeout=self.timeout)as response:
                 return json.loads(
-                    response.read.deocode("utf-8")
+                    response.read().decode("utf-8")
                 )
         except (HTTPError,URLError,TimeoutError)as exc:
-            raise RuntimeError(f"Internet Archive request failed: {exc}")from exc
+            raise RuntimeError(
+                f"Internet Archive request failed: {exc}"
+            )from exc
 
-        except(json.JsonDecodeError,UnicodeDecodeError)as exc:
-            raise RuntimeError("Internet Archive returned invalid JSON.")from exc
+        except(json.JSONDecodeError,UnicodeDecodeError)as exc:
+            raise RuntimeError(
+                "Internet Archive returned invalid JSON."
+            )from exc
     
     def search_videos(self,query="",rows=50,page=1):
-        if not isinstnace(rows,int) or 1<=rows<100:
+        if not isinstance(rows,int) or 1 <= rows <= 100:
             raise ValueError("Rows must be between 1 to 100.")
             
         if not isinstance(page,int) or page<1:
@@ -1709,7 +1714,7 @@ class InternetArchiveVideoIngestion:
         if query or archive_query:
             archive_query += f" AND ({query.strip()})"
         
-            params=[params = [
+            params=[
                 ("q", archive_query),
                 ("fl[]", "identifier"),
                 ("fl[]", "title"),
