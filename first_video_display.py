@@ -30,7 +30,226 @@ from urllib.request import Request,urlopen
 from copy import deepcopy
 from typing import Any 
 
+class ContentSource(Enum):
+    """
+    From where the content is sourced.
+    """
+    INTERNET_ARCHIVE="internet_archive"
+    
+class Utility_Category(Enum):
+    """
+    Utility Categories for IONEX Utility Platform.
+    Unified top-level categories for IONEX videos."""
 
+    UTILITY="utility"
+
+    EDUCATION = "education"
+
+    SKILLS_PROJECTS = "skills_projects"
+
+    BUSINESS_FINANCE = "business_finance"
+
+    CAREER_GROWTH = "career_growth"
+
+    TECHNOLOGY_ENGINEERING = "technology_engineering"
+
+    SCIENCE_RESEARCH = "science_research"
+
+    INNOVATION_IDEAS = "innovation_ideas"
+
+    KNOWLEDGE_DOCUMENTARIES = "knowledge_documentaries"
+
+    MOTIVATION = "motivation"
+
+    UNIVERSITY_ADVANCED_KNOWLEDGE = "university_advanced_knowledge"
+
+# --------------------------------------------------------
+# Useful Video Definition & Utility Stages
+# --------------------------------------------------------
+MINIMUM_IONEX_SCORE:float=60.0
+
+FEATURED_IONEX_SCORE:float=85.0
+
+@dataclass
+class Utility_Video:
+    """
+    Represent a Video Content  which is 100% useful to the users by UT-VL
+    """
+
+# --------------------------------------------------------
+# IDENTITY
+# -------------------------------------------------------
+    video_id:str
+
+    source:ContentSource
+
+    source_url:str
+        
+    title:str
+
+    published_at:datetime
+
+# --------------------------------------------------------
+# BASIC CONTENT
+# --------------------------------------------------------
+
+    description:str
+
+    channel_name:str
+
+    category:Utility_Category=Utility_Category.UTILITY
+
+    topics:list[str]=field(default_factory=list)
+
+    language:str=""
+
+# --------------------------------------------------------
+# SOURCE INFORMATION
+# --------------------------------------------------------
+
+    thumbnail_url:Optional[str]=None
+
+    duration_seconds:int=0
+
+# --------------------------------------------------------
+# IONEX QUALITY / USEFULNESS
+# --------------------------------------------------------
+
+    usefulness_score:float=0.0
+
+    relevance_score:float=0.0
+
+    quality_score:float=0.0
+
+# --------------------------------------------------------
+# IONEX STATUS
+# --------------------------------------------------------
+
+    approved:bool=False
+
+    featured:bool=False
+
+# --------------------------------------------------------
+# USER ACTIVITY
+# --------------------------------------------------------
+
+    save_count:int=0
+        
+    useful_count:int=0
+
+    not_useful_count:int=0
+
+# --------------------------------------------------------
+# TIMESTAMPS
+# --------------------------------------------------------
+
+    discovered_at:datetime = field(
+        default_factory=lambda:datetime.now(timezone.utc))
+
+    updated_at:datetime = field(
+        default_factory = lambda:datetime.now(timezone.utc))
+      
+    # --------------------------------------------------------
+    # VALIDATION
+    # --------------------------------------------------------
+    def validate(self)->None:
+        """
+        Validate required video fields and numeric ranges.
+        """
+
+        #Display
+
+        if not isinstance(self.title,str)or not self.title.strip():
+            raise ValueError("Title cannot be empty.")
+
+        #Identity
+        if not isinstance(self.video_id,str)or not self.video_id.strip():
+            raise ValueError("Video ID cannot be empty.")
+
+        if not isinstance(self.source,ContentSource):
+            raise TypeError ("Source must be a ContentSource.")
+
+        #Source Information
+
+        if not  isinstance(self.source_url,str) or not self.source_url.strip():
+            raise ValueError ("Source URL cannot be empty.")
+
+        #Time
+
+        if not isinstance(self.published_at,datetime):
+            raise ValueError("Published at must be a datetime object.")
+
+        if not isinstance(self.channel_name, str) or not self.channel_name.strip():
+            raise ValueError("Channel name cannot be empty.")
+
+        if not isinstance(self.category, Utility_Category):
+            raise TypeError("category must be a Utility_Category.")
+    
+        #Scores
+
+        if not 0.0 <=self.usefulness_score<=100.0:
+            raise ValueError("Usefulness score must be between 0.0 and 100.0.")
+
+        if not 0.0 <=self.relevance_score<=100.0:
+            raise ValueError("Relevance score must be between 0.0 and 100.0.")
+
+        if not 0.0 <=self.quality_score<=100.0:
+            raise ValueError("Quality score must be between 0.0 and 100.0.")
+
+        #Duration
+
+        if self.duration_seconds<0:
+            raise ValueError("Duration seconds cannot be negative.")
+
+        #User Statistics
+
+        if self.save_count<0:
+            raise ValueError("Save count cannot be negative.")
+
+        if self.useful_count<0:
+            raise ValueError("Useful count cannot be negative.")
+
+        if self.not_useful_count<0:
+            raise ValueError("Not useful count cannot be negative.")
+
+# --------------------------------------------------------
+# OVERALL IONEX SCORE
+# --------------------------------------------------------
+
+    def calculate_overall_utvl_score(self)->float:
+        return round(
+            self.usefulness_score*0.50
+            +self.relevance_score*0.30
+            +self.quality_score*0.20
+            ,2)
+
+    def meet_publication_threshold(self)->bool:
+        return self.calculate_overall_utvl_score() >= MINIMUM_IONEX_SCORE
+
+    # --------------------------------------------------------
+    # USER FEEDBACK
+    # --------------------------------------------------------
+
+    def mark_useful_count(self)->None:
+        """ 
+        Records useful user feedback.
+        """ 
+        self.useful_count += 1
+        self.updated_at = datetime.now(timezone.utc)
+
+    def mark_not_useful_count(self)->None:
+        """ 
+        Records not useful user feedback.
+        """ 
+        self.not_useful_count += 1
+        self.updated_at = datetime.now(timezone.utc)
+
+    def mark_save_count(self)->None:
+        """ 
+        Records save user feedback.
+        """ 
+        self.save_count += 1
+        self.updated_at = datetime.now(timezone.utc)
 def utvl_video_system_ui():
     st.markdown("""
     <style>
