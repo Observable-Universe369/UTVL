@@ -996,7 +996,7 @@ class InternetArchiveVideoIngestion:
         if not identifier or not isinstance(identifier, str):
             raise ValueError("Invalid identifier.")
         
-        if not isinstance(file, dict):
+        if not isinstance(playable_file, dict):
             raise ValueError("Invalid video file.")
             
         filename=file.get("name")
