@@ -2569,11 +2569,14 @@ def render_utvl_load_first_video(
     category,
     query,
 ):
-    videos= utvl_load_first_video(
+    st.error("DEBUG: render_utvl_load_first_video() EXECUTED")
+
+    videos = utvl_load_first_video(
         category=category,
         query=query,
         max_results=50,
     )
+
     st.write("VIDEO DISCOVERY STATUS")
     st.write("Category:", category)
     st.write("Query:", query)
