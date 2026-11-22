@@ -2525,12 +2525,11 @@ def utvl_load_first_video(
 
     database,ingestion=initialize_video_services()
 
-    result = ingestion.discover_videos(
-        category=category,
-        query = query,
-        max_results=max_results,
-        page_token = None,
-    ) 
+    result = ingestion.search_and_prepare_videos(
+        query=query,
+        rows=min(max_results,100),
+        page=1,
+    )
     if not isinstance(query,str) or not query.strip():
         raise ValueError("Search query must be a non-empty string.")
         
