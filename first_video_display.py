@@ -2076,8 +2076,6 @@ def utvl_video_system_ui():
 
     </style>
     """, unsafe_allow_html=True)
-    
-api = f"https://archive.org/metadata/{identifier}"
 
 st.set_page_config(
     page_title="UT-VL", 
