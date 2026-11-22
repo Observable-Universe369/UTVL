@@ -2790,18 +2790,11 @@ def utvl_page_discover():
 
     video=st.session_state.get("utvl_selected_video")
     
-    if not video:
-        st.info("Open a video from the Homepage to load it in the Workspace.")
-    
-    utvl_play_video(video)
-
-    if isinstance(video,dict):
-        st.markdown(f"{video.get('title','selected video')}")
-    
     render_utvl_load_first_video(
         category=selected_category,
         query=search_query
     )
+    
 def render_utility_interface():
     query_col,category_col = st.columns(2)
 
