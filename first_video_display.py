@@ -721,7 +721,7 @@ class UTVLDatabase:
         self,
         updates:dict,
         video_id:str,
-        source:ContentSource=ContentSource.YOUTUBE)->bool:
+        source:ContentSource=ContentSource.INTERNET_ARCHIVE)->bool:
         """
         Update permitted metadata fields of an existing video
         in the IONEX PostgreSQL database.
@@ -955,7 +955,7 @@ class InternetArchiveVideoIngestion:
             raise ValueError("Invalid Internet Archive identifier")
 
         identifier=identifier.strip()
-        encoded_identifier=quote(identfie,safe="")
+        encoded_identifier=quote(identfier,safe="")
 
         url=f"{self.METADATA_URL}{encoded_identifier}"
         
@@ -1540,7 +1540,7 @@ def utvl_service_notice(feature):
 def format_views(value):
     if value is None:
         return None
-  try:
+    try:
         views = int(value)
     except (TypeError,ValueError):
         return None
