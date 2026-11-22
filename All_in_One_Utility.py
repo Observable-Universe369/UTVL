@@ -37,7 +37,8 @@ class ContentSource(Enum):
     """
   
     YOUTUBE="youtube"
-
+    INTERNET_ARCHIVE="internet_archive"
+    
 class Utility_Category(Enum):
     """
     Utility Categories for IONEX Utility Platform.
@@ -75,7 +76,7 @@ FEATURED_IONEX_SCORE:float=85.0
 @dataclass
 class Utility_Video:
     """
-    Represent a Video Content  which is 100% useful to the users by IONEX.
+    Represent a Video Content  which is 100% useful to the users by UT-VL
     """
 
 # --------------------------------------------------------
@@ -226,7 +227,7 @@ class Utility_Video:
             ,2)
 
     def meet_publication_threshold(self)->bool:
-        return self.calculate_overall_ionex_score() >= MINIMUM_IONEX_SCORE
+        return self.calculate_overall_utvl_score() >= MINIMUM_IONEX_SCORE
 
     # --------------------------------------------------------
     # USER FEEDBACK
@@ -1668,18 +1669,191 @@ class YoutubeVideoIngestion:
             "inserted":inserted,
             "skipped":skipped,
         }
+class InternetArchiveVideoIngestion:
+    
+    SEARCH_URL="https://archive.org/advancedsearch.php"
+    METADATA_URL = "https://archive.org/metadata/"
+    
+    VIDEO_EXTENSIONS=(".mp4",".webm")
+    
+    def __init__(self,database,timeout=15):
+        self.database=database
+        self.timeout=timeout
+        
+    def _get_json(self,url):
+        request=Request(
+            url,
+            headers={
+                "User-Agent": "UT-VL/1.0 (Video Discovery)"
+            }
+        try:
+            with urlopen(request,timeout=self.timeout)as response:
+                return json.loads(
+                    response.read.deocode("utf-8")
+                )
+        except (HTTPError,URLError,TimeoutError)as exc:
+            raise RuntimeError(f"Internet Archive request failed: {exc}")from exc
 
+        except(json.JsonDecodeError,UnicodeDecodeError)as exc:
+            raise RuntimeError("Internet Archive returned invalid JSON.")from exc
+    
+    def search_videos(self,query="",rows=50,page=1):
+        if not isinstnace(rows,int) or 1<=rows<100:
+            raise ValueError("Rows must be between 1 to 100.")
+            
+        if not isinstance(page,int) or page<1:
+            raise ValueError("Page must be positively 1.")
+            
+        archive_query="mediatype:movies"
+        
+        if query or archive_query:
+            archive_query += f" AND ({query.strip()})"
+        
+            params=[params = [
+                ("q", archive_query),
+                ("fl[]", "identifier"),
+                ("fl[]", "title"),
+                ("fl[]", "creator"),
+                ("fl[]", "date"),
+                ("fl[]", "description"),
+                ("fl[]", "downloads"),
+                ("fl[]", "licenseurl"),
+                ("fl[]", "rights"),
+                ("fl[]", "language"),
+                ("rows", rows),
+                ("page", page),
+                ("output", "json"),
+            ]
+            url=self.SEARCH_URL+"?"+urlencode(
+                params,
+                doseq=True
+            )
+            result = self._get_json(url)
+            response = result.get("response",{})
+
+            return{
+                "items":response.get("docs",[]),
+                "total":response.get("numFound",0),
+                "page":page,
+            }
+            
+    def fetch_item_metadata(self,identifier):
+        url=self.METADATA_URL+quotes("identifier",safe="")
+        
+    def find_playable_videos(self,metadata):
+        files=metadata.get("files",[])
+
+        filename=file.get("name","").lower()
+
+        if not filename.endswith(self.EXTENSIONS):
+            continue
+        if filename.get("private")=="True":
+            continue
+        if not file.get("size") or int(file["size"])<=0:
+            continue
+        return file
+        
+    return None
+    
+    def build_playback_url(self,identifier,file):
+        if not identifier or not isinstance(identifier, str):
+            raise ValueError("Invalid identifier.")
+        
+        if not isinstance(file, dict):
+            raise ValueError("Invalid video file.")
+            
+        filename=file.get("name")
+
+         if not filename:
+            raise ValueError("Video filename missing.")
+        
+        return (
+            f"https://archive.org/download/"
+            f"{quote(identifier, safe='')}/"
+            f"{quote(filename, safe='/')}"
+        ) 
+    def get_video(self,identifier):
+        
+        metadata=self.fetch_item_metadata(identifier)
+        video_file=self.find_playable_video(metadata)
+
+    if not video_file:
+        return None
+        
+        playable_url=self.build_playable_url(
+            identifier,
+            video_file,
+        )
+        return {
+            "identifier": identifier,
+            "file": video_file,
+            "playback_url": playback_url,
+            "metadata": metadata.get("metadata", {})
+        }
+    def search_and_prepare_videos(self,query="",rows=50,page=1):
+        search_result=self.search_result(
+            query=query,
+            rows=rows,
+            page=page
+        )
+        prepared_videos=[]
+
+        for item in search_result["items"]:
+            
+            identifier=item.get("identifier")
+            
+            if not identifier:
+                continue
+                
+            video=self.video.get(identifier)
+            
+            if not video:
+                continue
+            prepared_video.append(
+                **items,
+                "file": video["file"],
+                "playback_url": video["playback_url"],
+                "metadata": video["metadata"]
+            )
+            return{
+                "items":prepared_videos,
+                "total":search_results["total"],
+                "page":page
+            }
+    def get_video_library(self,query="",rows=50,page=1):
+         result=self.search_and_prepare_videos(
+            query=query,
+            rows=rows,
+            page=page
+        )
+        return result["items"]
+
+    def render_video_library():
+        st.title("UT-VL VIDEO LIBRARY")
+
+        search_query=st.input_text(
+            "Search videos",
+            key="utvl_archive_search"
+        )
+        videos=archive_client.get.video_library(
+            query=search_query,
+            rows=50,
+            pagge=1,
+        )
+        for video in videos:
+            st.video(video["playback_url"])
+            
 @st.cache_resource
 def initialize_video_services():
     """
-    Initialize and reuse IONEX video infrastructure.
+    Initialize and reuse UT-VL video infrastructure.
 
     Returns:
         database: PostgreSQL database manager
         ingestion: YouTube ingestion service
     """
     if not DATABASE_URL:
-        raise RuntimeError("IONEX DATABASE_URL is not configured.")
+        raise RuntimeError("UT-VL DATABASE_URL is not configured.")
 
     database=UTVLDatabase(
         database_url=DATABASE_URL,
