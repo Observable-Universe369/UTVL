@@ -934,33 +934,33 @@ class InternetArchiveVideoIngestion:
                 f' OR creator:"{search_term}")'
                 )
         
-            params=[
-                ("q", archive_query),
-                ("fl[]", "identifier"),
-                ("fl[]", "title"),
-                ("fl[]", "creator"),
-                ("fl[]", "date"),
-                ("fl[]", "description"),
-                ("fl[]", "downloads"),
-                ("fl[]", "licenseurl"),
-                ("fl[]", "rights"),
-                ("fl[]", "language"),
-                ("rows", rows),
-                ("page", page),
-                ("output", "json"),
-            ]
-            url=self.SEARCH_URL+"?"+urlencode(
-                params,
-                doseq=True
-            )
-            result = self._get_json(url)
-            response = result.get("response",{})
+        params=[
+            ("q", archive_query),
+            ("fl[]", "identifier"),
+            ("fl[]", "title"),
+            ("fl[]", "creator"),
+            ("fl[]", "date"),
+            ("fl[]", "description"),
+            ("fl[]", "downloads"),
+            ("fl[]", "licenseurl"),
+            ("fl[]", "rights"),
+            ("fl[]", "language"),
+            ("rows", rows),
+            ("page", page),
+            ("output", "json"),
+        ]
+        url=self.SEARCH_URL+"?"+urlencode(
+            params,
+            doseq=True
+        )
+        result = self._get_json(url)
+        response = result.get("response",{})
 
-            return{
-                "items":response.get("docs",[]),
-                "total":response.get("numFound",0),
-                "page":page,
-            }
+        return{
+            "items":response.get("docs",[]),
+            "total":response.get("numFound",0),
+            "page":page,
+        }
             
     def fetch_item_metadata(self,identifier):
         if not isinstance(identifier, str) or not identifier.strip():
@@ -1036,6 +1036,7 @@ class InternetArchiveVideoIngestion:
         )
         if not isinstance(search_result,dict):
             raise TypeError(f"search_result returned{type(search_result).__name__},expected result")
+            
         prepared_videos=[]
 
         for item in search_result.get("items",[]):
