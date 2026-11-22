@@ -988,28 +988,26 @@ class InternetArchiveVideoIngestion:
         
         return None
     
-    def build_playable_url(self,identifier,file):
+   def build_playable_url(self, identifier, file):
 
-        filename=file.get("name","") 
-        
-        if not identifier or not isinstance(identifier, str):
-            raise ValueError("Invalid identifier.")
-        
-        if not isinstance(file, dict):
-            raise ValueError("Invalid video file.")
-            
-        filename=file.get("name")
+    if not isinstance(identifier, str) or not identifier.strip():
+        raise ValueError("Invalid identifier.")
 
-        if not filename:
-            raise ValueError("Video filename missing.")
-        
-        encoded_identifier=quote(identifier, safe="")
-        encoded_filename=quote(filename,safe="/")       
-        
-        return (
-            f"https://archive.org/download/"
-            f"{encoded_identifier}{encoded_filename}"
-        ) 
+    if not isinstance(file, dict):
+        raise ValueError("Invalid video file.")
+
+    filename = file.get("name", "")
+
+    if not filename:
+        raise ValueError("Video filename missing.")
+
+    encoded_identifier = quote(identifier.strip(), safe="")
+    encoded_filename = quote(filename, safe="/")
+
+    return (
+        f"https://archive.org/download/"
+        f"{encoded_identifier}/{encoded_filename}"
+    )
     def get_video(self,identifier):
         
         metadata=self.fetch_item_metadata(identifier)
