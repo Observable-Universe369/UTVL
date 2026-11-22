@@ -2767,7 +2767,8 @@ def utvl_play_video(video):
     st.video(video_url) 
 
 def utvl_page_discover():
-    st.markdown("""
+    st.markdown(
+    """
     <style>
 
     /* HERO CONTAINER */
@@ -2849,15 +2850,13 @@ def utvl_page_discover():
         }
     }
 
-    .stMarkdown:has(.utvl-hero) {
+        .stMarkdown:has(.utvl-hero) {
         margin-top: 0 !important;
         margin-bottom: 0 !important;
     }
 
-    </style>"""
- 
-    unsafe_allow_html=True
-    )
+    </style>
+    """, unsafe_allow_html=True)
     
     if page == "Videos":
         st.markdown("### Explore UT-VL")
