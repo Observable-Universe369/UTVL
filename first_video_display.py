@@ -2684,7 +2684,6 @@ def utvl_hero(eyebrow, title, description):
                 <p>{html.escape(description)}</p>
             </div>
         </section>
-    """
         <style>
         .utvl-hero {{
             width: 100%;
