@@ -1784,8 +1784,8 @@ class InternetArchiveVideoIngestion:
         metadata=self.fetch_item_metadata(identifier)
         video_file=self.find_playable_video(metadata)
 
-    if not video_file:
-        return None
+        if not video_file:
+            return None
         
         playable_url=self.build_playable_url(
             identifier,
