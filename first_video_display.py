@@ -2787,7 +2787,7 @@ def utvl_page_discover():
     
     render_utvl_load_first_video(
         category=selected_category,
-        query=search_query
+        query=query
     )
     
 def render_utility_interface():
