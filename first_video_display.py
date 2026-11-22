@@ -1039,7 +1039,7 @@ class InternetArchiveVideoIngestion:
             except(ValueError,requests.RequestException)as error:
                 logging.warning(
                     "Unable to prepare Internet Archive  items  %s:%s",
-                        i
+                        error)
         return{
             "items":prepared_videos,
             "total":search_results["total"],
