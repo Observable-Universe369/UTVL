@@ -1831,7 +1831,7 @@ class InternetArchiveVideoIngestion:
             rows=rows,
             page=page
         )
-        return result["items"]
+    return result["items"]
 
     def render_video_library():
         st.title("UT-VL VIDEO LIBRARY")
