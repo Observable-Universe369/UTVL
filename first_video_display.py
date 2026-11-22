@@ -423,6 +423,455 @@ class UTVLDatabase:
             timeout=acquire_timeout,
             open=False,
         )
+ def open(self)->None:
+        """
+        Opens the database connection pool.
+        """
+        if self._closed:
+            raise RuntimeError("Database connection pool /Manager is closed.")
+        self.pool.open(wait=True)
+
+    @contextmanager
+    def connection(self):
+        """ 
+        Borrow a connection and return it to the pool.
+        """
+        if self._closed:
+            raise RuntimeError("Database connection pool /Manager is closed.")
+
+        with self.pool.connection(
+            timeout=self.acquire_timeout
+        ) as conn:
+            yield conn
+
+    @contextmanager
+    def transaction(self):
+        """
+        Commit successful database work and rollback on error.
+        """
+        with self.connection() as conn:
+            with conn.transaction():
+                yield conn
+
+    def close(self)->None:
+        """
+       Close database connection pool
+        """
+        if not self._closed:
+            self.pool.close()
+            self._closed=True
+
+    def initialize(self) -> None:
+        """
+        Create Utility Video tables and their indexes.
+        """
+
+        with self.transaction() as connection:
+
+            connection.execute("""
+            CREATE TABLE IF NOT EXISTS utility_videos (
+                video_id TEXT NOT NULL,
+                source TEXT NOT NULL,
+                source_url TEXT NOT NULL,
+                title TEXT NOT NULL,
+                published_at TIMESTAMPTZ NOT NULL,
+
+                description TEXT NOT NULL DEFAULT '',
+                category TEXT NOT NULL DEFAULT 'education',
+                topics JSONB NOT NULL DEFAULT '[]'::jsonb,
+                language TEXT NOT NULL DEFAULT '',
+                channel_name TEXT NOT NULL DEFAULT '',
+
+                thumbnail_url TEXT,
+                duration_seconds INTEGER,
+
+                usefulness_score DOUBLE PRECISION NOT NULL DEFAULT 0
+                    CHECK (usefulness_score BETWEEN 0 AND 100),
+
+                quality_score DOUBLE PRECISION NOT NULL DEFAULT 0
+                    CHECK (quality_score BETWEEN 0 AND 100),
+
+                relevance_score DOUBLE PRECISION NOT NULL DEFAULT 0
+                    CHECK (relevance_score BETWEEN 0 AND 100),
+
+                approved BOOLEAN NOT NULL DEFAULT FALSE,
+                featured BOOLEAN NOT NULL DEFAULT FALSE,
+
+                save_count INTEGER NOT NULL DEFAULT 0
+                    CHECK (save_count >= 0),
+
+                useful_count INTEGER NOT NULL DEFAULT 0
+                    CHECK (useful_count >= 0),
+
+                not_useful_count INTEGER NOT NULL DEFAULT 0
+                    CHECK (not_useful_count >= 0),
+
+                discovered_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+                PRIMARY KEY (source, video_id),
+
+                CHECK (
+                    duration_seconds IS NULL
+                    OR duration_seconds >= 0
+                )
+            );
+        """)
+
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS
+                idx_utility_videos_category
+            ON utility_videos (category);
+        """)
+
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS
+                idx_utility_videos_approved_featured
+            ON utility_videos (approved, featured);
+        """)
+
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS
+                idx_utility_videos_updated
+            ON utility_videos (updated_at DESC);
+        """)
+
+        connection.execute(BEHAVIOUR_SCHEMA)
+
+    def insert_video(self, video: Utility_Video) -> bool:        
+        """
+        Insert a validated video into the utility_videos table.
+
+        Returns True if a new record is inserted.
+        Returns False if the video already exists.
+
+        Does not automatically approve or score videos.
+        """
+        video.validate()
+
+        with self.transaction() as connection:
+            cursor = connection.execute(
+                """
+                INSERT INTO utility_videos (
+                    video_id,
+                    source,
+                    source_url,
+                    title,
+                    published_at,
+                    description,
+                    category,
+                    topics,
+                    language,
+                    channel_name,
+                    thumbnail_url,
+                    duration_seconds,
+                    usefulness_score,
+                    quality_score,
+                    relevance_score,
+                    approved,
+                    featured,
+                    save_count,
+                    useful_count,
+                    not_useful_count,
+                    discovered_at,
+                    updated_at
+                )
+                VALUES (
+                    %s, %s, %s, %s, %s, %s, %s, %s::jsonb,
+                    %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
+                    %s, %s, %s, %s
+                )
+                ON CONFLICT (source, video_id) DO NOTHING
+                RETURNING video_id
+                """,
+                (
+                    video.video_id,
+                    video.source.value,
+                    video.source_url,
+                    video.title,
+                    video.published_at,
+                    video.description,
+                    video.category.value,
+                    json.dumps(video.topics),
+                    video.language,
+                    video.channel_name,
+                    video.thumbnail_url,
+                    video.duration_seconds,
+                    video.usefulness_score,
+                    video.quality_score,
+                    video.relevance_score,
+                    video.approved,
+                    video.featured,
+                    video.save_count,
+                    video.useful_count,
+                    video.not_useful_count,
+                    video.discovered_at,
+                    video.updated_at,
+                ),
+            )
+
+            return cursor.fetchone() is not None
+
+    def update_feedback(
+        self,
+        video_id: str,
+        feedback: str,
+        source: ContentSource=ContentSource.YOUTUBE
+    )->bool:
+        """
+        Atomically update a video's feedback counter in the
+        IONEX PostgreSQL database.
+
+        Normalizes and validates the supplied feedback value,
+        maps it to the corresponding database counter and
+        increments that counter within a database transaction.
+
+        Updates the record's updated_at timestamp whenever
+        a matching video record is found.
+
+        Args:
+            video_id (str):
+                Unique identifier of the video whose
+                feedback counter must be updated.
+
+            feedback (str):
+                Feedback action to record. Supported values:
+                "useful", "not useful" and "save".
+
+            source (ContentSource, optional):
+                Content source associated with the video.
+                Defaults to ContentSource.YOUTUBE.
+
+        Returns:
+            bool:
+                True if a matching video record was updated;
+                False if no matching record exists.
+
+        Raises:
+            TypeError:
+                If source is not a ContentSource instance,
+                video_id is not a string, or feedback is
+                not a string.
+
+            ValueError:
+                If video_id is empty or feedback is not
+                one of the supported feedback values.
+
+            RuntimeError:
+                If the database update operation fails.
+
+            Notes:
+                Uses a database transaction to ensure that
+                the feedback counter is incremented atomically.
+
+                The SQL counter column is selected from a fixed
+                allowlist of permitted database column names.
+
+                This method updates feedback statistics only.
+                It does not retrieve video content, modify
+                video metadata or perform video playback.
+        """
+        if not isinstance(source, ContentSource):
+            raise TypeError("Source must be ContentSource.")
+
+        if not isinstance(video_id,str):
+            raise TypeError("Video ID must be string.")
+
+        if not video_id.strip():
+            raise ValueError("Video ID cannot be empty.")
+
+        if not isinstance(feedback,str):
+            raise TypeError("Feedback must be a string.")
+
+        normalized_feedback = " ".join(feedback.strip().lower().split())
+    
+        counters = {
+            "useful": "useful_count",
+            "not useful": "not_useful_count",
+            "save": "save_count"
+        } 
+        counter = counters.get(normalized_feedback)
+
+        if counter is None:
+            raise ValueError("feedback must be one of: useful, not useful, save")
+            
+        source_value=source.value
+
+        try:
+            with self.transaction() as connection:
+                cursor = connection.execute(
+                    f"""
+                    UPDATE utility_videos
+                    SET {counter} = {counter} + 1,
+                        updated_at = NOW ()
+                    WHERE source = %s 
+                        AND video_id = %s
+                    RETURNING video_id, source
+                    """,
+                    (source_value, video_id.strip()),
+                )
+                return cursor.fetchone() is not None
+
+        except psycopg.Error as exc:
+            raise RuntimeError(
+                "Failed to update video feedback."
+            ) from exc
+        
+    def update_video(
+        self,
+        updates:dict,
+        video_id:str,
+        source:ContentSource=ContentSource.YOUTUBE)->bool:
+        """
+        Update permitted metadata fields of an existing video
+        in the IONEX PostgreSQL database.
+
+        Validates the supplied video identifier, content source,
+        and update fields before executing the database update.
+
+        Only explicitly permitted video metadata columns can
+        be modified. Unsupported fields are rejected to prevent
+        unintended database modifications.
+
+        Args:
+            updates (dict):
+                Dictionary containing the video metadata fields
+                to update and their corresponding new values.
+
+            video_id (str):
+                Unique identifier of the video to update.
+
+            source (ContentSource, optional):
+                Content source associated with the video.
+                Defaults to ContentSource.YOUTUBE.
+
+        Returns:
+            bool:
+                True if an existing video record was updated;
+                False if no matching video record exists.
+
+        Raises:
+            TypeError:
+                If updates is not a dictionary or the supplied
+                video identifier or source has an invalid type.
+
+            ValueError:
+                If the video identifier is empty, the updates
+                dictionary is empty, or an unsupported field
+                or invalid metadata value is supplied.
+
+            RuntimeError:
+                If the database update operation fails.
+
+            Notes:
+                Updates only the specified permitted metadata fields.
+                The updated_at timestamp is refreshed automatically.
+
+                This method does not insert new videos, update
+                feedback counters, retrieve video content or
+                perform video playback.
+        """
+        allowed={
+            "title",
+            "thumbnail_url",
+            "topics",
+            "usefulness_score",
+            "relevance_score",
+            "quality_score",
+            "featured",
+            "approved",
+            "duration_seconds",
+            "description",
+            "category",
+            "language",
+            "channel_name"
+        }
+        if not isinstance(updates, dict):
+            raise TypeError("Updates must be a dictionary.")
+
+        if not updates or not set(updates).issubset(allowed):
+            raise ValueError("Invalid or empty video updates.")
+
+        if not isinstance(video_id, str) or not video_id.strip():
+            raise ValueError("Video ID cannot be empty.")
+
+        if not isinstance(source, ContentSource):
+            raise TypeError("Source must be ContentSource.")
+
+        values=dict(updates)
+
+        if "category" in values:
+            if not isinstance(values["category"], Utility_Category):
+                raise TypeError("Category must be Utility_Category.")
+
+        for field in values:
+
+            if field in ("title", "thumbnail_url", "description", "language", "channel_name"):
+                if values[field] is not None and not isinstance(values[field], str):
+                    raise TypeError(f"{field} must be a string.")
+           
+                if field in ("title", "channel_name") and not values[field].strip():
+                    raise ValueError(f"{field} cannot be empty.")
+
+            if field in ("usefulness_score", "relevance_score", "quality_score"):
+                score = values[field]
+
+                if isinstance(score, bool) or not isinstance(score, (int, float)):
+                    raise TypeError(f"{field} must be a number.")
+
+                if not math.isfinite(score) or not 0 <= score <= 100:
+                    raise ValueError(f"{field} must be between 0 and 100.")
+
+            if field == "duration_seconds":
+                duration=values["duration_seconds"]
+
+                if isinstance(duration, bool) or not isinstance(duration, int):
+                    raise TypeError("duration_seconds must be an integer.")
+
+                if duration < 0:
+                    raise ValueError("Duration cannot be negative.")
+
+            if field in ("approved","featured"):
+                if field in values and not isinstance(values[field],bool):
+                    raise TypeError(f"{field} must be a boolean.")
+    
+
+        if "topics" in values:
+            topics=values["topics"]
+
+            if not isinstance(topics,list) or not all (isinstance(topic,str)for topic in topics):
+                raise TypeError("Topics must be a list of strings.")
+
+            values["topics"] = json.dumps(values["topics"])
+            
+        if "category" in values:
+            values["category"] = values["category"].value
+
+        assignments = ",".join(
+            f"{field}=%s::jsonb" if field == "topics" 
+            else f"{field}=%s"
+            for field in values
+        )
+
+        source_value = source.value
+
+        with self.transaction() as connection:
+            cursor = connection.execute(
+                f"""
+                UPDATE utility_videos
+                SET {assignments},
+                    updated_at=NOW()
+                WHERE source= %s AND video_id = %s
+                RETURNING video_id
+                """,
+                [
+                    *values.values (),
+                    source_value,video_id.strip()
+                    ]
+            )
+
+            return cursor.fetchone() is not None
+
 
 def utvl_video_system_ui():
     st.markdown("""
