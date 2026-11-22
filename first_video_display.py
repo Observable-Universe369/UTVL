@@ -2885,9 +2885,9 @@ def get_archive_video_url(identifier):
     if not identifier:
         return None
         
-    api=f"https://archive.org/metadata/{identifier}"
+    api=f"https://archive.org/metadata/{quote(identifier,safe=="")}"
     
-    response=request.get(api, timeout=15)
+    response=requests.get(api, timeout=15)
     response.raise_for_status()
     
     files=response.json().get("files",[])
@@ -2897,7 +2897,7 @@ def get_archive_video_url(identifier):
         
         if name.lower().endswith(".mp4"):
             return(
-                f"https://archive.org/dowload/",
+                f"https://archive.org/download/"
                 f"{quote(identifier,safe='')}/"
                 f"{quote(name,safe='/')}"
 )
