@@ -250,6 +250,180 @@ class Utility_Video:
         """ 
         self.save_count += 1
         self.updated_at = datetime.now(timezone.utc)
+        DATABASE_URL=(
+    os.environ.get("DATABASE_URL")
+    or st.secrets.get("DATABASE_URL")
+)
+
+BEHAVIOUR_SCHEMA = """
+CREATE TABLE IF NOT EXISTS user_video_sessions (
+    session_id UUID PRIMARY KEY,
+    user_id TEXT NOT NULL,
+
+    started_at TIMESTAMPTZ NOT NULL,
+    ended_at TIMESTAMPTZ,
+
+    context JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT uq_video_session_user
+        UNIQUE (session_id, user_id),
+
+    CONSTRAINT chk_video_session_time
+        CHECK (
+            ended_at IS NULL
+            OR ended_at >= started_at
+        )
+);
+
+
+CREATE TABLE IF NOT EXISTS user_video_events (
+    event_id UUID PRIMARY KEY,
+    idempotency_key UUID NOT NULL,
+
+    user_id TEXT NOT NULL,
+    session_id UUID NOT NULL,
+
+    video_source TEXT,
+    video_id TEXT,
+
+    event_type TEXT NOT NULL,
+    occurred_at TIMESTAMPTZ NOT NULL,
+
+    watch_seconds DOUBLE PRECISION,
+    position_seconds DOUBLE PRECISION,
+    completion_percentage DOUBLE PRECISION,
+
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+
+    CONSTRAINT uq_video_event_idempotency
+        UNIQUE (user_id, idempotency_key),
+
+    CONSTRAINT fk_video_event_session
+        FOREIGN KEY (session_id, user_id)
+        REFERENCES user_video_sessions (session_id, user_id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_video_event_video
+        FOREIGN KEY (video_source, video_id)
+        REFERENCES utility_videos (source, video_id)
+        ON DELETE RESTRICT,
+
+    CONSTRAINT chk_video_event_type
+        CHECK (
+            event_type IN (
+                'impression',
+                'open',
+                'watch_start',
+                'watch_progress',
+                'complete',
+                'save',
+                'unsave',
+                'useful',
+                'not_useful',
+                'share',
+                'search'
+            )
+        ),
+
+    CONSTRAINT chk_video_event_video_reference
+        CHECK (
+            (video_source IS NULL AND video_id IS NULL)
+            OR
+            (video_source IS NOT NULL AND video_id IS NOT NULL)
+        ),
+
+    CONSTRAINT chk_video_event_video_requirement
+        CHECK (
+            (event_type = 'search'
+                AND video_source IS NULL
+                AND video_id IS NULL)
+            OR
+            (event_type <> 'search'
+                AND video_source IS NOT NULL
+                AND video_id IS NOT NULL)
+        ),
+
+    CONSTRAINT chk_video_event_watch_seconds
+        CHECK (
+            watch_seconds IS NULL
+            OR watch_seconds BETWEEN 0 AND 86400
+        ),
+
+    CONSTRAINT chk_video_event_position
+        CHECK (
+            position_seconds IS NULL
+            OR position_seconds BETWEEN 0 AND 86400
+        ),
+
+    CONSTRAINT chk_video_event_completion
+        CHECK (
+            completion_percentage IS NULL
+            OR completion_percentage BETWEEN 0 AND 100
+        )
+);
+
+CREATE INDEX IF NOT EXISTS idx_video_events_user_time
+    ON user_video_events (user_id, occurred_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_video_events_video
+    ON user_video_events (video_source, video_id);
+
+CREATE INDEX IF NOT EXISTS idx_video_events_session
+    ON user_video_events (session_id);
+
+CREATE INDEX IF NOT EXISTS idx_video_sessions_user
+    ON user_video_sessions (user_id, started_at DESC);
+"""
+
+class UTVLDatabase:
+    def __init__(
+        self,
+        database_url: str,
+        min_pool_size: int = 2,
+        max_pool_size: int = 10,
+        acquire_timeout: float= 10.0,
+    ):
+        if not isinstance(database_url,str) or not database_url.strip():
+            raise ValueError("Database URL cannot be empty.")      
+
+        if (
+            isinstance(min_pool_size,bool) 
+            or not isinstance(min_pool_size,int)
+        ):
+            raise TypeError("min_pool_size  should be an integer.")
+            
+        if min_pool_size < 0:
+            raise ValueError("Minimum pool size cannot be negative.")
+
+        if (isinstance(max_pool_size,bool) 
+            or not isinstance(max_pool_size,int)):
+                raise TypeError("max_pool_size  should be an integer.")
+            
+        if max_pool_size<1:
+            raise ValueError("Maximum pool size has to be atleast one.")
+
+        if min_pool_size>max_pool_size:
+            raise ValueError("Minimum pool size cannot be greater than maximum pool size.")
+
+        if isinstance(acquire_timeout,bool) or not isinstance (acquire_timeout,(int,float)):
+            raise TypeError("Acquired Timeout must be integer or float.")
+
+        if not math.isfinite(acquire_timeout) or acquire_timeout<=0:
+            raise ValueError("The must be a positive integer.")
+
+        self.database_url = database_url
+        self.acquire_timeout = acquire_timeout
+        self._closed = False
+
+        self.pool = ConnectionPool(
+            conninfo=database_url,
+            min_size=min_pool_size,
+            max_size=max_pool_size,
+            timeout=acquire_timeout,
+            open=False,
+        )
+
 def utvl_video_system_ui():
     st.markdown("""
     <style>
