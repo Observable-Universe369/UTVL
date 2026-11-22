@@ -1124,7 +1124,7 @@ def initialize_video_services():
         "UT-VL DEBUG: class=%s, build_playable_url=%s",
         type(ingestion).__name__,
         hasattr(ingestion, "build_playable_url")
-    )    
+    )
     return database,ingestion
     
 st.markdown("""
