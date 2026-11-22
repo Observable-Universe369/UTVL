@@ -1526,7 +1526,403 @@ def utvl_service_notice(feature):
 def format_views(value):
     if value is None:
         return None
+  try:
+        views = int(value)
+    except (TypeError,ValueError):
+        return None
 
+    if views<=0:
+        return None
+
+    if views >= 1_000_000_000:
+        return f"{views/1_000_000_000:.1f}B views"
+
+    if views >= 1_000_000:
+        return f"{views/1_000_000:.1f}M views"
+
+    if views >= 1_000:
+        return f"{views/1_000:.1f}K views"
+
+    if views<1_000:
+        return f"{views} views"
+
+def video_published_age(value):
+    """
+    Convert a video's publication timestamp into a relative
+    human-readable age.
+
+    Parses the supplied publication timestamp, calculates
+    the elapsed time between publication and the current
+    UTC time, and formats the result into an appropriate
+    time unit.
+
+    Supported output units include minutes, hours, days,
+    months and years.
+
+    Args:
+        value (str | datetime | None):
+            Video publication timestamp. A valid ISO 8601
+            timestamp string is expected by the current
+            implementation. None indicates missing data.
+
+    Returns:
+        str | None:
+            Human-readable publication age, such as
+            "Just Now", "5 minutes ago" or "2 days ago".
+
+            Returns None if the timestamp is missing
+            or cannot be parsed.
+
+    Raises:
+        No exceptions are intentionally propagated.
+            TypeError, ValueError and OverflowError
+            encountered during parsing or calculation
+            are handled internally.
+
+    Notes:
+        Uses timezone-aware UTC timestamps to calculate
+        elapsed time consistently.
+
+        This function formats publication age only.
+        It does not retrieve publication dates or modify
+        video records.
+    """
+    if value is None:
+        return None
+
+    try:
+        published=datetime.fromisoformat(
+            str(value).replace("z","+00:00")
+        )
+
+        if published.tzinfo is None:
+            published=published.replace(tzinfo=timezone.utc)
+            
+        seconds=max(
+            0,
+            int(
+                    (datetime.now(timezone.utc)-
+                published).total_seconds()
+            ),
+        )
+
+        if seconds < 60:
+            return("Just Now.")
+
+        elif seconds <= 3_600:
+            return f"{seconds//60} minutes ago"
+
+        elif seconds <= 86_400:
+            return f"{seconds//3_600} hrs ago"
+
+        elif seconds <= 2_592_000:
+            return f"{seconds//86_400} days ago"
+
+        elif seconds <= 31_536_000:
+            return f"{seconds//2_592_000} months ago"
+            
+        else:
+            return f"{seconds//31_536_000} years ago "
+
+    except (TypeError,ValueError,OverflowError):
+        return None
+
+def utvl_video_cards(videos):
+    """
+    Render supplied video records as IONEX interface cards.
+
+    Processes a collection of video metadata records and
+    displays them in a two-column Streamlit layout.
+
+    Extracts available video information, including title,
+    category, description, channel, view count, publication
+    date and thumbnail URL.
+
+    Escapes dynamic text and URL values before inserting
+    them into the HTML card markup.
+
+    If no video records are supplied, displays an
+    informational message and stops rendering.
+
+    Args:
+        videos (list[dict]):
+            Collection of video records to display.
+            Records may contain fields such as video_id,
+            title, channel_name, category, description,
+            source_url, view_count, published_at and
+            thumbnail_url.
+
+    Returns:
+        None:
+            Renders video cards directly through Streamlit.
+
+    Raises:
+        TypeError:
+            If videos is not an iterable collection
+            compatible with the expected video records.
+
+        Exception:
+            May propagate errors from Streamlit rendering
+            or video metadata processing.
+
+    Notes:
+        Uses two columns to organize video cards.
+
+        Supports metadata supplied by the IONEX video
+        ingestion and discovery pipeline.
+
+        This function displays video metadata and card
+        markup. It does not discover videos, persist
+        records, calculate recommendation scores or
+        implement video playback.
+    """
+    if isinstance(videos,dict):
+        videos = videos.get("items",[])
+
+    if not videos:
+        st.info(
+            "No connected video results are available here yet. "
+            "Connect the existing discovery or ingestion function."
+        )
+        return 
+
+    for start in range(0,len(videos),2):
+        cols = st.columns(2)
+
+        for col,video in zip(cols,videos[start:start+2]):
+            with col:
+
+                title=str(
+                    video.get("title") 
+                    or "untitled_video"
+                    )
+
+                category=str(
+                    video.get("category") 
+                    or "Learning"
+                    )
+
+                description=str(
+                    video.get("description")
+                    or "")
+
+                score=str(
+                    video.get("score")
+                    )
+
+                channel=str(
+                    video.get("channel_title")
+                    or video.get("untitled_channel")
+                    or video.get("unknown_title")
+                    or "unknown_channel"
+                )
+                
+                views = video.get(
+                    video.get("view_Count")
+                    or video.get("views:")
+                    or video.get("view_count")
+                )
+
+                published = video.get(
+                    "published_at",
+                    video.get("published_date")
+                )
+                thumbnail=video.get("thumbnail_url")
+
+                video_url = (
+                    video.get("source_url")
+                    or video.get("url")
+                    or video.get("video_url")
+                )
+                if video_url:
+                    safe_url=html.escape(video_url,quote=True)
+
+                    safe_title=html.escape(str(title or "untitled_video"))
+
+                    safe_category=html.escape(str(category or"Learning" ))
+
+                    safe_channel=html.escape(str(channel or "Unknown_channel"))
+
+                    safe_views=html.escape(str(format_views(views) or "Views_Unavailable"))
+
+                    safe_age=html.escape(str(video_published_age(published) or "Data_Unavailable"))
+
+                    safe_description=html.escape(str(description)[:40])
+
+                    thumbnail_html = ""
+                    
+                    if thumbnail:
+                        safe_thumbnail = html.escape(
+                            str(thumbnail), quote=True
+                        )
+                        thumbnail_html = (
+                            f'<img src="{safe_thumbnail}" '
+                        'class="ionex-video-thumbnail" '
+                        'alt="Video thumbnail">'
+                        )
+                        
+                    st.markdown(
+                        f"""
+                        <div class="utvl-video-card">
+                            {thumbnail_html}
+
+                            <div class="utvl-video-content">
+
+                            <div class="utvl-video-category">
+                            {safe_category}
+                            </div>
+                            <div class="utvl-video-title">
+                            {safe_title}
+                            </div>
+
+                            <div class="utvl-video-meta">
+                            {safe_channel} · {safe_views}
+                            </div>
+
+                            <div class="utvl-video-meta">
+                            {safe_age}
+                            </div>
+
+                        <div class="utvl-video-description"
+                            style="font-size:12px;
+                                line-height:1.4;
+                                color:#9CA3AF;
+                                max-height:2.8em;
+                                overflow:hidden;">
+                                {safe_description}
+                            </div>
+
+                            </div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
+                    )
+
+    video=str(
+        video.get("video_id")
+        or video.get("id")
+        or f"{start}_{title}"
+    )
+    
+
+st.markdown("### Your Learning Universe.")
+
+def utvl_page_discover(): 
+    """
+    Render the UTVL Discover page.
+
+    Displays the Discover page hero section and presents
+    useful learning videos retrieved from the IONEX content
+    discovery and database systems.
+
+    Allows users to explore available videos, inspect
+    their information and select a video for further
+    learning in the IONEX Video Workspace.
+
+    Returns:
+        None:
+            Renders the Discover page through Streamlit components.
+
+    Notes:
+        Retrieves approved video records from the IONEX database.
+
+        Video selection is maintained through Streamlit
+        session state using the appropriate video identifier.
+
+        Full video playback, learning notes and detailed
+        interaction belong to the IONEX Video Workspace.
+
+        Video discovery, database persistence and presentation
+        are handled by their respective application components.
+    """
+    utvl_hero(
+        "YOUR LEARNING UNIVERSE",
+        "Think beyond. Build without limits.",
+        "Discover useful knowledge, develop valuable skills, "
+        "and turn focused learning into meaningful progress.",
+    )
+    video = st.session_state.get("utvl_selected_video")
+    
+    if not video:
+        st.info("Open a video from the Homepage to load it in the Workspace.")
+        return
+
+    st.markdown(f"###{video.get('title','selected video')}")
+
+    url = (
+        video.get("url")
+        or video.get("source_url")
+        or video.get("video_url")
+    )
+    if url:
+        st.video(url)
+    else:
+        st.warning("This record has no playback url connected.")
+
+    video_id = str(video.get("video_id")or video.get("id")or video.get('title','selected_video'))
+  
+def utvl_page_history():
+    """
+    Render the IONEX video learning history page.
+
+    Displays the user's previously explored videos using
+    the shared IONEX video card component.
+
+    Retrieves video history from Streamlit session state.
+    If no history records are available, displays an
+    informational message instead of rendering video cards.
+
+    Returns:
+        None:
+            Renders the history page directly through
+            Streamlit components.
+
+    Notes:
+        Reads video records from the
+        "ionex_video_history" session-state key.
+
+        This function displays existing history records.
+        It does not retrieve videos from the database,
+        record new viewing activity or modify history.
+
+        Video history persistence across separate sessions
+        depends on the application's database integration.
+    """
+    utvl_hero(
+        "YOU Learning Journey",
+        "History",
+        "return to videos you have recently explored"
+    )
+    history=st.session_state.get("ionex_video_history",[])
+
+    if not history:
+        st.info("Your Learning history will appear here as you explore videos.")
+        return
+
+    utvl_video_cards(history)
+
+def utvl_page_workspace():
+    utvl_hero(
+        "FOCUSED LEARNING",
+        "Video Workspace",
+        "Watch, understand, take notes, and retain what matters.",
+    )
+    video= st.session_state.get("utvl_selected_video")
+
+    if not video:
+        st.info("Select a video from Discover to begin learning.")
+        return
+    video_url=str(
+        video.get("source_url")
+        or video.get("url")
+        or video.get("video_url")
+    )
+    if not video_url:
+        st.error("The selected video has no playback URL.")
+        st.write("Available video data:",list(video.keys()))
+        return
+        
+    st.video(video_url)
 
 def utvl_video_system_ui():
     st.markdown("""
