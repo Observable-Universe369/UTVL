@@ -1107,19 +1107,19 @@ def initialize_video_services():
     if not DATABASE_URL:
         raise RuntimeError("UT-VL DATABASE_URL is not configured.")
     
-        database=UTVLDatabase(
-            database_url=DATABASE_URL,
-            min_pool_size=2,
-            max_pool_size=10,
-            acquire_timeout=10.0,
-        )
-        database.open()
-        database.initialize()
+    database=UTVLDatabase(
+        database_url=DATABASE_URL,
+        min_pool_size=2,
+        max_pool_size=10,
+        acquire_timeout=10.0,
+    )
+    database.open()
+    database.initialize()
 
-        ingestion=InternetArchiveVideoIngestion(
-            database,
-            timeout=15.0,
-        )
+    ingestion=InternetArchiveVideoIngestion(
+        database,
+        timeout=15.0,
+    )
     logging.error(
         "UT-VL DEBUG: class=%s, build_playable_url=%s",
         type(ingestion).__name__,
