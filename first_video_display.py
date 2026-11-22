@@ -2577,6 +2577,7 @@ def render_utvl_load_first_video(
     if not videos:
         st.info("No videos found.")
         return 
+        
     if "utvl_selected_video" not in st.session_state:
         st.session_state["utvl_selected_video"]=videos[0]
     
@@ -2584,9 +2585,11 @@ def render_utvl_load_first_video(
     
     selected_video=st.session_state["utvl_selected_video"]
     
+    utvl_play_video(selected_video)
+    
     st.markdown("### Explore More")
 
-    utvl_play_video(selected_video)
+    render_utvl_discover(videos)
     
 def utvl_hero(eyebrow, title, description):
     st.markdown("""
