@@ -2507,17 +2507,18 @@ query=st.text_input(
     "Search what you want to learn ?",
     placeholder="Enter any skill , conecpt  or idea you wanna learn...",
     key="utvl_search_query",
-)
-search_query = query.strip() 
+) 
     
 def utvl_load_first_video(
     category = None,
     query = None,
     max_results = 50,
 ):
-    if not isinstance(query, str) or not query.strip():
+    if not isinstance(query, str):
         raise ValueError("Search query must be a non-empty string.")
-
+        
+    query = query.strip()
+    
     database,ingestion=initialize_video_services()
 
     result = ingestion.search_and_prepare_videos(
@@ -2525,9 +2526,7 @@ def utvl_load_first_video(
         rows=min(max_results,100),
         page=1,
     )
-    if not isinstance(query,str) or not query.strip():
-        raise ValueError("Search query must be a non-empty string.")
-        
+  
     if not isinstance(result, dict):
         raise TypeError(
             "Video discovery must return a dictionary."
