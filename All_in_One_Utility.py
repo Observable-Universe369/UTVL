@@ -1798,7 +1798,7 @@ class InternetArchiveVideoIngestion:
             "metadata": metadata.get("metadata", {})
         }
     def search_and_prepare_videos(self,query="",rows=50,page=1):
-        search_result=self.search_result(
+        search_result=self.search_videos(
             query=query,
             rows=rows,
             page=page
@@ -1816,17 +1816,18 @@ class InternetArchiveVideoIngestion:
             
             if not video:
                 continue
+                
             prepared_video.append({
                 **items,
                 "file": video["file"],
                 "playback_url": video["playback_url"],
                 "metadata": video["metadata"]
             })
-            return{
-                "items":prepared_videos,
-                "total":search_results["total"],
-                "page":page
-            }
+        return{
+            "items":prepared_videos,
+            "total":search_results["total"],
+            "page":page
+        }
     def get_video_library(self,query="",rows=50,page=1):
          result=self.search_and_prepare_videos(
             query=query,
@@ -1842,10 +1843,10 @@ class InternetArchiveVideoIngestion:
             "Search videos",
             key="utvl_archive_search"
         )
-        videos=archive_client.get.video_library(
+        videos=archive_client.get_video_library(
             query=search_query,
             rows=50,
-            pagge=1,
+            page=1,
         )
         for video in videos:
             st.video(video["playback_url"])
