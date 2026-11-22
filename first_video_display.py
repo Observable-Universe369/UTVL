@@ -999,7 +999,7 @@ class InternetArchiveVideoIngestion:
         if not isinstance(playable_file, dict):
             raise ValueError("Invalid video file.")
             
-        filename=file.get("name")
+        filename=playable_file.get("name")
 
         if not filename:
             raise ValueError("Video filename missing.")
