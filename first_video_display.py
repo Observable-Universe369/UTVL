@@ -1040,8 +1040,11 @@ class InternetArchiveVideoIngestion:
                 continue
             try:
                 video_data=self.get_video(identifier)
-            
+                
                 if not video_data:
+                    logging.warning("No playable video found for identifier: %s",
+                                    identifier"
+                    )
                     continue
                 
                 prepared_videos.append({
@@ -1050,8 +1053,9 @@ class InternetArchiveVideoIngestion:
                 })
             except(ValueError,requests.RequestException)as error:
                 logging.warning(
-                    "Unable to prepare Internet Archive  items  %s:%s",
-                        error)
+                    "Unable to prepare Internet Archive  items:%s",
+                        error
+                )
         return{
             "items":prepared_videos,
             "total":search_result["total"],
