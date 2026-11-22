@@ -988,7 +988,11 @@ class InternetArchiveVideoIngestion:
         
         return None
     
-    def build_playback_url(self,identifier,file):
+    def build_playable_url(self,identifier,file):
+
+        encoded_identifier=quote(identifier, safe='')
+        filename=playable_file.get("name",safe='')        
+        
         if not identifier or not isinstance(identifier, str):
             raise ValueError("Invalid identifier.")
         
