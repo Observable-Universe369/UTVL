@@ -2885,7 +2885,7 @@ def get_archive_video_url(identifier):
         return None
         
     api=f"https://archive.org/metadata/"
-        f"{quote(identifier.strip(),safe=='')}"
+    f"{quote(identifier.strip(),safe=='')}"
     
     response=requests.get(api, timeout=15)
     response.raise_for_status()
