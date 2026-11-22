@@ -990,10 +990,7 @@ class InternetArchiveVideoIngestion:
     
     def build_playable_url(self,identifier,file):
 
-        filename=file.get("name","")
-        
-        encoded_identifier=quote(identifier, safe="")
-        encoded_filename=quote(filename,safe="/")        
+        filename=file.get("name","") 
         
         if not identifier or not isinstance(identifier, str):
             raise ValueError("Invalid identifier.")
@@ -1005,6 +1002,9 @@ class InternetArchiveVideoIngestion:
 
         if not filename:
             raise ValueError("Video filename missing.")
+        
+        encoded_identifier=quote(identifier, safe="")
+        encoded_filename=quote(filename,safe="/")       
         
         return (
             f"https://archive.org/download/"
