@@ -371,12 +371,15 @@ CREATE INDEX IF NOT EXISTS idx_video_events_session
 CREATE INDEX IF NOT EXISTS idx_video_sessions_user
     ON user_video_sessions (user_id, started_at DESC);
 """
+
 INTERNET_ARCHIVE_METADATA_URL = "https://archive.org/metadata/"
 INTERNET_ARCHIVE_SEARCH_URL = "https://archive.org/advancedsearch.php"
+
 DATABASE_URL = (
     os.environ.get("DATABASE_URL")
     or st.secrets.get("DATABASE_URL")
 )
+
 class UTVLDatabase:
     def __init__(
         self,
@@ -907,6 +910,7 @@ class InternetArchiveVideoIngestion:
             )from exc
     
     def search_videos(self,query="",rows=50,page=1):
+        
         if isinstance(rows, bool) or not isinstance(rows, int) or not 1 <= rows <= 100:
             raise ValueError("rows must be an integer between 1 and 100")
 
@@ -1028,13 +1032,13 @@ class InternetArchiveVideoIngestion:
             if not identifier:
                 continue
             try:
-                video_data=self.video.get(identifier)
+                video_data=self.get_video(identifier)
             
                 if not video_data:
                     continue
                 
                 prepared_videos.append({
-                    **items,
+                    **item,
                     **video_data
                 })
             except(ValueError,requests.RequestException)as error:
@@ -1046,28 +1050,28 @@ class InternetArchiveVideoIngestion:
             "total":search_results["total"],
             "page":page
         }
-        def get_video_library(self,query="",rows=50,page=1):
-             result=self.search_and_prepare_videos(
-                query=query,
-                rows=rows,
-                page=page
-            )
-        return result["items"]
-
-    def render_video_library():
-        st.title("UT-VL VIDEO LIBRARY")
-
-        search_query=st.input_text(
-            "Search videos",
-            key="utvl_archive_search"
+def get_video_library(self,query="",rows=50,page=1):
+    result=self.search_and_prepare_videos(
+        query=query,
+        rows=rows,
+        page=page
         )
-        videos=archive_client.get_video_library(
-            query=search_query,
-            rows=50,
-            page=1,
-        )
-        for video in videos:
-            st.video(video["playback_url"])
+    return result["items"]
+
+def render_video_library():
+    st.title("UT-VL VIDEO LIBRARY")
+
+    search_query=st.input_text(
+        "Search videos",
+        key="utvl_archive_search"
+    )
+    videos=archive_client.get_video_library(
+        query=search_query,
+        rows=50,
+        page=1,
+    )
+    for video in videos:
+        st.video(video["playback_url"])
             
 @st.cache_resource
 def initialize_video_services():
@@ -1095,23 +1099,25 @@ def initialize_video_services():
         timeout=15.0,
     )
     return database,ingestion
-    st.markdown("""
-<style>
-[class*="st-key-ionex_tap_"] button {
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    padding: 0.15rem 0 !important;
-    justify-content: flex-start !important;
-    text-align: left !important;
-    font-weight: 600 !important;
-}
-[class*="st-key-ionex_tap_"] button:hover {
-    background: transparent !important;
-    text-decoration: underline !important;
-}
-</style>
-""", unsafe_allow_html=True)
+    
+st.markdown("""
+    <style>
+    [class*="st-key-ionex_tap_"] button {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0.15rem 0 !important;
+        justify-content: flex-start !important;
+        text-align: left !important;
+        font-weight: 600 !important;
+    }    
+    [class*="st-key-ionex_tap_"] button:hover {
+        background: transparent !important;
+        text-decoration: underline !important;
+    }
+    </style>
+    """, unsafe_allow_html=True
+)
 
 UTVL_CYAN = "#67E8F9"
 UTVL_VIOLET = "#B9A1FF"
@@ -2070,6 +2076,8 @@ def utvl_video_system_ui():
 
     </style>
     """, unsafe_allow_html=True)
+    
+api = f"https://archive.org/metadata/{identifier}"
 
 st.set_page_config(
     page_title="UT-VL", 
@@ -2514,6 +2522,9 @@ def utvl_load_first_video(
     query = None,
     max_results = 50,
 ):
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("Search query must be a non-empty string.")
+
     database,ingestion=initialize_video_services()
 
     result = ingestion.discover_videos(
@@ -2876,19 +2887,19 @@ def get_archive_video_url(identifier):
     if not identifier:
         return None
         
-    api_url=f"https://archive.org/metadata/{identifier}"
+    api=f"https://archive.org/metadata/{identifier}"
     
     response=request.get(api, timeout=15)
     response.raise_for_status()
     
     files=response.json().get("files",[])
     
-    for file in files():
+    for file in files:
         name=file.get("name" , "")
         
         if name.lower().endswith(".mp4"):
             return(
-                f"https://archive.org/metadata/dowload/",
+                f"https://archive.org/dowload/",
                 f"{quote(identifier,safe='')}/"
                 f"{quote(name,safe='/')}"
 )
