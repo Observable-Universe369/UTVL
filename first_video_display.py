@@ -1015,7 +1015,12 @@ class InternetArchiveVideoIngestion:
             raise ValueError("Invalid video file.")
 
         filename = file.get("name", "")
-
+        
+        logging.warning(
+            "UT-VL CHECK: playable_file=%r",
+            playable_file
+        )
+        
         if not filename:
             raise ValueError("Video filename missing.")
 
