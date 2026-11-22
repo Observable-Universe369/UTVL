@@ -2676,8 +2676,7 @@ def render_utvl_load_first_video(
     utvl_play_video(selected_video)
     
 def utvl_hero(eyebrow, title, description):
-    st.markdown(
-        f"""
+    st.markdown("""
         <section class="utvl-hero">
             <div class="utvl-hero-content">
                 <div class="utvl-hero-eyebrow">{html.escape(eyebrow)}</div>
@@ -2685,7 +2684,7 @@ def utvl_hero(eyebrow, title, description):
                 <p>{html.escape(description)}</p>
             </div>
         </section>
-
+    """
         <style>
         .utvl-hero {{
             width: 100%;
@@ -2856,8 +2855,10 @@ def utvl_page_discover():
         margin-bottom: 0 !important;
     }
 
-    </style>
-    """, unsafe_allow_html=True)
+    </style>"""
+ 
+    unsafe_allow_html=True
+    )
     
     if page == "Videos":
         st.markdown("### Explore UT-VL")
