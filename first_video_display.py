@@ -814,7 +814,7 @@ class UTVLDatabase:
                 if values[field] is not None and not isinstance(values[field], str):
                     raise TypeError(f"{field} must be a string.")
            
-                if field in ("title", "channel_name") or not values[field].strip():
+                if field in ("title", "channel_name") and not values[field].strip():
                     raise ValueError(f"{field} cannot be empty.")
 
             if field in ("usefulness_score", "relevance_score", "quality_score"):
@@ -1047,31 +1047,31 @@ class InternetArchiveVideoIngestion:
                         error)
         return{
             "items":prepared_videos,
-            "total":search_results["total"],
+            "total":search_result["total"],
             "page":page
         }
-def get_video_library(self,query="",rows=50,page=1):
-    result=self.search_and_prepare_videos(
-        query=query,
-        rows=rows,
-        page=page
+        def get_video_library(self,query="",rows=50,page=1):
+            result=self.search_and_prepare_videos(
+                query=query,
+                rows=rows,
+                page=page
+            )
+        return result["items"]
+
+    def render_video_library():
+        st.title("UT-VL VIDEO LIBRARY")
+
+        search_query=st.text_input(
+            "Search videos",
+            key="utvl_archive_search"
         )
-    return result["items"]
-
-def render_video_library():
-    st.title("UT-VL VIDEO LIBRARY")
-
-    search_query=st.input_text(
-        "Search videos",
-        key="utvl_archive_search"
-    )
-    videos=archive_client.get_video_library(
-        query=search_query,
-        rows=50,
-        page=1,
-    )
-    for video in videos:
-        st.video(video["playback_url"])
+        videos=archive_client.get_video_library(
+            query=search_query,
+            rows=50, 
+            page=1,
+        )
+        for video in videos:
+            st.video(video["playback_url"])
             
 @st.cache_resource
 def initialize_video_services():
@@ -1697,14 +1697,14 @@ def utvl_video_cards(videos):
                     video.get("score")
                     )
 
-                channel=str(
+                channel=(
                     video.get("channel_title")
                     or video.get("untitled_channel")
                     or video.get("unknown_title")
                     or "unknown_channel"
                 )
                 
-                views = video.get(
+                views = (
                     video.get("view_Count")
                     or video.get("views:")
                     or video.get("view_count")
@@ -1784,13 +1784,6 @@ def utvl_video_cards(videos):
                         """,
                         unsafe_allow_html=True,
                     )
-
-    video=str(
-        video.get("video_id")
-        or video.get("id")
-        or f"{start}_{title}"
-    )
-    
 
 def utvl_video_system_ui():
     st.markdown("""
@@ -2891,7 +2884,8 @@ def get_archive_video_url(identifier):
     if not identifier:
         return None
         
-    api=f"https://archive.org/metadata/{quote(identifier,safe=='')}"
+    api=f"https://archive.org/metadata/"
+        f"{quote(identifier.strip(),safe=='')}"
     
     response=requests.get(api, timeout=15)
     response.raise_for_status()
