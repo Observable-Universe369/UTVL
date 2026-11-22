@@ -2573,15 +2573,15 @@ def render_utvl_load_first_video(
         category=category,
         query=query,
         max_results=50,
-)
-st.write("VIDEO DISCOVERY STATUS")
-st.write("Category:", category)
-st.write("Query:", query)
-st.write("Videos retrieved:", len(videos))
+    )
+    st.write("VIDEO DISCOVERY STATUS")
+    st.write("Category:", category)
+    st.write("Query:", query)
+    st.write("Videos retrieved:", len(videos))
 
-if videos:
-    st.write("First video record:", videos[0])
-    st.write("Available fields:", list(videos[0].keys()))
+    if videos:
+        st.write("First video record:", videos[0])
+        st.write("Available fields:", list(videos[0].keys()))
     
     if not videos:
         st.info("No videos found.")
