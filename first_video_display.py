@@ -990,6 +990,8 @@ class InternetArchiveVideoIngestion:
     
     def build_playable_url(self,identifier,file):
 
+        filename=file.get("name","")
+        
         encoded_identifier=quote(identifier, safe="")
         encoded_filename=quote(filename,safe="/")        
         
