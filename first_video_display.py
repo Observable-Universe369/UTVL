@@ -1002,7 +1002,7 @@ class InternetArchiveVideoIngestion:
         
         metadata=self.fetch_item_metadata(identifier)
         
-        playable_file=self.find_playable_video(metadata)
+        playable_file=self.find_playable_videos(metadata)
 
         if not playable_file:
             return None
@@ -2891,7 +2891,7 @@ def get_archive_video_url(identifier):
     if not identifier:
         return None
         
-    api=f"https://archive.org/metadata/{quote(identifier,safe=="")}"
+    api=f"https://archive.org/metadata/{quote(identifier,safe=='')}"
     
     response=requests.get(api, timeout=15)
     response.raise_for_status()
