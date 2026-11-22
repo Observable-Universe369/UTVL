@@ -1106,11 +1106,7 @@ def initialize_video_services():
     """
     if not DATABASE_URL:
         raise RuntimeError("UT-VL DATABASE_URL is not configured.")
-        logging.error(
-            "UT-VL DEBUG: class=%s, build_playable_url=%s",
-            type(ingestion).__name__,
-            hasattr(ingestion, "build_playable_url")
-        )    
+    
         database=UTVLDatabase(
             database_url=DATABASE_URL,
             min_pool_size=2,
@@ -1124,6 +1120,11 @@ def initialize_video_services():
             database,
             timeout=15.0,
         )
+         logging.error(
+            "UT-VL DEBUG: class=%s, build_playable_url=%s",
+            type(ingestion).__name__,
+            hasattr(ingestion, "build_playable_url")
+        )    
         return database,ingestion
     
 st.markdown("""
