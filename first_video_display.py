@@ -1043,7 +1043,7 @@ class InternetArchiveVideoIngestion:
                 
                 if not video_data:
                     logging.warning("No playable video found for identifier: %s",
-                                    identifier"
+                                    identifier
                     )
                     continue
                 
