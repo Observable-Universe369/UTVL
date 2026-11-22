@@ -1871,7 +1871,7 @@ def initialize_video_services():
     database.open()
     database.initialize()
 
-    ingestion=YoutubeVideoIngestion(
+    ingestion=InternetArchiveVideoIngestion(
         database,
         timeout=15.0,
     )
