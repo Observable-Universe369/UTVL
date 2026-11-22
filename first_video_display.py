@@ -987,8 +987,6 @@ class InternetArchiveVideoIngestion:
             return file
         
         return None
-        
-    playable_file=self.find_playable_videos(metadata)
     
     def build_playable_url(self, identifier, file):
         
@@ -1011,7 +1009,6 @@ class InternetArchiveVideoIngestion:
             f"{encoded_identifier}/{encoded_filename}"
         )
     def get_video(self,identifier):
-        
         metadata=self.fetch_item_metadata(identifier)
         
         logging.warning(
