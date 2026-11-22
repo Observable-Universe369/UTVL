@@ -981,7 +981,7 @@ class InternetArchiveVideoIngestion:
             
             if not filename.endswith(self.VIDEO_EXTENSIONS):
                 continue
-            if file.get("private")=="true":
+            if file.get("private") is True or file.get("private")=="true":
                 continue
           
             return file
@@ -1006,7 +1006,11 @@ class InternetArchiveVideoIngestion:
             f"{quote(filename, safe='/')}"
         ) 
     def get_video(self,identifier):
-        
+        logging.warning(
+            "ARCHIVE METADATA: identifier=%s, files=%s",
+            identifier,
+            len(metadata.get("files", []))
+        )
         metadata=self.fetch_item_metadata(identifier)
         
         playable_file=self.find_playable_videos(metadata)
