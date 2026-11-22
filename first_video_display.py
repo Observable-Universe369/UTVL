@@ -2673,7 +2673,28 @@ def utvl_hero(eyebrow, title, description):
         """,
         unsafe_allow_html=True,
     )
-  
+def get_archive_video_url(identifier):
+    if not identifier:
+        return None
+        
+    api = f"https://archive.org/metadata/{quote(identifier.strip(), safe='')}"
+    
+    response=requests.get(api, timeout=15)
+    response.raise_for_status()
+    
+    files=response.json().get("files",[])
+    
+    for file in files:
+        name=file.get("name" , "")
+        
+        if name.lower().endswith(".mp4"):
+            return(
+                f"https://archive.org/download/"
+                f"{quote(identifier,safe='')}/"
+                f"{quote(name,safe='/')}"
+)
+    return None
+    
 def utvl_play_video(video):
     if not video:
         st.info("Select a video to start learning.")
@@ -2897,25 +2918,3 @@ elif video_page == "Live & Community":
 elif video_page == "UT-VL Premium":
     utvl_page_premium()
 
-def get_archive_video_url(identifier):
-    if not identifier:
-        return None
-        
-    api = f"https://archive.org/metadata/{quote(identifier.strip(), safe='')}"
-    
-    response=requests.get(api, timeout=15)
-    response.raise_for_status()
-    
-    files=response.json().get("files",[])
-    
-    for file in files:
-        name=file.get("name" , "")
-        
-        if name.lower().endswith(".mp4"):
-            return(
-                f"https://archive.org/download/"
-                f"{quote(identifier,safe='')}/"
-                f"{quote(name,safe='/')}"
-)
-    return None
-    
