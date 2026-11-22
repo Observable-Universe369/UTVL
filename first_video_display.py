@@ -423,7 +423,7 @@ class UTVLDatabase:
             timeout=acquire_timeout,
             open=False,
         )
- def open(self)->None:
+     def open(self)->None:
         """
         Opens the database connection pool.
         """
@@ -616,7 +616,7 @@ class UTVLDatabase:
         self,
         video_id: str,
         feedback: str,
-        source: ContentSource=ContentSource.YOUTUBE
+        source: ContentSource=ContentSource.INTERNET_ARCHIVE
     )->bool:
         """
         Atomically update a video's feedback counter in the
@@ -810,7 +810,7 @@ class UTVLDatabase:
                 if values[field] is not None and not isinstance(values[field], str):
                     raise TypeError(f"{field} must be a string.")
            
-                if field in ("title", "channel_name") and not values[field].strip():
+                if field in ("title", "channel_name") or not values[field].strip():
                     raise ValueError(f"{field} cannot be empty.")
 
             if field in ("usefulness_score", "relevance_score", "quality_score"):
@@ -906,16 +906,21 @@ class InternetArchiveVideoIngestion:
             )from exc
     
     def search_videos(self,query="",rows=50,page=1):
-        if not isinstance(rows,int) or 1 <= rows <= 100:
-            raise ValueError("Rows must be between 1 to 100.")
-            
-        if not isinstance(page,int) or page<1:
-            raise ValueError("Page must be positively 1.")
-            
+        if isinstance(rows, bool) or not isinstance(rows, int) or not 1 <= rows <= 100:
+            raise ValueError("rows must be an integer between 1 and 100")
+
+        if isinstance(page, bool) or not isinstance(page, int) or page < 1:
+            raise ValueError("page must be a positive integer")        
+        
         archive_query="mediatype:movies"
         
         if query or archive_query:
-            archive_query += f" AND ({query.strip()})"
+            search_term=query.strip().replace(" '' ","\\")
+            archive_query += (
+                f' AND (title:"{search_term}"'
+                f' OR description:"{search_term}"'
+                f' OR creator:"{search_term}")'
+                )
         
             params=[
                 ("q", archive_query),
@@ -946,7 +951,15 @@ class InternetArchiveVideoIngestion:
             }
             
     def fetch_item_metadata(self,identifier):
-        url=self.METADATA_URL+quotes("identifier",safe="")
+        if not isinstance(identifier, str) or not identifier.strip():
+            raise ValueError("Invalid Internet Archive identifier")
+
+        identifier=identifier.strip()
+        encoded_identifier=quote(identfie,safe="")
+
+        url=f"{self.METADATA_URL}{encoded_identifier}"
+        
+        return self._get_json(url)
         
     def find_playable_videos(self,metadata):
         files=metadata.get("files",[])
@@ -954,13 +967,11 @@ class InternetArchiveVideoIngestion:
         for file in files :
             filename=file.get("name","").lower()
             
-            if not filename.endswith(self.EXTENSIONS):
+            if not filename.endswith(self.VIDEO_EXTENSIONS):
                 continue
-            if file.get("private")=="True":
+            if file.get("private")=="true":
                 continue
-            if not file.get("size") or int(file["size"])<=0:
-                continue
-            
+          
             return file
         
         return None
@@ -985,14 +996,15 @@ class InternetArchiveVideoIngestion:
     def get_video(self,identifier):
         
         metadata=self.fetch_item_metadata(identifier)
-        video_file=self.find_playable_video(metadata)
+        
+        playable_file=self.find_playable_video(metadata)
 
-        if not video_file:
+        if not playable_file:
             return None
         
         playable_url=self.build_playable_url(
             identifier,
-            video_file,
+            playable_file,
         )
         return {
             "identifier": identifier,
@@ -1008,24 +1020,26 @@ class InternetArchiveVideoIngestion:
         )
         prepared_videos=[]
 
-        for item in search_result["items"]:
+        for item in search_result.get("items",[]):
             
-            identifier=item.get("identifier")
+            identifier = item.get("identifier")
             
             if not identifier:
                 continue
-                
-            video=self.video.get(identifier)
+            try:
+                video_data=self.video.get(identifier)
             
-            if not video:
-                continue
+                if not video_data:
+                    continue
                 
-            prepared_video.append({
-                **items,
-                "file": video["file"],
-                "playback_url": video["playback_url"],
-                "metadata": video["metadata"]
-            })
+                prepared_videos.append({
+                    **items,
+                    **video_data
+                })
+            except(ValueError,requests.RequestException)as error:
+                logging.warning(
+                    "Unable to prepare Internet Archive  items  %s:%s",
+                        i
         return{
             "items":prepared_videos,
             "total":search_results["total"],
@@ -1804,63 +1818,6 @@ def utvl_video_cards(videos):
         or f"{start}_{title}"
     )
     
-
-st.markdown("### Your Learning Universe.")
-
-def utvl_page_discover(): 
-    """
-    Render the UTVL Discover page.
-
-    Displays the Discover page hero section and presents
-    useful learning videos retrieved from the IONEX content
-    discovery and database systems.
-
-    Allows users to explore available videos, inspect
-    their information and select a video for further
-    learning in the IONEX Video Workspace.
-
-    Returns:
-        None:
-            Renders the Discover page through Streamlit components.
-
-    Notes:
-        Retrieves approved video records from the IONEX database.
-
-        Video selection is maintained through Streamlit
-        session state using the appropriate video identifier.
-
-        Full video playback, learning notes and detailed
-        interaction belong to the IONEX Video Workspace.
-
-        Video discovery, database persistence and presentation
-        are handled by their respective application components.
-    """
-    utvl_hero(
-        "YOUR LEARNING UNIVERSE",
-        "Think beyond. Build without limits.",
-        "Discover useful knowledge, develop valuable skills, "
-        "and turn focused learning into meaningful progress.",
-    )
-    video = st.session_state.get("utvl_selected_video")
-    
-    if not video:
-        st.info("Open a video from the Homepage to load it in the Workspace.")
-        return
-
-    st.markdown(f"###{video.get('title','selected video')}")
-
-    url = (
-        video.get("url")
-        or video.get("source_url")
-        or video.get("video_url")
-    )
-    if url:
-        st.video(url)
-    else:
-        st.warning("This record has no playback url connected.")
-
-    video_id = str(video.get("video_id")or video.get("id")or video.get('title','selected_video'))
-  
 def utvl_page_history():
     """
     Render the IONEX video learning history page.
@@ -2625,7 +2582,7 @@ def render_utvl_discover(videos):
                     </div>
                 </div>
                 """,
-                unsafe_allow_html=True,
+            unsafe_allow_html=True,
             )
             if st.button(
                 "▶",
@@ -2713,13 +2670,10 @@ def render_utvl_load_first_video(
     st.markdown("### Enjoy Learning")
     
     selected_video=st.session_state["utvl_selected_video"]
-    utvl_play_video(selected_video)
-    
-    video = st.session_state["utvl_selected_video"]
     
     st.markdown("### Explore More")
-    
-    utvl_play_video(video)
+
+    utvl_play_video(selected_video)
     
 def utvl_hero(eyebrow, title, description):
     st.markdown(
@@ -2814,168 +2768,113 @@ def utvl_play_video(video):
 
     st.video(video_url) 
 
-def utvl_page_discover(): 
-    """
-    Render the UTVL Discover page.
-
-    Displays the Discover page hero section and presents
-    useful learning videos retrieved from the IONEX content
-    discovery and database systems.
-
-    Allows users to explore available videos, inspect
-    their information and select a video for further
-    learning in the UTVL Video Workspace.
-
-    Returns:
-        None:
-            Renders the Discover page through Streamlit components.
-
-    Notes:
-        Retrieves approved video records from the IONEX database.
-
-        Video selection is maintained through Streamlit
-        session state using the appropriate video identifier.
-
-        Full video playback, learning notes and detailed
-        interaction belong to the UT-VL Video Workspace.
-
-        Video discovery, database persistence and presentation
-        are handled by their respective application components.
-    """
-    
-# UTVL — Learning Universe Hero
-
-st.markdown("""
+def utvl_page_discover():
+    st.markdown("""
     <style>
 
-/* HERO CONTAINER */
-
-.utvl-hero {
-    background:
-        radial-gradient(
-            circle at 90% 15%,
-            rgba(139, 116, 255, 0.09),
-            transparent 38%
-        ),
-        linear-gradient(
-            115deg,
-            #101222,
-            #111C2B
-        );
-
-    border: 1px solid rgba(174, 157, 255, 0.17);
-    border-radius: 28px;
-
-    padding: 58px 66px 62px 66px;
-    margin-bottom: 28px;
-
-    font-family: Inter, "Segoe UI", sans-serif;
-}
-
-/* EYEBROW TITLE */
-
-.utvl-eyebrow {
-    color: #C4B3FF;
-
-    font-family: Inter, "Segoe UI", sans-serif;
-    font-size: 14px;
-    font-weight: 650;
-
-    letter-spacing: 3px;
-    line-height: 1.6;
-
-    margin-bottom: 34px;
-}
-
-/* MAIN HEADLINE */
-
-.utvl-headline {
-    color: #F4F3FC;
-
-    font-family: Inter, "Segoe UI", sans-serif;
-    font-size: clamp(36px, 4.2vw, 53px);
-
-    font-weight: 720;
-    letter-spacing: -1.5px;
-    line-height: 1.2;
-
-    margin: 0 0 27px 0;
-}
-
-/* DESCRIPTION */
-
-.utvl-description {
-    color: #B2B9CD;
-
-    font-family: Inter, "Segoe UI", sans-serif;
-    font-size: 19px;
-    font-weight: 400;
-
-    line-height: 1.85;
-    letter-spacing: 0.05px;
-
-    max-width: 1050px;
-    margin: 0;
-}
-
-/* MOBILE */
-
-@media (max-width: 768px) {
+    /* HERO CONTAINER */
 
     .utvl-hero {
-        padding: 34px 24px;
-        border-radius: 21px;
+        background:
+            radial-gradient(
+                circle at 90% 15%,
+                rgba(139, 116, 255, 0.09),
+                transparent 38%
+            ),
+            linear-gradient(
+                115deg,
+                #101222,
+                #111C2B
+            );
+
+        border: 1px solid rgba(174, 157, 255, 0.17);
+        border-radius: 28px;
+        padding: 58px 66px 62px 66px;
+        margin-bottom: 28px;
+        font-family: Inter, "Segoe UI", sans-serif;
+        width: 100%;
+        box-sizing: border-box;
     }
 
     .utvl-eyebrow {
-        font-size: 12px;
-        letter-spacing: 2.4px;
-        margin-bottom: 25px;
+        color: #C4B3FF;
+        font-family: Inter, "Segoe UI", sans-serif;
+        font-size: 14px;
+        font-weight: 650;
+        letter-spacing: 3px;
+        line-height: 1.6;
+        margin-bottom: 34px;
     }
 
     .utvl-headline {
-        font-size: 34px;
-        letter-spacing: -0.8px;
-        margin-bottom: 20px;
+        color: #F4F3FC;
+        font-family: Inter, "Segoe UI", sans-serif;
+        font-size: clamp(36px, 4.2vw, 53px);
+        font-weight: 720;
+        letter-spacing: -1.5px;
+        line-height: 1.2;
+        margin: 0 0 27px 0;
     }
 
     .utvl-description {
-        font-size: 16px;
-        line-height: 1.7;
+        color: #B2B9CD;
+        font-family: Inter, "Segoe UI", sans-serif;
+        font-size: 19px;
+        font-weight: 400;
+        line-height: 1.85;
+        letter-spacing: 0.05px;
+        max-width: 1050px;
+        margin: 0;
     }
-}
-/* STREAMLIT MARKDOWN SPACING */
 
-.stMarkdown:has(.utvl-hero) {
-    margin-top: 0 !important;
-    margin-bottom: 0 !important;
-}
+    @media (max-width: 768px) {
+        .utvl-hero {
+            padding: 34px 24px;
+            border-radius: 21px;
+        }
 
-.utvl-hero {
-    width: 100%;
-    box-sizing: border-box;
-}
-</style>
-""", 
-unsafe_allow_html=True
-)
+        .utvl-eyebrow {
+            font-size: 12px;
+            letter-spacing: 2.4px;
+            margin-bottom: 25px;
+        }
 
-if page == "Videos":
-    st.markdown("### Explore UT-VL")
+        .utvl-headline {
+            font-size: 34px;
+            letter-spacing: -0.8px;
+            margin-bottom: 20px;
+        }
 
-video=st.session_state.get("utvl_selected_video")
+        .utvl-description {
+            font-size: 16px;
+            line-height: 1.7;
+        }
+    }
+
+    .stMarkdown:has(.utvl-hero) {
+        margin-top: 0 !important;
+        margin-bottom: 0 !important;
+    }
+
+    </style>
+    """, unsafe_allow_html=True)
     
-if not video:
-    st.info("Open a video from the Homepage to load it in the Workspace.")
-    
-utvl_play_video(video)
+    if page == "Videos":
+        st.markdown("### Explore UT-VL")
 
-if isinstance(video,dict):
-    st.markdown(f"{video.get('title','selected video')}")
+    video=st.session_state.get("utvl_selected_video")
     
-render_utvl_load_first_video(
-    category=selected_category,
-    query=search_query
+    if not video:
+        st.info("Open a video from the Homepage to load it in the Workspace.")
+    
+    utvl_play_video(video)
+
+    if isinstance(video,dict):
+        st.markdown(f"{video.get('title','selected video')}")
+    
+    render_utvl_load_first_video(
+        category=selected_category,
+        query=search_query
     )
 def render_utility_interface():
     query_col,category_col = st.columns(2)
@@ -3043,7 +2942,6 @@ with mood_col:
             "Describe what you'd like to learn ,Tell what is your mind working on..."),
         key="utvl_video_context",
     )
-
 video_page = st.session_state.get("Ut-vl_video_page","Discover")
 
 if video_page == "Videos":
