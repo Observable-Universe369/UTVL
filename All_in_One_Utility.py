@@ -1828,12 +1828,12 @@ class InternetArchiveVideoIngestion:
             "total":search_results["total"],
             "page":page
         }
-    def get_video_library(self,query="",rows=50,page=1):
-         result=self.search_and_prepare_videos(
-            query=query,
-            rows=rows,
-            page=page
-        )
+        def get_video_library(self,query="",rows=50,page=1):
+             result=self.search_and_prepare_videos(
+                query=query,
+                rows=rows,
+                page=page
+            )
         return result["items"]
 
     def render_video_library():
