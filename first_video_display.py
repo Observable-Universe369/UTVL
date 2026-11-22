@@ -250,11 +250,7 @@ class Utility_Video:
         """ 
         self.save_count += 1
         self.updated_at = datetime.now(timezone.utc)
-        DATABASE_URL=(
-    os.environ.get("DATABASE_URL")
-    or st.secrets.get("DATABASE_URL")
-)
-
+        
 BEHAVIOUR_SCHEMA = """
 CREATE TABLE IF NOT EXISTS user_video_sessions (
     session_id UUID PRIMARY KEY,
@@ -375,7 +371,12 @@ CREATE INDEX IF NOT EXISTS idx_video_events_session
 CREATE INDEX IF NOT EXISTS idx_video_sessions_user
     ON user_video_sessions (user_id, started_at DESC);
 """
-
+INTERNET_ARCHIVE_METADATA_URL = "https://archive.org/metadata/"
+INTERNET_ARCHIVE_SEARCH_URL = "https://archive.org/advancedsearch.php"
+DATABASE_URL = (
+    os.environ.get("DATABASE_URL")
+    or st.secrets.get("DATABASE_URL")
+)
 class UTVLDatabase:
     def __init__(
         self,
@@ -955,7 +956,7 @@ class InternetArchiveVideoIngestion:
             raise ValueError("Invalid Internet Archive identifier")
 
         identifier=identifier.strip()
-        encoded_identifier=quote(identfier,safe="")
+        encoded_identifier=quote(identifier,safe="")
 
         url=f"{self.METADATA_URL}{encoded_identifier}"
         
@@ -1144,40 +1145,6 @@ VIDEO_CATEGORIES = [
 def select_utvl_video(video):
     st.session_state["ionex_selected_video"]=video
     st.session_state["ionex_video_page"]="Video Workspace"
-
-# UTVL VIDEO APP NAVIGATION
-def render_utvl_video_app():
-    utvl_video_init()
-
-    if "utvl_selected_video" not in st.session_state:
-        st.session_state["utvl_selected_video"]=None
-        
-    selected_page = st.session_state.get("utvl_video_page", "Discover")
-    utvl_video_styles()
-    
-    if selected_page == "Discover":
-        utvl_page_discover()
-
-    elif selected_page == "Video Workspace":
-        utvl_page_workspace()
-
-    elif selected_page == "Shorts & Clips":
-        utvl_page_shorts()
-
-    elif selected_page == "Creator Studio":
-        utvl_page_creator_studio()
-
-    elif selected_page == "Live & Community":
-        utvl_page_live_community()
-
-    elif selected_page == "History":
-        utvl_page_history()
-
-    elif selected_page == "Saved & Playlists":
-        utvl_page_saved_playlists()
-
-    elif selected_page == "IONEX Premium":
-        utvl_page_premium()
 
 def utvl_video_styles():
     st.markdown(
@@ -1818,68 +1785,6 @@ def utvl_video_cards(videos):
         or f"{start}_{title}"
     )
     
-def utvl_page_history():
-    """
-    Render the IONEX video learning history page.
-
-    Displays the user's previously explored videos using
-    the shared IONEX video card component.
-
-    Retrieves video history from Streamlit session state.
-    If no history records are available, displays an
-    informational message instead of rendering video cards.
-
-    Returns:
-        None:
-            Renders the history page directly through
-            Streamlit components.
-
-    Notes:
-        Reads video records from the
-        "ionex_video_history" session-state key.
-
-        This function displays existing history records.
-        It does not retrieve videos from the database,
-        record new viewing activity or modify history.
-
-        Video history persistence across separate sessions
-        depends on the application's database integration.
-    """
-    utvl_hero(
-        "YOU Learning Journey",
-        "History",
-        "return to videos you have recently explored"
-    )
-    history=st.session_state.get("ionex_video_history",[])
-
-    if not history:
-        st.info("Your Learning history will appear here as you explore videos.")
-        return
-
-    utvl_video_cards(history)
-
-def utvl_page_workspace():
-    utvl_hero(
-        "FOCUSED LEARNING",
-        "Video Workspace",
-        "Watch, understand, take notes, and retain what matters.",
-    )
-    video= st.session_state.get("utvl_selected_video")
-
-    if not video:
-        st.info("Select a video from Discover to begin learning.")
-        return
-    video_url=str(
-        video.get("source_url")
-        or video.get("url")
-        or video.get("video_url")
-    )
-    if not video_url:
-        st.error("The selected video has no playback URL.")
-        st.write("Available video data:",list(video.keys()))
-        return
-        
-    st.video(video_url)
 
 def utvl_video_system_ui():
     st.markdown("""
