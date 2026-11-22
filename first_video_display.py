@@ -880,9 +880,6 @@ class UTVLDatabase:
             )
 
             return cursor.fetchone() is not None
-database=UTVLDatabase(DATABASE_URL)            
-database.open()
-database.initialize()
 
 class InternetArchiveVideoIngestion:
     
@@ -1021,8 +1018,8 @@ class InternetArchiveVideoIngestion:
         )
         return {
             "identifier": identifier,
-            "file": video_file,
-            "playback_url": playback_url,
+            "file": playable_file,
+            "playback_url": playable_url,
             "metadata": metadata.get("metadata", {})
         }
     def search_and_prepare_videos(self,query="",rows=50,page=1):
@@ -1058,12 +1055,12 @@ class InternetArchiveVideoIngestion:
             "total":search_result["total"],
             "page":page
         }
-        def get_video_library(self,query="",rows=50,page=1):
-            result=self.search_and_prepare_videos(
-                query=query,
-                rows=rows,
-                page=page
-            )
+    def get_video_library(self,query="",rows=50,page=1):
+        result=self.search_and_prepare_videos(
+            query=query,
+            rows=rows,
+            page=page
+        )
         return result["items"]
 
     def render_video_library():
@@ -2084,7 +2081,7 @@ if "page" not in st.session_state:
     st.session_state.page="Videos"
     
 if "utvl_video_page"not in st.session_state:
-      st.session_state["Ionex_video_page"]="Videos"
+      st.session_state["utvl_video_page"]="Videos"
     
 page=st.session_state.page
 
@@ -2584,6 +2581,7 @@ def render_utvl_load_first_video(
     
     if not videos:
         st.info("No videos found.")
+        return 
         
     if "utvl_selected_video" not in st.session_state:
         st.session_state["utvl_selected_video"]=videos[0]
@@ -2887,8 +2885,7 @@ def get_archive_video_url(identifier):
     if not identifier:
         return None
         
-    api=f"https://archive.org/metadata/"
-    f"{quote(identifier.strip(),safe=='')}"
+    api = f"https://archive.org/metadata/{quote(identifier.strip(), safe='')}"
     
     response=requests.get(api, timeout=15)
     response.raise_for_status()
