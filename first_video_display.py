@@ -423,10 +423,10 @@ class UTVLDatabase:
             timeout=acquire_timeout,
             open=False,
         )
-     def open(self)->None:
-         """
-         Opens the database connection pool.
-         """
+    def open(self)->None:
+        """
+        Opens the database connection pool.
+        """
         if self._closed:
             raise RuntimeError("Database connection pool /Manager is closed.")
         self.pool.open(wait=True)
