@@ -1752,10 +1752,11 @@ class InternetArchiveVideoIngestion:
 
         if not filename.endswith(self.EXTENSIONS):
             continue
-        if filename.get("private")=="True":
+        if file.get("private")=="True":
             continue
         if not file.get("size") or int(file["size"])<=0:
             continue
+            
         return file
         
     return None
