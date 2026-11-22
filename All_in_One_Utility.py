@@ -1814,12 +1814,12 @@ class InternetArchiveVideoIngestion:
             
             if not video:
                 continue
-            prepared_video.append(
+            prepared_video.append({
                 **items,
                 "file": video["file"],
                 "playback_url": video["playback_url"],
                 "metadata": video["metadata"]
-            )
+            })
             return{
                 "items":prepared_videos,
                 "total":search_results["total"],
