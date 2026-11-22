@@ -1769,7 +1769,7 @@ class InternetArchiveVideoIngestion:
             
         filename=file.get("name")
 
-         if not filename:
+        if not filename:
             raise ValueError("Video filename missing.")
         
         return (
