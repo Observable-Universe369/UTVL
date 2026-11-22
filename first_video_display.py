@@ -30,6 +30,11 @@ from urllib.request import Request,urlopen
 from copy import deepcopy
 from typing import Any 
 
+st.set_page_config(
+    page_title="utvl", 
+    page_icon="⚡",
+    layout="wide",
+)
 class ContentSource(Enum):
     """
     From where the content is sourced.
@@ -875,6 +880,9 @@ class UTVLDatabase:
             )
 
             return cursor.fetchone() is not None
+database=UTVLDatabase(DATABASE_URL)            
+database.open()
+database.initialize()
 
 class InternetArchiveVideoIngestion:
     
@@ -2069,12 +2077,7 @@ def utvl_video_system_ui():
 
     </style>
     """, unsafe_allow_html=True)
-
-st.set_page_config(
-    page_title="utvl", 
-    page_icon="⚡",
-    layout="wide",
-)
+    
 utvl_video_system_ui()
 
 if "page" not in st.session_state:
