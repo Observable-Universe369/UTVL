@@ -2071,7 +2071,7 @@ def utvl_video_system_ui():
     """, unsafe_allow_html=True)
 
 st.set_page_config(
-    page_title="UT-VL", 
+    page_title="utvl", 
     page_icon="⚡",
     layout="wide",
 )
@@ -2080,7 +2080,7 @@ utvl_video_system_ui()
 if "page" not in st.session_state:
     st.session_state.page="Videos"
     
-if "UTVL_video_page"not in st.session_state:
+if "utvl_video_page"not in st.session_state:
       st.session_state["Ionex_video_page"]="Videos"
     
 page=st.session_state.page
@@ -2229,23 +2229,23 @@ pages=[
 ]
 def __init__(self) -> None:
     defaults:dict[str,Any]={
-        "UT-VL_video_page":"Discover",
-        "UT-VL_video_query":"",
-        "UT-VL_video_history":[],
+        "utvl_video_page":"Discover",
+        "utvl_video_query":"",
+        "utvl_video_history":[],
 
-        "UT-VL_video_saved":[],
-        "UT-VL_video_playlists":{"Growth_Queu":[]},
-        "UT-VL_video_clip_start":0,
+        "utvl_video_saved":[],
+        "utvl_video_playlists":{"Growth_Queu":[]},
+        "utvl_video_clip_start":0,
 
-        "UT-VL_video_clip_end":120,
-        "UT-VL_video_goal":"Understand unique information for time productivity",
-        "UT-VL_video_mood":"Curious",
+        "utvl_video_clip_end":120,
+        "utvl_video_goal":"Understand unique information for time productivity",
+        "utvl_video_mood":"Curious",
 
-        "UT-VL_video_duration":"Any_Duration",
-        "UT-VL_video_notes": {},
-        "UT-VL_video_category": "UTILITY",
+        "utvl_video_duration":"Any_Duration",
+        "utvl_video_notes": {},
+        "utvl_video_category": "UTILITY",
 
-    "UT-VL_video_custom_categories": [
+    "utvl_video_custom_categories": [
         "Education",
         "Skills_Projects",
         "Motivation",
@@ -2300,9 +2300,9 @@ import html
 
 st.markdown(
     """
-    <div class="ut-vl-discover">
-        <div class="ut-vl-heading">UT-VL</div>
-        <div class="ut-vl-subheading">
+    <div class="utvl-discover">
+        <div class="utvl-heading">UT-VL</div>
+        <div class="utvl-subheading">
             Discover knowledge. Explore ideas. Build your future.
         </div>
     </div>
@@ -2331,9 +2331,9 @@ if "page" not in st.session_state:
 
 st.markdown(
     """
-    <div class="ut-vl-navigation">
-        <div class="ut-vl-nav-title">UT-VL</div>
-        <div class="ut-vl-nav-line"></div>
+    <div class="utvl-navigation">
+        <div class="utvl-nav-title">UT-VL</div>
+        <div class="utvl-nav-line"></div>
     </div>
     """,
     unsafe_allow_html=True,
@@ -2504,7 +2504,7 @@ def render_utvl_discover(videos):
 query=st.text_input(
     "Search what you want to learn ?",
     placeholder="Enter any skill , conecpt  or idea you wanna learn...",
-    key="UT-VL_search_query",
+    key="utvl_search_query",
 )
 search_query = query.strip() or "Success Motivation & Sonu Sharma "
     
@@ -2553,7 +2553,7 @@ categories = {
 selected_category = st.selectbox(
     "Choose category",
     options=categories.keys(),
-    key="Ut-vl_Video_Category",
+    key="utvl_Video_Category",
 ) 
 
 selected_category = categories[selected_category]
@@ -2814,7 +2814,7 @@ with filter_col:
             "Career Development",
             "Research a Topic",
         ],
-        key="ut-vl_video_goal",
+        key="utvl_video_goal",
     )
 
 # Available learning time
@@ -2829,7 +2829,7 @@ with duration_col:
             "Over an Hour",
             "No Preference",
         ],
-        key="ut-vl_video_duration",
+        key="utvl_video_duration",
 
     )
 
@@ -2854,7 +2854,7 @@ with mood_col:
             "Describe what you'd like to learn ,Tell what is your mind working on..."),
         key="utvl_video_context",
     )
-video_page = st.session_state.get("Ut-vl_video_page","Discover")
+video_page = st.session_state.get("utvl_video_page","Discover")
 
 if video_page == "Videos":
     utvl_page_discover()
