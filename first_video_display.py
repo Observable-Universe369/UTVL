@@ -923,8 +923,10 @@ class InternetArchiveVideoIngestion:
             raise ValueError("page must be a positive integer")        
         
         archive_query="mediatype:movies"
+
+        search_term=query.strip()
         
-        if query or archive_query:
+        if search_term:
             search_term=query.strip().replace(" '' ","\\")
             archive_query += (
                 f' AND (title:"{search_term}"'
@@ -2506,7 +2508,7 @@ query=st.text_input(
     placeholder="Enter any skill , conecpt  or idea you wanna learn...",
     key="utvl_search_query",
 )
-search_query = query.strip() or "Success Motivation & Sonu Sharma "
+search_query = query.strip() 
     
 def utvl_load_first_video(
     category = None,
