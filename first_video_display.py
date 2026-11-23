@@ -2689,7 +2689,6 @@ def get_mit_open_source_ware_video_url(identifier):
         
         if name.lower().endswith(".mp4"):
             return(
-                f"https://archive.org/download/"
                 f"{quote(identifier,safe='')}/"
                 f"{quote(name,safe='/')}"
 )
