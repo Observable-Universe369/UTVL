@@ -1,5 +1,4 @@
-#UI.py
-#UI.py
+#UI
 #----------------------------------Initial Mechanism-------------------------------
 from __future__ import annotations
 import os
