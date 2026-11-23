@@ -9,939 +9,651 @@ from urllib.parse import urlparse,parse_qs
 import re
 from typing import Any 
 
-st.set_page_config(
-    page_title="Ionex", 
-    page_icon="⚡",
-    layout="wide",
-)
-if "page"not in st.session_state:
-      st.session_state.page="Home"
-      
-page=st.session_state.page
-)
-if "page"not in st.session_state:
-      st.session_state.page="Home"
-      
-page=st.session_state.page
-'''
-st.title("IONEX")
-st.subheader("Zero Distraction for Continuous Learning & Career Growth.")
-st.subheader("How can I help you today ?")
-'''
-#------------------------------IONEX NAVIGATION------------------------------------
+import streamlit as st
 
-navigation = st.container()
+def utvl_home_ui():
 
-with navigation:
+    # =========================================================
+    # UT-VL PREMIUM DESIGN SYSTEM
+    # =========================================================
+
     st.markdown("""
-        <style>
-
-        /* ============================================================
-           IONEX MASTER NAVIGATION
-        ============================================================ */
-
-        .ionex-navigation {
-            width: 100%;
-            padding: 14px;
-            margin: 10px 0 35px 0;
-            background: rgba(0, 0, 0, 0.88);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 14px;
-            box-shadow:
-                0 0 10px rgba(255, 255, 255, 0.05),
-                inset 0 0 20px rgba(255, 255, 255, 0.03);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-        }
-
-        /* NAVIGATION TITLE */
-
-        .ionex-nav-title {
-            text-align: center;
-            color: white;
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 3px;
-            margin-bottom: 10px;
-        }
-
-        /* GLOWING LINE */
-
-        .ionex-nav-line {
-            width: 70%;
-            height: 1px;
-            margin: 0 auto 14px auto;
-            background: rgba(255, 255, 255, 0.7);
-            box-shadow:
-                0 0 5px rgba(255, 255, 255, 0.5),
-                0 0 12px rgba(255, 255, 255, 0.25);
-        }
-
-        /* NAVIGATION LAYOUT */
-
-        .ionex-nav {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            align-items: center;
-            gap: 12px;
-        }
-
-        /* COMMON NAVIGATION BUTTON */
-
-        .ionex-nav a {
-            position: relative;
-            display: inline-block;
-            padding: 11px 18px;
-            color: white;
-            background: rgba(0, 0, 0, 0.85);
-            font-size: 14px;
-            font-weight: 600;
-            letter-spacing: 0.3px;
-            text-decoration: none;
-            border: 1px solid;
-            border-radius: 11px;
-            transition:
-                transform 0.2s ease,
-                box-shadow 0.2s ease,
-                background 0.2s ease;
-        }
-
-        .ionex-nav a:hover {
-            color: white;
-            transform: translateY(-3px);
-        }
-
-        /* ============================================================
-           01 - HOME | CYAN
-        ============================================================ */
-
-        .ionex-home {
-            border-color: #00F7FF !important;
-            box-shadow:
-                0 0 5px #00F7FF,
-                0 0 12px rgba(0, 247, 255, 0.55);
-        }
-
-        .ionex-home:hover {
-            background: rgba(0, 247, 255, 0.12);
-            box-shadow:
-                0 0 8px #00F7FF,
-                0 0 18px #00F7FF,
-                0 0 35px rgba(0, 247, 255, 0.65),
-                inset 0 0 12px rgba(0, 247, 255, 0.2);
-        }
-
-        /* ============================================================
-           02 - LEARNING | BLUE
-        ============================================================ */
-
-        .ionex-learning {
-            border-color: #008CFF !important;
-            box-shadow:
-                0 0 5px #008CFF,
-                0 0 12px rgba(0, 140, 255, 0.55);
-        }
-
-        .ionex-learning:hover {
-            background: rgba(0, 140, 255, 0.12);
-            box-shadow:
-                0 0 8px #008CFF,
-                0 0 18px #008CFF,
-                0 0 35px rgba(0, 140, 255, 0.65),
-                inset 0 0 12px rgba(0, 140, 255, 0.2);
-        }
-
-        /* ============================================================
-           03 - LABS | VIOLET
-        ============================================================ */
-
-        .ionex-labs {
-            border-color: #A855F7 !important;
-            box-shadow:
-                0 0 5px #A855F7,
-                0 0 12px rgba(168, 85, 247, 0.55);
-        }
-
-        .ionex-labs:hover {
-            background: rgba(168, 85, 247, 0.12);
-            box-shadow:
-                0 0 8px #A855F7,
-                0 0 18px #A855F7,
-                0 0 35px rgba(168, 85, 247, 0.65),
-                inset 0 0 12px rgba(168, 85, 247, 0.2);
-        }
-
-        /* ============================================================
-           04 - CAREER & BUSINESS | MAGENTA
-        ============================================================ */
-
-        .ionex-career {
-            border-color: #FF00FF !important;
-            box-shadow:
-                0 0 5px #FF00FF,
-                0 0 12px rgba(255, 0, 255, 0.55);
-        }
-
-        .ionex-career:hover {
-            background: rgba(255, 0, 255, 0.12);
-            box-shadow:
-                0 0 8px #FF00FF,
-                0 0 18px #FF00FF,
-                0 0 35px rgba(255, 0, 255, 0.65),
-                inset 0 0 12px rgba(255, 0, 255, 0.2);
-        }
-
-        /* ============================================================
-           05 - IDEAS & FUTURE | HOT MAGENTA
-        ============================================================ */
-
-        .ionex-future {
-            border-color: #FF1493 !important;
-            box-shadow:
-                0 0 5px #FF1493,
-                0 0 12px rgba(255, 20, 147, 0.55);
-        }
-
-        .ionex-future:hover {
-            background: rgba(255, 20, 147, 0.12);
-            box-shadow:
-                0 0 8px #FF1493,
-                0 0 18px #FF1493,
-                0 0 35px rgba(255, 20, 147, 0.65),
-                inset 0 0 12px rgba(255, 20, 147, 0.2);
-        }
-
-        /* ============================================================
-           06 - LIBRARY | ELECTRIC BLUE
-        ============================================================ */
-
-        .ionex-library {
-            border-color: #245BFF !important;
-            box-shadow:
-                0 0 5px #245BFF,
-                0 0 12px rgba(36, 91, 255, 0.55);
-        }
-
-        .ionex-library:hover {
-            background: rgba(36, 91, 255, 0.12);
-            box-shadow:
-                0 0 8px #245BFF,
-                0 0 18px #245BFF,
-                0 0 35px rgba(36, 91, 255, 0.65),
-                inset 0 0 12px rgba(36, 91, 255, 0.2);
-        }
-
-        /* ============================================================
-           07 - PROGRESS | DEEP VIOLET
-        ============================================================ */
-
-        .ionex-progress {
-            border-color: #8B00FF !important;
-            box-shadow:
-                0 0 5px #8B00FF,
-                0 0 12px rgba(139, 0, 255, 0.55);
-        }
-
-        .ionex-progress:hover {
-            background: rgba(139, 0, 255, 0.12);
-            box-shadow:
-                0 0 8px #8B00FF,
-                0 0 18px #8B00FF,
-                0 0 35px rgba(139, 0, 255, 0.65),
-                inset 0 0 12px rgba(139, 0, 255, 0.2);
-        }
-
-        /* ============================================================
-           08 - VIDEOS | BRIGHT CYAN
-        ============================================================ */
-
-        .ionex-videos {
-            border-color: #00E5FF !important;
-            box-shadow:
-                0 0 5px #00E5FF,
-                0 0 12px rgba(0, 229, 255, 0.55);
-        }
-
-        .ionex-videos:hover {
-            background: rgba(0, 229, 255, 0.12);
-            box-shadow:
-                0 0 8px #00E5FF,
-                0 0 18px #00E5FF,
-                0 0 35px rgba(0, 229, 255, 0.65),
-                inset 0 0 12px rgba(0, 229, 255, 0.2);
-        }
-
-        /* RESPONSIVE LAYOUT */
-
-        @media (max-width: 768px) {
-            .ionex-nav {
-                gap: 8px;
-            }
-
-            .ionex-nav a {
-                padding: 9px 12px;
-                font-size: 12px;
-            }
-        }
-
-        </style>
-        """,
-        unsafe_allow_html=True
-    )
-
-#------------------------------IONEX NAVIGATION------------------------------------
-  '''     
-if page == "Home":
-        st.title("🏠 Welcome to IONEX")
-
-        st.subheader("⚡ Learn. Build. Innovate.")
-        st.write("Prove your ⚡ Lightning Fast Intelligence.")
-        st.write("🧠 Learn powerful concepts.")
-        st.write("🧪 Experiment with real-world ideas.")
-        st.write("💻 Build practical projects.")
-        st.write("🚀 Explore the technologies of tomorrow.")
-        st.write("🎯 Turn knowledge into action.")
-
-        st.divider()
-
-        st.write("🌌 Your workspace for continuous learning and innovation.")
-        
-elif page=="Learning":
-        st.title("🧠 Learning ")
-        st.subheader("Learning & Development")
-    
-        st.write("Build knowledge , understand concept and develop skills ")
-        st.write("• Learning ")
-        st.write("• Books & Study Material")
-        st.write("• Courses & Resources")
-        st.write("• Study Plans & Cycles of acheivements")
-        st.write("• Practice")
-    '''
-if page == "Videos":
-    st.title("🎬 Videos")
-    st.subheader("IONEX Video Discovery & Knowledge")
-    
-    video_page = st.session_state.Ionex_video_page
-
-    if video_page == "Discover":
-        ionex_page_discover()
-
-    elif video_page == "Video Workspace":
-        ionex_page_workspace()
-
-    elif video_page == "History":
-        ionex_page_history()
-
-    elif video_page == "Shorts & Clips":
-        ionex_page_sparks()
-
-    elif video_page == "Creator Studio":
-        render_creator_studio()
-
-    elif video_page == "Saved & Playlists":
-        ionex_page_saved()
-
-    elif video_page == "Live & Community":
-        ionex_page_community()
-
-    elif video_page == "IONEX Premium":
-        ionex_page_premium()
-
-    ionex_page_discover()
-'''    
-elif page=="Labs":
-        st.title("🧪 Labs")
-        st.subheader("Practical Intelligence Environment")
-
-        st.write("Experiment , simulate , build & test ideas")
-
-        st.write("• 💻 Coding ")
-        st.write("• 📈 Trading ")
-        st.write("• ⚛️ Physics")
-        st.write("• 🤖 Robotics")
-        st.write("• 🚀 Aerospace")
-        st.write("• 🔬 Scientific Laboratory")
-        st.write("• ⚡ Electronics")
-
-
-elif page == "Career & Business":
-        st.title("💼 Career & Business")
-        st.subheader("Career, Business & Market Intelligence")
-
-        st.write("• 📈 Stock Market")
-        st.write("• 💼 Business")
-        st.write("• 🎯 Career")
-        st.write("• 🚀 Projects")
-        st.write("• 🪙 Investment")
-
-
-elif page == "Ideas & Future":
-
-        st.title("🚀 Ideas & Future")
-        st.subheader("Innovation & Future Technology")
-
-        st.write("• 💡 Ideas")
-        st.write("• 🔬 Research")
-        st.write("• 🌌 Future Technologies")
-        st.write("• 🛠️ Project Concepts")
-
-elif page == "Library":
-
-        st.title("📚 Library")
-        st.subheader("Active Knowledge Collection")
-        st.write("• 📖 Books")
-        st.write("• 📄 PDFs")
-        st.write("• 📝 Notes")
-        st.write("• 🔖 Saved Resources")
-
-
-elif page == "Progress":
-
-        st.title("📊 Progress")
-        st.subheader("Development & Execution Dashboard")
-
-        st.write("• 🧠 Learning Progress")
-        st.write("• 🧪 Lab Activity")
-        st.write("• 🚀 Project Progress")
-        st.write("• 📚 Reading Consistency")
-        st.write("• 🎯 Skill Development")
-        st.write("• 🏦 Investment Rise and Decay")
-'''
-#-------------------------Back stage-------------------------------------------
-
-st.markdown(
-    """
-    <style>
-.stApp {
-    
-        background: #000000;
-        text_input:#FFFFFF;
-
-        }
-    </style>
-    """,
-    
-    unsafe_allow_html=True
-)
-
-#--------------------------Greeting----------------------------------------------
-
-st.write("Have a great day ahead !")
-st.write("Innovation is the greatest driver of progress. Let's innovate together and create a better future for Humanity.")
-'''
-#------------------------------Question Insertion Mechanism----------------------
-question=st.chat_input("Ask IONEX  Anything about learning , innovation , practicality ...")
-if question:
-    st.session_state.messages.append({
-        "role":"user",
-        "content":question,
-    })
-with st.chat_message("user"):
-     st.markdown(question)
-
-with st.chat_message("assistant"):
-    with st.spinner("Preparing..."):
-        st.info("IONEX will response soon.")
-        
-#for message in st.session_state.message
-
-if "messages" not in st.session_state:
-    st.session_state.messages = []
-    
-for message in st.session_state.messages:
-    with st.chat_message(message["role"]):
-        st.write(message["content"])
-    '''
-#---------------------UI of Video-Stystem-----------------------------------------------
-st.markdown(
-    """
     <style>
 
-    /* MAIN APPLICATION BACKGROUND */
+    /* GLOBAL BACKGROUND */
+
     .stApp {
         background: #070910;
-        color: #F4F7FF;
+        color: #F4F5FA;
     }
 
-    /* MAIN CONTENT WIDTH AND SPACING */
-    .block-container {
-        padding-top: 2rem;
-        padding-bottom: 3rem;
+    [data-testid="stHeader"] {
+        background: transparent;
+    }
+
+    [data-testid="stMainBlockContainer"] {
         max-width: 1500px;
+        padding-top: 1.4rem;
+        padding-bottom: 4rem;
     }
 
-    /* HEADINGS */
-    h1, h2, h3 {
-        color: #F4F7FF !important;
-        letter-spacing: 0.4px;
+    #MainMenu, footer {
+        visibility: hidden;
     }
 
-    /* BODY TEXT */
-    p, label, .stMarkdown {
-        color: #D7DEEE;
+    /* SIDEBAR */
+
+    [data-testid="stSidebar"] {
+        background: #0A0D17;
+        border-right: 1px solid rgba(185,161,255,0.12);
     }
 
-    /* CHAT INPUT CONTAINER */
-    [data-testid="stChatInput"] {
-        border: 1px solid #263448;
+    [data-testid="stSidebar"] > div:first-child {
+        padding-top: 25px;
+    }
+
+    .utvl-logo {
+        font-size: 27px;
+        font-weight: 850;
+        letter-spacing: 3px;
+        color: #F4F5FA;
+        margin: 0 0 4px 5px;
+    }
+
+    .utvl-logo span {
+        color: #B9A1FF;
+    }
+
+    .utvl-sidebar-caption {
+        font-size: 9px;
+        letter-spacing: 2px;
+        color: #777F91;
+        margin: 0 0 30px 7px;
+    }
+
+    .utvl-nav-label {
+        color: #737C90;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        margin: 25px 0 12px 7px;
+    }
+
+    [data-testid="stSidebar"] .stButton button {
+        background: transparent;
+        color: #A4A9B9;
+        border: 1px solid transparent;
         border-radius: 10px;
-        background: #0D111C;
-        box-shadow: 0 0 12px rgba(103, 232, 249, 0.08);
-    }
-
-    [data-testid="stChatInput"]:focus-within {
-        border-color: #67E8F9;
-        box-shadow:
-            0 0 8px rgba(103, 232, 249, 0.25),
-            0 0 22px rgba(103, 232, 249, 0.08);
-    }
-
-    [data-testid="stChatInput"] textarea {
-        color: #F4F7FF !important;
-        caret-color: #67E8F9;
-    }
-
-    [data-testid="stChatInput"] textarea::placeholder {
-        color: #8290A8 !important;
-    }
-
-    /* CHAT MESSAGE CARDS */
-    [data-testid="stChatMessage"] {
-        background: #0D111C;
-        border: 1px solid #1D293A;
-        border-radius: 8px;
-        padding: 16px;
-        margin-bottom: 12px;
-    }
-
-    /* USER MESSAGE ACCENT */
-    [data-testid="stChatMessage"]:has(
-        [data-testid="chatAvatarIcon-user"]
-    ) {
-        border-left: 3px solid #67E8F9;
-    }
-
-    /* ASSISTANT MESSAGE ACCENT */
-    [data-testid="stChatMessage"]:has(
-        [data-testid="chatAvatarIcon-assistant"]
-    ) {
-        border-left: 3px solid #B9A1FF;
-    }
-
-    /* DIVIDERS */
-    hr {
-        border-color: #202B3D !important;
-    }
-
-    /* ALERTS AND STATUS PANELS */
-    [data-testid="stAlert"] {
-        background: #101624;
-        border: 1px solid #263448;
-        border-radius: 8px;
-        color: #E7EEFF;
-    }
-
-    /* TEXT INPUTS AND SELECTS */
-    input, textarea {
-        color: #F4F7FF !important;
-    }
-
-    /* SELECTION COLOR */
-    ::selection {
-        background: #24576B;
-        color: #FFFFFF;
-    }
-
-    /* REMOVE EXCESSIVE TOP-LEVEL DECORATION */
-    #MainMenu {
-        visibility: hidden;
-    }
-
-    footer {
-        visibility: hidden;
-    }
-
-    </style>
-    """,
-    unsafe_allow_html=True
-)
-
-st.markdown(
-    """
-    <style>
-    /* IONEX APP-STYLE NAVIGATION */
-
-    .creator-nav a {
-        display: block;
-        padding: 12px 14px;
-        color: #B8C2D8;
-        text-decoration: none !important;
-        border: none;
-        border-radius: 6px;
-        font-size: 15px;
+        text-align: left;
+        padding: 10px 13px;
+        font-size: 13px;
         font-weight: 500;
-        transition: background 150ms ease, color 150ms ease;
+        transition: all .2s ease;
     }
 
-    /* Hover or selected option */
-    .creator-nav a:hover,
-    .creator-nav a.active {
-        background: #192333;
-        color: #67E8F9;
-        text-decoration: none !important;
+    [data-testid="stSidebar"] .stButton button:hover {
+        background: #17182A;
+        color: #C9B8FF;
+        border-color: rgba(185,161,255,.2);
     }
 
-    /* Keyboard focus visibility */
-    .creator-nav a:focus-visible {
-        outline: 2px solid #67E8F9;
-        outline-offset: 2px;
+    /* TOP BAR */
+
+    .utvl-top-brand {
+        font-size: 12px;
+        color: #9299AA;
+        letter-spacing: 1.5px;
+        font-weight: 700;
+        padding-top: 12px;
     }
 
-    :root {
-        --ionex-bg: #0e1117;
-        --ionex-panel: #161b22;
-        --ionex-blue: #1f6feb;
-        --ionex-violet: #8957e5;
-        --ionex-cyan: #39d353;
-        --ionex-text: #c9d1d9;
-    }
+    /* HERO SECTION */
 
-    .stApp {
+    .utvl-hero {
+        position: relative;
+        overflow: hidden;
+        min-height: 390px;
+        padding: 55px 48px;
+        border-radius: 23px;
+        border: 1px solid rgba(185,161,255,.18);
+
         background:
             radial-gradient(
-                ellipse at 12% 0%,
-                rgba(184, 161, 234, 0.35),
-                transparent 35%
+                ellipse at 80% 20%,
+                rgba(119,152,255,.20),
+                transparent 38%
             ),
             radial-gradient(
-                ellipse at 92% 9%,
-                rgba(47, 131, 190, 0.11),
-                transparent 31%
+                ellipse at 95% 85%,
+                rgba(136,116,255,.20),
+                transparent 40%
             ),
-            var(--ionex-bg);
-        color: var(--ionex-text);
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+            radial-gradient(
+                ellipse at 10% 100%,
+                rgba(103,232,249,.09),
+                transparent 40%
+            ),
+            linear-gradient(
+                115deg,
+                #101321 0%,
+                #111829 55%,
+                #17162D 100%
+            );
 
-# ---------------------------------------------------------------------------
-# Design system
-# ---------------------------------------------------------------------------
-
-BG="#070910"
-PANEL="#0D111C"
-PANEL_AT="#111827"
-BORDER="rgba(167,139,250,0.19)" 
-VIOLET="#B9A1FF"
-CYAN="#67E8F9"
-BLUE="#7798FF"
-MUTED="#9AAA6BD"
-TEXT="#F3F6FF"
-
-#Categories
-
-categories=[
-    "All",
-    "Education",
-    "Skills_Projects",
-    "Motivation",
-    "Career_Growth",
-    "University_Advanced_knowledge",
-    "Science_Research",
-    "Innovation_Ideas",
-    "Technology_Engineering",
-    "Knowledge_Documentaries",
-]
-
-pages=[
-    ("clapperboard","shorts & clips"),
-    ("gem","Ionex Premium "),
-    ("workflow","Creator studio"),
-    ("orbit","Discover"),
-    ("history","History"),
-    ("bookmark_checked","Saved & Playlists"),
-    ("Play_square","video_workspace"),
-    ("radio tower","Live_community"),
-]
-def __init__(self) -> None:
-    defaults:dict[str,Any]={
-        "Ionex_video_page":"Discover",
-        "Ionex_video_query":"",
-        "Ionex_video_history":[],
-
-        "Ionex_video_saved":[],
-        "Ionex_video_playlists":{"Growth_Queu":[]},
-        "Ionex_video_clip_start":0,
-
-        "Ionex_video_clip_end":120,
-        "Ionex_video_goal":"Understand unique information for time productivity",
-        "Ionex_video_mood":"Curious",
-
-        "Ionex_video_duration":"Any_Duration",
-        "Ionex_video_notes": {},
-        "Ionex_video_category": "All",
-
-    "Ionex_video_custom_categories": [
-        "All",
-        "Education",
-        "Skills_Projects",
-        "Motivation",
-        "Career_Growth",
-        "University_Advanced_knowledge",
-        "Science_Research",
-        "Innovation_Ideas",
-        "Technology_Engineering",
-        "Knowledge_Documentaries",
-    ],
-    }
-def inject_style(
-    BG: str = BG,
-    PANEL: str = PANEL,
-    BLUE: str = BLUE,
-    VIOLET: str = VIOLET,
-    CYAN: str = CYAN,
-    TEXT: str = TEXT,
-) -> None:
-
-    st.markdown(
-        f"""
-        <style>
-        :root {{
-            --ionex-bg: {BG};
-            --ionex-panel: {PANEL};
-            --ionex-blue: {BLUE};
-            --ionex-violet: {VIOLET};
-            --ionex-cyan: {CYAN};
-            --ionex-text: {TEXT};
-        }}
-
-        .stApp {{
-            background:
-                radial-gradient(ellipse at 12% 0%,
-                    rgba(184, 161, 234, 0.18), transparent 35%),
-                radial-gradient(ellipse at 92% 9%,
-                    rgba(47, 131, 190, 0.11), transparent 31%),
-                var(--ionex-bg);
-            color: var(--ionex-text);
-        }}
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
-#======================================================================================
-#  FIRST VIDEO  DISPLAY
-#======================================================================================
-
-import streamlit as st
-import html
-
-
-def render_ionex_discover(videos):
-
-    st.markdown("""
-    <style>
-    .ionex-discover {
-        color: #E8ECF8;
-        font-family: Inter, sans-serif;
+        margin-top: 22px;
+        margin-bottom: 38px;
     }
 
-    .ionex-heading {
-        font-size: 27px;
-        font-weight: 700;
-        letter-spacing: 1px;
-        margin-bottom: 5px;
+    .utvl-hero:after {
+        content: "";
+        position: absolute;
+        width: 300px;
+        height: 300px;
+        right: 5%;
+        top: 10%;
+        border-radius: 50%;
+        border: 1px solid rgba(185,161,255,.10);
+        box-shadow:
+            0 0 80px rgba(136,116,255,.10),
+            inset 0 0 70px rgba(103,232,249,.05);
+        pointer-events: none;
     }
 
-    .ionex-subheading {
-        color: #8995B2;
+    .utvl-eyebrow {
+        color: #67E8F9;
+        font-size: 10px;
+        letter-spacing: 3px;
+        font-weight: 750;
+        margin-bottom: 22px;
+    }
+
+    .utvl-hero h1 {
+        font-size: clamp(38px, 5vw, 65px);
+        line-height: 1.10;
+        letter-spacing: -2.5px;
+        font-weight: 850;
+        color: #F4F5FA;
+        margin: 0 0 10px 0;
+    }
+
+    .utvl-hero h1 span {
+        background: linear-gradient(
+            90deg,
+            #C7B5FF,
+            #9288FF,
+            #67E8F9
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .utvl-hero-description {
+        max-width: 560px;
+        color: #A6ACBF;
+        font-size: 14px;
+        line-height: 1.9;
+        margin-top: 18px;
+    }
+
+    .utvl-hero-label {
+        display: inline-block;
+        padding: 7px 12px;
+        border: 1px solid rgba(103,232,249,.22);
+        border-radius: 30px;
+        color: #8BEAF5;
+        font-size: 9px;
+        letter-spacing: 2px;
+        margin-bottom: 17px;
+        background: rgba(103,232,249,.04);
+    }
+
+    /* SEARCH */
+
+    .stTextInput input {
+        background: #101421 !important;
+        color: #F4F5FA !important;
+        border: 1px solid rgba(185,161,255,.22) !important;
+        border-radius: 11px !important;
+        min-height: 48px;
         font-size: 13px;
-        margin-bottom: 25px;
     }
 
-    .ionex-video-card {
-        background: #0D111C;
-        border: 1px solid #20283B;
-        border-radius: 14px;
+    .stTextInput input:focus {
+        border-color: #B9A1FF !important;
+        box-shadow: 0 0 0 1px rgba(185,161,255,.15) !important;
+    }
+
+    /* SECTION HEADINGS */
+
+    .utvl-section-title {
+        color: #F4F5FA;
+        font-size: 23px;
+        font-weight: 750;
+        letter-spacing: -.5px;
+        margin: 35px 0 7px 0;
+    }
+
+    .utvl-section-description {
+        color: #858DA0;
+        font-size: 12px;
+        margin-bottom: 21px;
+    }
+
+    /* CATEGORY CARDS */
+
+    .utvl-category {
+        min-height: 145px;
+        padding: 21px 18px;
+        border-radius: 15px;
+        border: 1px solid rgba(185,161,255,.12);
+        background: linear-gradient(
+            145deg,
+            #151829,
+            #101722
+        );
+        transition: all .25s ease;
+        margin-bottom: 15px;
+    }
+
+    .utvl-category:hover {
+        transform: translateY(-4px);
+        border-color: rgba(103,232,249,.48);
+        background: linear-gradient(
+            145deg,
+            #1C1C35,
+            #121D2C
+        );
+    }
+
+    .utvl-category-icon {
+        font-size: 26px;
+        margin-bottom: 13px;
+    }
+
+    .utvl-category h3 {
+        color: #F1F2FA;
+        font-size: 14px;
+        font-weight: 700;
+        margin: 0 0 7px 0;
+    }
+
+    .utvl-category p {
+        color: #8E96A9;
+        font-size: 11px;
+        margin: 0;
+    }
+
+    /* FEATURED CONTENT */
+
+    .utvl-feature {
+        background: #111724;
+        border: 1px solid rgba(185,161,255,.13);
+        border-radius: 15px;
         overflow: hidden;
-        margin-bottom: 20px;
-        transition: border-color .2s ease;
+        transition: all .25s ease;
+        margin-bottom: 15px;
     }
 
-    .ionex-video-card:hover {
-        border-color: #718BFF;
+    .utvl-feature:hover {
+        transform: translateY(-4px);
+        border-color: rgba(103,232,249,.42);
     }
 
-    .ionex-thumbnail {
+    .utvl-feature img {
         width: 100%;
-        aspect-ratio: 16 / 9;
+        height: 180px;
         object-fit: cover;
         display: block;
     }
 
-    .ionex-video-info {
-        padding: 14px;
+    .utvl-feature-content {
+        padding: 17px;
     }
 
-    .ionex-video-title {
-        color: #F1F4FF;
+    .utvl-feature-tag {
+        font-size: 9px;
+        font-weight: 750;
+        letter-spacing: 1.7px;
+        color: #67E8F9;
+    }
+
+    .utvl-feature h3 {
         font-size: 15px;
-        font-weight: 650;
-        line-height: 1.5;
-        margin-bottom: 8px;
+        color: #F4F5FA;
+        margin: 10px 0;
     }
 
-    .ionex-video-channel {
-        color: #929DB7;
-        font-size: 12px;
+    .utvl-feature p {
+        font-size: 11px;
+        color: #9299AA;
+        line-height: 1.7;
+        margin-bottom: 0;
     }
 
-    .ionex-video-category {
-        color: #79DFFF;
-        font-size: 10px;
-        letter-spacing: 1px;
-        margin-bottom: 8px;
-        text-transform: uppercase;
+    /* SIDEBAR FOOTER */
+
+    .utvl-sidebar-footer {
+        color: #747D90;
+        font-size: 9px;
+        letter-spacing: 1.5px;
+        padding: 20px 5px;
+        border-top: 1px solid rgba(185,161,255,.12);
+        margin-top: 30px;
     }
 
-    .ionex-video-open {
-        display: block;
-        text-decoration: none;
-        color: inherit;
+    /* BUTTONS */
+
+    .stButton button {
+        border-radius: 10px;
+        background: #17182A;
+        color: #C8BAFF;
+        border: 1px solid rgba(185,161,255,.20);
+        transition: .2s ease;
     }
+
+    .stButton button:hover {
+        background: #22203A;
+        border-color: #B9A1FF;
+        color: #FFFFFF;
+    }
+
+    /* RESPONSIVE */
+
+    @media(max-width: 768px) {
+        .utvl-hero {
+            padding: 35px 22px;
+            min-height: 330px;
+        }
+
+        .utvl-hero h1 {
+            font-size: 38px;
+        }
+
+        .utvl-hero:after {
+            opacity: .4;
+            right: -100px;
+        }
+
+        .utvl-section-title {
+            font-size: 20px;
+        }
+
+        .utvl-feature img {
+            height: 150px;
+        }
+    }
+
     </style>
     """, unsafe_allow_html=True)
 
-    st.markdown(
-        """
-        <div class="ionex-discover">
-        <div class="ionex-heading">IONEX</div>
-        <div class="ionex-subheading">
-            Discover knowledge. Explore ideas. Build your future.
+
+    # =========================================================
+    # LEFT SIDEBAR
+    # =========================================================
+
+    with st.sidebar:
+
+        st.markdown("""
+        <div class="utvl-logo">UT<span>·</span>VL</div>
+        <div class="utvl-sidebar-caption">
+            USE OF TIME FOR VALUE OF LIFE
         </div>
+        <div class="utvl-nav-label">WORKSPACE</div>
+        """, unsafe_allow_html=True)
+
+        navigation = [
+            ("⌂", "Home"),
+            ("◈", "Discover"),
+            ("▷", "Video Workspace"),
+            ("✦", "Sparks"),
+            ("⬡", "Creator Studio"),
+            ("▤", "Library"),
+            ("◎", "Live & Community"),
+        ]
+
+        for icon, page in navigation:
+
+            if st.button(
+                f"{icon}   {page}",
+                key=f"utvl_nav_{page}",
+                use_container_width=True
+            ):
+                st.session_state.page = page
+                st.rerun()
+
+        st.markdown("""
+        <div class="utvl-nav-label">PERSONAL</div>
+        """, unsafe_allow_html=True)
+
+        if st.button(
+            "⚙   Account",
+            key="utvl_account_navigation",
+            use_container_width=True
+        ):
+            st.session_state.page = "Account"
+            st.rerun()
+
+        st.markdown("""
+        <div class="utvl-sidebar-footer">
+            UT-VL · LEARN. CREATE. GROW.
+        </div>
+        """, unsafe_allow_html=True)
+
+
+    # =========================================================
+    # TOP BAR
+    # =========================================================
+
+    top_left, top_right = st.columns([8, 1])
+
+    with top_left:
+        st.markdown("""
+        <div class="utvl-top-brand">
+            YOUR KNOWLEDGE. YOUR UNIVERSE.
+        </div>
+        """, unsafe_allow_html=True)
+
+    with top_right:
+        if st.button("⌕", key="utvl_top_search"):
+            st.session_state.utvl_search_focus = True
+
+
+    # =========================================================
+    # HERO SECTION
+    # =========================================================
+
+    st.markdown("""
+    <section class="utvl-hero">
+
+        <div class="utvl-hero-label">
+            YOUR LEARNING UNIVERSE
+        </div>
+
+        <div class="utvl-eyebrow">
+            DISCOVER · LEARN · CREATE · GROW
+        </div>
+
+        <h1>
+            Think beyond.<br>
+            <span>Build without limits.</span>
+        </h1>
+
+        <div class="utvl-hero-description">
+            Explore knowledge. Discover ideas.
+            Develop skills. Turn your time into
+            something valuable.
+        </div>
+
+    </section>
+    """, unsafe_allow_html=True)
+
+
+    # =========================================================
+    # SEARCH
+    # =========================================================
+
+    search_query = st.text_input(
+        "Explore the knowledge universe",
+        placeholder="Search knowledge, courses, technology, science and ideas...",
+        key="utvl_home_search"
+    )
+
+    if search_query:
+        st.session_state.utvl_discovery_query = search_query
+
+        if st.button(
+            "Explore search results →",
+            key="utvl_home_search_submit"
+        ):
+            st.session_state.page = "Discover"
+            st.rerun()
+
+
+    # =========================================================
+    # KNOWLEDGE CATEGORIES
+    # =========================================================
+
+    st.markdown("""
+    <div class="utvl-section-title">
+        Explore knowledge
     </div>
-    """, 
-    unsafe_allow_html=True
-)
 
-    if not videos:
-        st.info("No videos available yet.")
-        return
+    <div class="utvl-section-description">
+        Discover new perspectives across different fields.
+    </div>
+    """, unsafe_allow_html=True)
 
-    columns = st.columns(3, gap="medium")
+    categories = [
+        ("⚛", "Science & Research", "Discover the unknown"),
+        ("⌘", "Technology", "Build the future"),
+        ("◈", "Business & Finance", "Understand value"),
+        ("✦", "Education", "Expand your knowledge"),
+        ("◎", "Career Growth", "Develop your potential"),
+        ("⬡", "Innovation", "Transform your ideas"),
+    ]
 
-    for index,video in enumerate(videos):
-        with columns[index%3]:
-            if isinstance(video, dict):
-                get = video.get
-            else:
-                get = lambda key, default=None: getattr(
-                    video, key, default
-                )
+    category_cols = st.columns(3)
 
-        title = html.escape(str(get("title", "Untitled video")))
-        channel = html.escape(str(get("channel_title", get("channel", "Unknown channel"))))
-        category = html.escape(str(get("category", "Knowledge")))
-        thumbnail = html.escape(str(get("thumbnail_url", get("thumbnail", ""))), quote=True)
-        video_url = html.escape(str(get("video_url", get("url", ""))), quote=True)
+    for index, (icon, title, description) in enumerate(categories):
 
-        with columns[index % 3]:
+        with category_cols[index % 3]:
 
-            st.markdown(
-                """
-                <div class="ionex-video-card">
-                <a class="ionex-video-open"
-                   href="{video_url}"
-                   target="_blank"
-                   rel="noopener noreferrer">
-                    <img class="ionex-thumbnail"
-                         src="{thumbnail}"
-                         alt="Video thumbnail">
-                    <div class="ionex-video-info">
-                        <div class="ionex-video-category">
-                            {category}
-                        </div>
-                        <div class="ionex-video-title">
-                            {title}
-                        </div>
-                        <div class="ionex-video-channel">
-                            {channel}
-                        </div>
-                    </div>
-                </a>
+            st.markdown(f"""
+            <div class="utvl-category">
+
+                <div class="utvl-category-icon">
+                    {icon}
+                </div>
+
+                <h3>{title}</h3>
+
+                <p>{description}</p>
+
             </div>
-            """, 
-unsafe_allow_html=True
-)
-#------------------------------------------
-# IONEX MAIN NAVIGATION
-# -----------------------------------------
+            """, unsafe_allow_html=True)
 
-MAIN_NAVIGATION = [
-    ("Home", "ionex-home"),
-    ("Learning", "ionex-learning"),
-    ("Labs", "ionex-labs"),
-    ("Career & Business", "ionex-career"),
-    ("Ideas & Future", "ionex-future"),
-    ("Library", "ionex-library"),
-    ("Progress", "ionex-progress"),
-    ("Videos", "ionex-videos"),
-]
-if "page" not in st.session_state:
-    st.session_state.page="Home"
-# -----------------------------------------
-# IONEX TOP NAVIGATION
-# -----------------------------------------
+            if st.button(
+                f"Explore →",
+                key=f"utvl_category_{index}",
+                use_container_width=True
+            ):
+                st.session_state.utvl_selected_category = title
+                st.session_state.page = "Discover"
+                st.rerun()
 
-st.markdown(
-    """
-    <div class="ionex-navigation">
-        <div class="ionex-nav-title">IONEX</div>
-        <div class="ionex-nav-line"></div>
+
+    # =========================================================
+    # FEATURED DISCOVERIES
+    # =========================================================
+
+    st.markdown("""
+    <div class="utvl-section-title">
+        Featured discoveries
     </div>
-    """,
-    unsafe_allow_html=True,
-)
-nav_columns=st.columns(8)
 
-st.markdown(
-    """
-    <style>
-    .ionex-nav {
-        display: flex;
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-        gap: 24px;
-        width: 100%;
-        white-space: nowrap;
-    }
-
-    .ionex-nav a {
-        text-decoration: none;
-        display: inline-block;
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
-
-st.markdown(
-    """
-    <div class="ionex-nav">
-        <a href="?page=Home" target="_self">Home</a>
-        <a href="?page=Learning" target="_self">Learning</a>
-        <a href="?page=Labs" target="_self">Labs</a>
-        <a href="?page=Career%20%26%20Business" target="_self">Career & Business</a>
-        <a href="?page=Ideas%20%26%20Future" target="_self">Ideas & Future</a>
-        <a href="?page=Library" target="_self">Library</a>
-        <a href="?page=Progress" target="_self">Progress</a>
-        <a href="?page=Videos" target="_self">Videos</a>
+    <div class="utvl-section-description">
+        Knowledge and ideas worth exploring.
     </div>
-    """,
-    unsafe_allow_html=True,
-)
+    """, unsafe_allow_html=True)
 
-page=st.session_state.page
+    featured = [
+        {
+            "image": "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=900",
+            "tag": "SCIENCE & RESEARCH",
+            "title": "Understanding the Universe",
+            "description": "Explore galaxies, cosmic evolution and the mysteries of space."
+        },
+        {
+            "image": "https://images.unsplash.com/photo-1677442136019-21780ecad995?w=900",
+            "tag": "ARTIFICIAL INTELLIGENCE",
+            "title": "The Next Era of AI",
+            "description": "Discover the technologies shaping intelligent systems."
+        },
+        {
+            "image": "https://images.unsplash.com/photo-1518770660439-4636190af475?w=900",
+            "tag": "TECHNOLOGY",
+            "title": "Inside Modern Computing",
+            "description": "Explore the hardware and systems powering our world."
+        }
+    ]
+
+    feature_cols = st.columns(3)
+
+    for index, item in enumerate(featured):
+
+        with feature_cols[index]:
+
+            st.markdown(f"""
+            <div class="utvl-feature">
+
+                <img
+                    src="{item['image']}"
+                    loading="lazy"
+                >
+
+                <div class="utvl-feature-content">
+
+                    <div class="utvl-feature-tag">
+                        {item['tag']}
+                    </div>
+
+                    <h3>{item['title']}</h3>
+
+                    <p>{item['description']}</p>
+
+                </div>
+
+            </div>
+            """, unsafe_allow_html=True)
+
+            if st.button(
+                "Explore discovery →",
+                key=f"utvl_feature_{index}",
+                use_container_width=True
+            ):
+                st.session_state.utvl_selected_feature = item["title"]
+                st.session_state.page = "Discover"
+                st.rerun()
+
+
+    # =========================================================
+    # FOOTER
+    # =========================================================
+
+    st.markdown("""
+    <div style="
+        text-align:center;
+        padding:45px 10px 15px 10px;
+        margin-top:35px;
+        border-top:1px solid rgba(185,161,255,.12);
+        color:#777F91;
+        font-size:10px;
+        letter-spacing:2px;
+    ">
+        UT-VL · USE OF TIME FOR VALUE OF LIFE
+        <br><br>
+        THINK BEYOND. BUILD WITHOUT LIMITS.
+    </div>
+    """, unsafe_allow_html=True)
+
