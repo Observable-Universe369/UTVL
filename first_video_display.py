@@ -30,6 +30,655 @@ from urllib.request import Request,urlopen
 from copy import deepcopy
 from typing import Any 
 
+
+import streamlit as st
+
+def utvl_home_ui():
+
+    # =========================================================
+    # UT-VL PREMIUM DESIGN SYSTEM
+    # =========================================================
+
+    st.markdown("""
+    <style>
+
+    /* GLOBAL BACKGROUND */
+
+    .stApp {
+        background: #070910;
+        color: #F4F5FA;
+    }
+
+    [data-testid="stHeader"] {
+        background: transparent;
+    }
+
+    [data-testid="stMainBlockContainer"] {
+        max-width: 1500px;
+        padding-top: 1.4rem;
+        padding-bottom: 4rem;
+    }
+
+    #MainMenu, footer {
+        visibility: hidden;
+    }
+
+    /* SIDEBAR */
+
+    [data-testid="stSidebar"] {
+        background: #0A0D17;
+        border-right: 1px solid rgba(185,161,255,0.12);
+    }
+
+    [data-testid="stSidebar"] > div:first-child {
+        padding-top: 25px;
+    }
+
+    .utvl-logo {
+        font-size: 27px;
+        font-weight: 850;
+        letter-spacing: 3px;
+        color: #F4F5FA;
+        margin: 0 0 4px 5px;
+    }
+
+    .utvl-logo span {
+        color: #B9A1FF;
+    }
+
+    .utvl-sidebar-caption {
+        font-size: 9px;
+        letter-spacing: 2px;
+        color: #777F91;
+        margin: 0 0 30px 7px;
+    }
+
+    .utvl-nav-label {
+        color: #737C90;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        margin: 25px 0 12px 7px;
+    }
+
+    [data-testid="stSidebar"] .stButton button {
+        background: transparent;
+        color: #A4A9B9;
+        border: 1px solid transparent;
+        border-radius: 10px;
+        text-align: left;
+        padding: 10px 13px;
+        font-size: 13px;
+        font-weight: 500;
+        transition: all .2s ease;
+    }
+
+    [data-testid="stSidebar"] .stButton button:hover {
+        background: #17182A;
+        color: #C9B8FF;
+        border-color: rgba(185,161,255,.2);
+    }
+
+    /* TOP BAR */
+
+    .utvl-top-brand {
+        font-size: 12px;
+        color: #9299AA;
+        letter-spacing: 1.5px;
+        font-weight: 700;
+        padding-top: 12px;
+    }
+
+    /* HERO SECTION */
+
+    .utvl-hero {
+        position: relative;
+        overflow: hidden;
+        min-height: 390px;
+        padding: 55px 48px;
+        border-radius: 23px;
+        border: 1px solid rgba(185,161,255,.18);
+
+        background:
+            radial-gradient(
+                ellipse at 80% 20%,
+                rgba(119,152,255,.20),
+                transparent 38%
+            ),
+            radial-gradient(
+                ellipse at 95% 85%,
+                rgba(136,116,255,.20),
+                transparent 40%
+            ),
+            radial-gradient(
+                ellipse at 10% 100%,
+                rgba(103,232,249,.09),
+                transparent 40%
+            ),
+            linear-gradient(
+                115deg,
+                #101321 0%,
+                #111829 55%,
+                #17162D 100%
+            );
+
+        margin-top: 22px;
+        margin-bottom: 38px;
+    }
+
+    .utvl-hero:after {
+        content: "";
+        position: absolute;
+        width: 300px;
+        height: 300px;
+        right: 5%;
+        top: 10%;
+        border-radius: 50%;
+        border: 1px solid rgba(185,161,255,.10);
+        box-shadow:
+            0 0 80px rgba(136,116,255,.10),
+            inset 0 0 70px rgba(103,232,249,.05);
+        pointer-events: none;
+    }
+
+    .utvl-eyebrow {
+        color: #67E8F9;
+        font-size: 10px;
+        letter-spacing: 3px;
+        font-weight: 750;
+        margin-bottom: 22px;
+    }
+
+    .utvl-hero h1 {
+        font-size: clamp(38px, 5vw, 65px);
+        line-height: 1.10;
+        letter-spacing: -2.5px;
+        font-weight: 850;
+        color: #F4F5FA;
+        margin: 0 0 10px 0;
+    }
+
+    .utvl-hero h1 span {
+        background: linear-gradient(
+            90deg,
+            #C7B5FF,
+            #9288FF,
+            #67E8F9
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .utvl-hero-description {
+        max-width: 560px;
+        color: #A6ACBF;
+        font-size: 14px;
+        line-height: 1.9;
+        margin-top: 18px;
+    }
+
+    .utvl-hero-label {
+        display: inline-block;
+        padding: 7px 12px;
+        border: 1px solid rgba(103,232,249,.22);
+        border-radius: 30px;
+        color: #8BEAF5;
+        font-size: 9px;
+        letter-spacing: 2px;
+        margin-bottom: 17px;
+        background: rgba(103,232,249,.04);
+    }
+
+    /* SEARCH */
+
+    .stTextInput input {
+        background: #101421 !important;
+        color: #F4F5FA !important;
+        border: 1px solid rgba(185,161,255,.22) !important;
+        border-radius: 11px !important;
+        min-height: 48px;
+        font-size: 13px;
+    }
+
+    .stTextInput input:focus {
+        border-color: #B9A1FF !important;
+        box-shadow: 0 0 0 1px rgba(185,161,255,.15) !important;
+    }
+
+    /* SECTION HEADINGS */
+
+    .utvl-section-title {
+        color: #F4F5FA;
+        font-size: 23px;
+        font-weight: 750;
+        letter-spacing: -.5px;
+        margin: 35px 0 7px 0;
+    }
+
+    .utvl-section-description {
+        color: #858DA0;
+        font-size: 12px;
+        margin-bottom: 21px;
+    }
+
+    /* CATEGORY CARDS */
+
+    .utvl-category {
+        min-height: 145px;
+        padding: 21px 18px;
+        border-radius: 15px;
+        border: 1px solid rgba(185,161,255,.12);
+        background: linear-gradient(
+            145deg,
+            #151829,
+            #101722
+        );
+        transition: all .25s ease;
+        margin-bottom: 15px;
+    }
+
+    .utvl-category:hover {
+        transform: translateY(-4px);
+        border-color: rgba(103,232,249,.48);
+        background: linear-gradient(
+            145deg,
+            #1C1C35,
+            #121D2C
+        );
+    }
+
+    .utvl-category-icon {
+        font-size: 26px;
+        margin-bottom: 13px;
+    }
+
+    .utvl-category h3 {
+        color: #F1F2FA;
+        font-size: 14px;
+        font-weight: 700;
+        margin: 0 0 7px 0;
+    }
+
+    .utvl-category p {
+        color: #8E96A9;
+        font-size: 11px;
+        margin: 0;
+    }
+
+    /* FEATURED CONTENT */
+
+    .utvl-feature {
+        background: #111724;
+        border: 1px solid rgba(185,161,255,.13);
+        border-radius: 15px;
+        overflow: hidden;
+        transition: all .25s ease;
+        margin-bottom: 15px;
+    }
+
+    .utvl-feature:hover {
+        transform: translateY(-4px);
+        border-color: rgba(103,232,249,.42);
+    }
+
+    .utvl-feature img {
+        width: 100%;
+        height: 180px;
+        object-fit: cover;
+        display: block;
+    }
+
+    .utvl-feature-content {
+        padding: 17px;
+    }
+
+    .utvl-feature-tag {
+        font-size: 9px;
+        font-weight: 750;
+        letter-spacing: 1.7px;
+        color: #67E8F9;
+    }
+
+    .utvl-feature h3 {
+        font-size: 15px;
+        color: #F4F5FA;
+        margin: 10px 0;
+    }
+
+    .utvl-feature p {
+        font-size: 11px;
+        color: #9299AA;
+        line-height: 1.7;
+        margin-bottom: 0;
+    }
+
+    /* SIDEBAR FOOTER */
+
+    .utvl-sidebar-footer {
+        color: #747D90;
+        font-size: 9px;
+        letter-spacing: 1.5px;
+        padding: 20px 5px;
+        border-top: 1px solid rgba(185,161,255,.12);
+        margin-top: 30px;
+    }
+
+    /* BUTTONS */
+
+    .stButton button {
+        border-radius: 10px;
+        background: #17182A;
+        color: #C8BAFF;
+        border: 1px solid rgba(185,161,255,.20);
+        transition: .2s ease;
+    }
+
+    .stButton button:hover {
+        background: #22203A;
+        border-color: #B9A1FF;
+        color: #FFFFFF;
+    }
+
+    /* RESPONSIVE */
+
+    @media(max-width: 768px) {
+        .utvl-hero {
+            padding: 35px 22px;
+            min-height: 330px;
+        }
+
+        .utvl-hero h1 {
+            font-size: 38px;
+        }
+
+        .utvl-hero:after {
+            opacity: .4;
+            right: -100px;
+        }
+
+        .utvl-section-title {
+            font-size: 20px;
+        }
+
+        .utvl-feature img {
+            height: 150px;
+        }
+    }
+
+    </style>
+    """, unsafe_allow_html=True)
+
+
+    # =========================================================
+    # LEFT SIDEBAR
+    # =========================================================
+
+    with st.sidebar:
+
+        st.markdown("""
+        <div class="utvl-logo">UT<span>·</span>VL</div>
+        <div class="utvl-sidebar-caption">
+            USE OF TIME FOR VALUE OF LIFE
+        </div>
+        <div class="utvl-nav-label">WORKSPACE</div>
+        """, unsafe_allow_html=True)
+
+        navigation = [
+            ("⌂", "Home"),
+            ("◈", "Discover"),
+            ("▷", "Video Workspace"),
+            ("✦", "Sparks"),
+            ("⬡", "Creator Studio"),
+            ("▤", "Library"),
+            ("◎", "Live & Community"),
+        ]
+
+        for icon, page in navigation:
+
+            if st.button(
+                f"{icon}   {page}",
+                key=f"utvl_nav_{page}",
+                use_container_width=True
+            ):
+                st.session_state.page = page
+                st.rerun()
+
+        st.markdown("""
+        <div class="utvl-nav-label">PERSONAL</div>
+        """, unsafe_allow_html=True)
+
+        if st.button(
+            "⚙   Account",
+            key="utvl_account_navigation",
+            use_container_width=True
+        ):
+            st.session_state.page = "Account"
+            st.rerun()
+
+        st.markdown("""
+        <div class="utvl-sidebar-footer">
+            UT-VL · LEARN. CREATE. GROW.
+        </div>
+        """, unsafe_allow_html=True)
+
+
+    # =========================================================
+    # TOP BAR
+    # =========================================================
+
+    top_left, top_right = st.columns([8, 1])
+
+    with top_left:
+        st.markdown("""
+        <div class="utvl-top-brand">
+            YOUR KNOWLEDGE. YOUR UNIVERSE.
+        </div>
+        """, unsafe_allow_html=True)
+
+    with top_right:
+        if st.button("⌕", key="utvl_top_search"):
+            st.session_state.utvl_search_focus = True
+
+
+    # =========================================================
+    # HERO SECTION
+    # =========================================================
+
+    st.markdown("""
+    <section class="utvl-hero">
+
+        <div class="utvl-hero-label">
+            YOUR LEARNING UNIVERSE
+        </div>
+
+        <div class="utvl-eyebrow">
+            DISCOVER · LEARN · CREATE · GROW
+        </div>
+
+        <h1>
+            Think beyond.<br>
+            <span>Build without limits.</span>
+        </h1>
+
+        <div class="utvl-hero-description">
+            Explore knowledge. Discover ideas.
+            Develop skills. Turn your time into
+            something valuable.
+        </div>
+
+    </section>
+    """, unsafe_allow_html=True)
+
+
+    # =========================================================
+    # SEARCH
+    # =========================================================
+
+    search_query = st.text_input(
+        "Explore the knowledge universe",
+        placeholder="Search knowledge, courses, technology, science and ideas...",
+        key="utvl_home_search"
+    )
+
+    if search_query:
+        st.session_state.utvl_discovery_query = search_query
+
+        if st.button(
+            "Explore search results →",
+            key="utvl_home_search_submit"
+        ):
+            st.session_state.page = "Discover"
+            st.rerun()
+
+
+    # =========================================================
+    # KNOWLEDGE CATEGORIES
+    # =========================================================
+
+    st.markdown("""
+    <div class="utvl-section-title">
+        Explore knowledge
+    </div>
+
+    <div class="utvl-section-description">
+        Discover new perspectives across different fields.
+    </div>
+    """, unsafe_allow_html=True)
+
+    categories = [
+        ("⚛", "Science & Research", "Discover the unknown"),
+        ("⌘", "Technology", "Build the future"),
+        ("◈", "Business & Finance", "Understand value"),
+        ("✦", "Education", "Expand your knowledge"),
+        ("◎", "Career Growth", "Develop your potential"),
+        ("⬡", "Innovation", "Transform your ideas"),
+    ]
+
+    category_cols = st.columns(3)
+
+    for index, (icon, title, description) in enumerate(categories):
+
+        with category_cols[index % 3]:
+
+            st.markdown(f"""
+            <div class="utvl-category">
+
+                <div class="utvl-category-icon">
+                    {icon}
+                </div>
+
+                <h3>{title}</h3>
+
+                <p>{description}</p>
+
+            </div>
+            """, unsafe_allow_html=True)
+
+            if st.button(
+                f"Explore →",
+                key=f"utvl_category_{index}",
+                use_container_width=True
+            ):
+                st.session_state.utvl_selected_category = title
+                st.session_state.page = "Discover"
+                st.rerun()
+
+
+    # =========================================================
+    # FEATURED DISCOVERIES
+    # =========================================================
+
+    st.markdown("""
+    <div class="utvl-section-title">
+        Featured discoveries
+    </div>
+
+    <div class="utvl-section-description">
+        Knowledge and ideas worth exploring.
+    </div>
+    """, unsafe_allow_html=True)
+
+    featured = [
+        {
+            "image": "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=900",
+            "tag": "SCIENCE & RESEARCH",
+            "title": "Understanding the Universe",
+            "description": "Explore galaxies, cosmic evolution and the mysteries of space."
+        },
+        {
+            "image": "https://images.unsplash.com/photo-1677442136019-21780ecad995?w=900",
+            "tag": "ARTIFICIAL INTELLIGENCE",
+            "title": "The Next Era of AI",
+            "description": "Discover the technologies shaping intelligent systems."
+        },
+        {
+            "image": "https://images.unsplash.com/photo-1518770660439-4636190af475?w=900",
+            "tag": "TECHNOLOGY",
+            "title": "Inside Modern Computing",
+            "description": "Explore the hardware and systems powering our world."
+        }
+    ]
+
+    feature_cols = st.columns(3)
+
+    for index, item in enumerate(featured):
+
+        with feature_cols[index]:
+
+            st.markdown(f"""
+            <div class="utvl-feature">
+
+                <img
+                    src="{item['image']}"
+                    loading="lazy"
+                >
+
+                <div class="utvl-feature-content">
+
+                    <div class="utvl-feature-tag">
+                        {item['tag']}
+                    </div>
+
+                    <h3>{item['title']}</h3>
+
+                    <p>{item['description']}</p>
+
+                </div>
+
+            </div>
+            """, unsafe_allow_html=True)
+
+            if st.button(
+                "Explore discovery →",
+                key=f"utvl_feature_{index}",
+                use_container_width=True
+            ):
+                st.session_state.utvl_selected_feature = item["title"]
+                st.session_state.page = "Discover"
+                st.rerun()
+
+
+    # =========================================================
+    # FOOTER
+    # =========================================================
+
+    st.markdown("""
+    <div style="
+        text-align:center;
+        padding:45px 10px 15px 10px;
+        margin-top:35px;
+        border-top:1px solid rgba(185,161,255,.12);
+        color:#777F91;
+        font-size:10px;
+        letter-spacing:2px;
+    ">
+        UT-VL · USE OF TIME FOR VALUE OF LIFE
+        <br><br>
+        THINK BEYOND. BUILD WITHOUT LIMITS.
+    </div>
+    """, unsafe_allow_html=True)
+
 st.set_page_config(
     page_title="utvl", 
     page_icon="⚡",
@@ -1175,294 +1824,7 @@ def select_utvl_video(video):
     st.session_state["ionex_selected_video"]=video
     st.session_state["ionex_video_page"]="Video Workspace"
 
-def utvl_video_styles():
-    st.markdown(
-        """
-        <style>
-        :root { color-scheme: dark; }
 
-        .stApp {
-            background:
-                radial-gradient(ellipse at 5% 0%,
-                    rgba(103,232,249,.075), transparent 34%),
-                radial-gradient(ellipse at 95% 5%,
-                    rgba(185,161,255,.075), transparent 32%),
-                #070910;
-            color: #F4F7FF;
-        }
-
-        .block-container {
-            max-width: 1500px;
-            padding-top: 1.4rem;
-            padding-bottom: 3rem;
-        }
-
-        h1, h2, h3 {
-            color: #F4F7FF !important;
-            letter-spacing: -.35px;
-        }
-
-        p, label, [data-testid="stMarkdownContainer"] {
-            color: #D7DEEE;
-        }
-
-        [data-testid="stVerticalBlockBorderWrapper"] {
-            border-color: #202B3D;
-            border-radius: 14px;
-        }
-
-        [data-testid="stTextInput"] input,
-        [data-testid="stTextArea"] textarea,
-        [data-testid="stNumberInput"] input {
-            background: #0D111C;
-            color: #F4F7FF;
-            border-color: #263448;
-            border-radius: 10px;
-        }
-
-        [data-testid="stSelectbox"] > div > div,
-        [data-testid="stMultiSelect"] > div > div {
-            background: #0D111C;
-            border-color: #263448;
-            border-radius: 10px;
-        }
-
-        [data-testid="stButton"] > button {
-            background: #0D111C;
-            color: #D7DEEE;
-            border: 1px solid #263448;
-            border-radius: 9px;
-            min-height: 40px;
-            transition: all 160ms ease;
-        }
-
-        [data-testid="stButton"] > button:hover {
-            color: #67E8F9;
-            border-color: #67E8F9;
-            background: rgba(103,232,249,.06);
-        }
-
-        [data-testid="stButton"] > button:focus-visible {
-            outline: 2px solid #67E8F9;
-            outline-offset: 2px;
-        }
-
-        [data-testid="stChatInput"] {
-            background: #0D111C;
-            border: 1px solid #263448;
-            border-radius: 12px;
-        }
-
-        [data-testid="stChatInput"]:focus-within {
-            border-color: #67E8F9;
-        }
-
-        [data-testid="stAlert"] {
-            background: #0D111C;
-            border: 1px solid #263448;
-            border-radius: 10px;
-        }
-
-        .utvl-brand {
-            font-size: 12px;
-            font-weight: 800;
-            letter-spacing: 5px;
-            color: #67E8F9;
-        }
-
-        .utvl-hero {
-            padding: 26px;
-            margin: 12px 0 22px 0;
-            border: 1px solid rgba(103,232,249,.22);
-            border-radius: 18px;
-            background:
-                linear-gradient(115deg,
-                    rgba(103,232,249,.075),
-                    rgba(185,161,255,.065) 58%,
-                    rgba(13,17,28,.95));
-        }
-
-        .utvl-eyebrow {
-            font-size: 11px;
-            font-weight: 750;
-            letter-spacing: 2.5px;
-            text-transform: uppercase;
-            color: #B9A1FF;
-        }
-
-        .utvl-description {
-            font-size: 14px;
-            line-height: 1.8;
-            color: #9AA8C0;
-        }
-
-        .utvl-card {
-            padding: 17px;
-            min-height: 125px;
-            border: 1px solid #202B3D;
-            border-radius: 13px;
-            background: linear-gradient(145deg,#111827,#090D17);
-        }
-
-        .utvl-card-tag {
-            color: #67E8F9;
-            font-size: 10px;
-            font-weight: 750;
-            letter-spacing: 1.5px;
-            text-transform: uppercase;
-        }
-
-        .utvl-card-title {
-            margin-top: 11px;
-            font-size: 17px;
-            font-weight: 700;
-            color: #F4F7FF;
-        }
-
-        .utvl-card-copy {
-            margin-top: 7px;
-            font-size: 12px;
-            line-height: 1.7;
-            color: #9AA8C0;
-        }
-
-        .utvl-pill {
-            display: inline-block;
-            border: 1px solid #344256;
-            border-radius: 6px;
-            padding: 4px 8px;
-            color: #9AA8C0;
-            font-size: 10px;
-            letter-spacing: .5px;
-        }
-
-        .utvl-divider {
-            height: 1px;
-            background: #202B3D;
-            margin: 15px 0;
-        }
-
-/* ==========================================
-   UTVL SPARKS — ANIMATED ENERGY ICON
-   Original wave + lightning bolt
-   ========================================== */
-
-.utvl-shorts-heading::before {
-    content: "";
-    display: inline-block;
-
-    width: 32px;
-    height: 32px;
-    flex: 0 0 32px;
-    margin-right: 10px;
-    vertical-align: middle;
-
-    background: linear-gradient(
-        135deg,
-        #48E7FF 0%,
-        #648DFF 55%,
-        #C69BFF 100%
-    );
-
-    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M9 69 C28 69 31 39 48 37 C61 35 67 55 91 22' fill='none' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M57 12 L35 51 L49 47 L40 84 L69 39 L53 43 Z' fill='white' stroke='white' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E");
-
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M9 69 C28 69 31 39 48 37 C61 35 67 55 91 22' fill='none' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M57 12 L35 51 L49 47 L40 84 L69 39 L53 43 Z' fill='white' stroke='white' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E");
-
-    -webkit-mask-repeat: no-repeat;
-    mask-repeat: no-repeat;
-    -webkit-mask-position: center;
-    mask-position: center;
-    -webkit-mask-size: contain;
-    mask-size: contain;
-
-    filter: drop-shadow(0 0 4px #48E7FF66);
-}
-
-/* Moving energy shimmer */
-.ionex-shorts-heading::before {
-    background-size: 220% 220%;
-    animation: sparks-energy-flow 2.8s ease-in-out infinite;
-}
-
-@keyframes sparks-energy-flow {
-    0% {
-        background-position: 0% 50%;
-        filter: drop-shadow(0 0 3px #48E7FF55);
-    }
-
-    50% {
-        background-position: 100% 50%;
-        filter: drop-shadow(0 0 7px #648DFFAA);
-    }
-
-    100% {
-        background-position: 0% 50%;
-        filter: drop-shadow(0 0 3px #48E7FF55);
-    }
-}
-
-
-/* IONEX SPARKS — Energy in Motion */
-
-.sparks-icon {
-    display: inline-block;
-    width: 32px;
-    height: 32px;
-    vertical-align: middle;
-    overflow: visible;
-    filter: drop-shadow(0 0 4px #48E7FF66);
-}
-
-/* Responsive regular-video grid */
-.ionex-video-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-    width: 100%;
-}
-
-/* Responsive Shorts grid */
-.ionex-shorts-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    width: 100%;
-}
-
-/* Phones: one regular video per row */
-@media (max-width: 600px) {
-    .ionex-video-grid {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 14px;
-    }
-
-    /* Keep two Shorts per row on phones */
-    .ionex-shorts-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
-    }
-}
-
-/* Larger screens: allow more regular videos when space permits */
-@media (min-width: 1100px) {
-    .ionex-video-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-}
-
-        #MainMenu, footer { visibility: hidden; }
-
-        @media (max-width: 700px) {
-            .block-container {
-                padding-left: 1rem;
-                padding-right: 1rem;
-            }
-            .ionex-hero { padding: 19px; }
-        }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
 
 def utvl_video_init():
     defaults = {
@@ -1808,290 +2170,7 @@ def utvl_video_cards(videos):
                         unsafe_allow_html=True,
                     )
 
-def utvl_video_system_ui():
-    st.markdown("""
-    <style>
 
-    /* =========================================
-       UTVL  VIDEO SYSTEM — GLOBAL DESIGN
-    ========================================= */
-
-    :root {
-        --utvl-bg: #070B18;
-        --utvl-surface: #0D1427;
-        --utvl-card: #111C30;
-        --utvl-border: rgba(136,116,255,0.20);
-        --utvl-cyan: #55D8FF;
-        --utvl-violet: #8874FF;
-        --utvl-blue: #7798FF;
-        --utvl-text: #F3F6FF;
-        --utvl-muted: #A8B5D0;
-    }
-
-    /* MAIN BACKGROUND */
-
-    .stApp {
-        background: var(--utvl-bg) !important;
-        color: var(--utvl-text) !important;
-    }
-
-    [data-testid="stAppViewContainer"] {
-        background:
-            radial-gradient(
-                ellipse at 15% 0%,
-                rgba(85,216,255,0.055),
-                transparent 38%
-            ),
-            radial-gradient(
-                ellipse at 90% 15%,
-                rgba(136,116,255,0.075),
-                transparent 35%
-            ),
-            #070B18 !important;
-    }
-
-    [data-testid="stHeader"] {
-        background: rgba(7,11,24,0.92) !important;
-    }
-
-    [data-testid="stMain"] {
-        background: transparent !important;
-    }
-
-    .main .block-container {
-        max-width: 1450px;
-        padding-top: 2rem;
-        padding-bottom: 4rem;
-    }
-
-    /* SIDEBAR */
-
-    [data-testid="stSidebar"] {
-        background: #0A1020 !important;
-        border-right: 1px solid rgba(85,216,255,0.12);
-    }
-
-    [data-testid="stSidebar"] > div:first-child {
-        background: transparent !important;
-    }
-
-    [data-testid="stSidebar"] * {
-        color: var(--utvl-text);
-    }
-
-    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
-        color: var(--utvl-muted);
-    }
-
-    /* HEADINGS AND TEXT */
-
-    h1, h2, h3, h4 {
-        color: var(--utvl-text) !important;
-        letter-spacing: -0.5px;
-    }
-
-    p, label, .stMarkdown {
-        color: var(--utvl-text);
-    }
-
-    [data-testid="stCaptionContainer"] {
-        color: var(--utvl-muted) !important;
-    }
-
-    /* SEARCH INPUT AND TEXT INPUT */
-
-    div[data-testid="stTextInput"] input {
-        background: #0D1427 !important;
-        color: #FFFFFF !important;
-        border: 1px solid rgba(136,116,255,0.30) !important;
-        border-radius: 16px !important;
-        min-height: 54px !important;
-        padding: 12px 18px !important;
-        transition: all 0.2s ease;
-    }
-
-    div[data-testid="stTextInput"] input:focus {
-        border-color: var(--ionex-cyan) !important;
-        box-shadow: 0 0 0 2px rgba(85,216,255,0.12) !important;
-    }
-
-    div[data-testid="stTextInput"] input::placeholder {
-        color: #8290AA !important;
-    }
-
-    /* SELECTBOX */
-
-    div[data-testid="stSelectbox"] div[data-baseweb="select"] > div {
-        background: #0D1427 !important;
-        color: #FFFFFF !important;
-        border: 1px solid rgba(85,216,255,0.25) !important;
-        border-radius: 13px !important;
-        min-height: 48px !important;
-    }
-
-    div[data-testid="stSelectbox"] svg {
-        fill: var(--utvl-cyan) !important;
-    }
-
-    /* SELECTBOX DROPDOWN */
-
-    div[data-baseweb="popover"] {
-        background: #111C30 !important;
-        border: 1px solid var(--utvl-border) !important;
-        border-radius: 12px !important;
-    }
-
-    div[data-baseweb="menu"] {
-        background: #111C30 !important;
-    }
-
-    div[data-baseweb="menu"] li {
-        color: #F3F6FF !important;
-    }
-
-    div[data-baseweb="menu"] li:hover {
-        background: rgba(85,216,255,0.12) !important;
-    }
-
-    /* TEXT AREA / DESCRIPTION */
-
-    div[data-testid="stTextArea"] textarea {
-        background: #0D1427 !important;
-        color: #FFFFFF !important;
-        border: 1px solid rgba(136,116,255,0.28) !important;
-        border-radius: 14px !important;
-        padding: 14px !important;
-        min-height: 120px !important;
-    }
-
-    div[data-testid="stTextArea"] textarea:focus {
-        border-color: var(--utvlviolet) !important;
-        box-shadow: 0 0 0 2px rgba(136,116,255,0.12) !important;
-    }
-
-    /* BUTTONS */
-
-    div[data-testid="stButton"] button {
-        background: linear-gradient(
-            115deg,
-            #8874FF,
-            #55D8FF
-        ) !important;
-        color: #070B18 !important;
-        border: none !important;
-        border-radius: 12px !important;
-        font-weight: 650 !important;
-        min-height: 43px !important;
-        transition: all 0.2s ease;
-    }
-
-    div[data-testid="stButton"] button:hover {
-        box-shadow: 0 0 20px rgba(85,216,255,0.20);
-        transform: translateY(-1px);
-    }
-
-    div[data-testid="stButton"] button:active {
-        transform: scale(0.98);
-    }
-
-    /* SECONDARY BUTTONS */
-
-    div[data-testid="stButton"] button[kind="secondary"] {
-        background: #111C30 !important;
-        color: #DCE7FF !important;
-        border: 1px solid rgba(85,216,255,0.22) !important;
-    }
-
-    /* VIDEO CARDS / BORDERED CONTAINERS */
-
-    [data-testid="stVerticalBlockBorderWrapper"] {
-        background: rgba(17,28,48,0.78) !important;
-        border: 1px solid rgba(136,116,255,0.17) !important;
-        border-radius: 17px !important;
-        transition: border-color 0.2s ease,
-                    box-shadow 0.2s ease;
-    }
-
-    [data-testid="stVerticalBlockBorderWrapper"]:hover {
-        border-color: rgba(85,216,255,0.40) !important;
-        box-shadow: 0 5px 24px rgba(0,0,0,0.18);
-    }
-
-    /* TABS */
-
-    div[data-testid="stTabs"] button {
-        color: #A8B5D0 !important;
-        border-radius: 10px !important;
-    }
-
-    div[data-testid="stTabs"] button[aria-selected="true"] {
-        color: var(--ionex-cyan) !important;
-        border-bottom: 2px solid var(--utvl-cyan) !important;
-    }
-
-    /* EXPANDERS */
-
-    [data-testid="stExpander"] {
-        background: #0D1427 !important;
-        border: 1px solid var(--utvl-border) !important;
-        border-radius: 13px !important;
-    }
-
-    /* CHECKBOXES */
-
-    [data-testid="stCheckbox"] label {
-        color: var(--utvl-text) !important;
-    }
-
-    /* DIVIDERS */
-
-    hr {
-        border-color: rgba(136,116,255,0.15) !important;
-    }
-
-    /* SCROLLBAR */
-
-    ::-webkit-scrollbar {
-        width: 7px;
-    }
-
-    ::-webkit-scrollbar-track {
-        background: #070B18;
-    }
-
-    ::-webkit-scrollbar-thumb {
-        background: #344466;
-        border-radius: 10px;
-    }
-
-    ::-webkit-scrollbar-thumb:hover {
-        background: #7798FF;
-    }
-
-    /* REMOVE UNNECESSARY INPUT INSTRUCTIONS */
-
-    [data-testid="InputInstructions"] {
-        display: none !important;
-    }
-
-    /* MOBILE RESPONSIVENESS */
-
-    @media (max-width: 768px) {
-        .main .block-container {
-            padding: 1rem 0.8rem 3rem 0.8rem;
-        }
-
-        div[data-testid="stTextInput"] input {
-            min-height: 49px !important;
-        }
-
-        h1 {
-            font-size: 1.8rem !important;
-        }
-    }
-
-    </style>
-    """, unsafe_allow_html=True)
     
 utvl_video_system_ui()
 
@@ -2103,112 +2182,6 @@ if "utvl_video_page"not in st.session_state:
     
 page=st.session_state.page
 
-#---------------------UI of Video-Stystem-----------------------------------------------
-st.markdown(
-    """
-    <style>
-
-    /* MAIN CONTENT WIDTH AND SPACING */
-    .block-container {
-        padding-top: 0.5rem;
-        padding-bottom: 3rem;
-        max-width: 1500px;
-    }
-
-    /* HEADINGS */
-    h1, h2, h3 {
-        color: #F4F7FF !important;
-        letter-spacing: 0.4px;
-    }
-
-    /* BODY TEXT */
-    p, label, .stMarkdown {
-        color: #D7DEEE;
-    }
-    /* DIVIDERS */
-    hr {
-        border-color: #202B3D !important;
-    }
-
-    /* ALERTS AND STATUS PANELS */
-    [data-testid="stAlert"] {
-        background: #101624;
-        border: 1px solid #263448;
-        border-radius: 8px;
-        color: #E7EEFF;
-    }
-
-    /* TEXT INPUTS AND SELECTS */
-    input, textarea { 
-        color: #F4F7FF !important;
-    }
-
-    /* SELECTION COLOR */
-    ::selection {
-        background: #24576B;
-        color: #FFFFFF;
-    }
-
-    /* REMOVE EXCESSIVE TOP-LEVEL DECORATION */
-    #MainMenu {
-        visibility: hidden;
-    }
-
-    footer {
-        visibility: hidden;
-    }
-
-    </style>
-    """,
-    unsafe_allow_html=True
-)
-
-st.markdown(
-    """
-    <style>
-    /* UT-VL APP-STYLE NAVIGATION */
-
-    .creator-nav a {
-        display: block;
-        padding: 12px 14px;
-        color: #B8C2D8;
-        text-decoration: none !important;
-        border: none;
-        border-radius: 6px;
-        font-size: 15px;
-        font-weight: 500;
-        transition: background 150ms ease, color 150ms ease;
-    }
-
-    /* Hover or selected option */
-    .creator-nav a:hover,
-    .creator-nav a.active {
-        background: #192333;
-        color: #67E8F9;
-        text-decoration: none !important;
-    }
-
-    /* Keyboard focus visibility */
-    .creator-nav a:focus-visible {
-        outline: 2px solid #67E8F9;
-        outline-offset: 2px;
-    }
-
-    :root {
-        --utvl-bg: #0e1117;
-        --utvl-panel: #161b22;
-        --utvl-blue: #1f6feb;
-        --utvl-violet: #8957e5;
-        --utvl-cyan: #39d353;
-        --utvl-text: #c9d1d9;
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
-# ---------------------------------------------------------------------------
-# Design system
-# ---------------------------------------------------------------------------
 
 BG="#070910"
 PANEL="#0D111C"
@@ -2391,80 +2364,7 @@ st.markdown(
 
 def render_utvl_discover(videos):
 
-    st.markdown("""
-    <style>
-    .utvl-discover {
-        color: #E8ECF8;
-        font-family: Inter, sans-serif;
-    }
-
-    .utvl-heading {
-        font-size: 27px;
-        font-weight: 700;
-        letter-spacing: 1px;
-        margin-bottom: 5px;
-    }
-
-    .utvl-subheading {
-        color: #8995B2;
-        font-size: 13px;
-        margin-bottom: 25px;
-    }
-
-    .utvl-video-card {
-        background: #0D111C;
-        border: 1px solid #20283B;
-        border-radius: 14px;
-        overflow: hidden;
-        margin-bottom: 20px;
-        transition: border-color .2s ease;
-    }
-
-    .utvl-video-card:hover {
-        border-color: #718BFF;
-    }
-
-    .utvl-thumbnail {
-        width: 100%;
-        aspect-ratio: 16 / 9;
-        object-fit: cover;
-        display: block;
-    }
-
-    .utvl-video-info {
-        padding: 14px;
-    }
-
-    .utvl-video-title {
-        color: #F1F4FF;
-        font-size: 15px;
-        font-weight: 650;
-        line-height: 1.5;
-        margin-bottom: 8px;
-    }
-
-    .utvl-video-channel {
-        color: #929DB7;
-        font-size: 12px;
-    }
-
-    .utvl-video-category {
-        color: #79DFFF;
-        font-size: 10px;
-        letter-spacing: 1px;
-        margin-bottom: 8px;
-        text-transform: uppercase;
-    }
-
-    .utvl-video-open {
-        display: block;
-        text-decoration: none;
-        color: inherit;
-    }
-    </style>
-    """, unsafe_allow_html=True)
-
-    if not videos:
+  if not videos:
         st.info("No videos available yet.")
 
     columns = st.columns(2, gap="medium")
