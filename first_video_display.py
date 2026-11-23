@@ -623,7 +623,7 @@ class UTVLDatabase:
         self,
         video_id: str,
         feedback: str,
-        source: ContentSource=ContentSource.INTERNET_ARCHIVE
+        source: ContentSource=ContentSource.MIT_OCW
     )->bool:
         """
         Atomically update a video's feedback counter in the
