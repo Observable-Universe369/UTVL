@@ -878,6 +878,7 @@ class UTVLDatabase:
             )
 
             return cursor.fetchone() is not None
+            
 class MITOpensourceware:
     COURSES_URL = "https://ocw.mit.edu/courses/"
     VIDEO_COURSES_URL = ("https://ocw.mit.edu/courses/collections/courses-with-video/")
@@ -908,12 +909,12 @@ class MITOpensourceware:
                 )
         except (HTTPError,URLError,TimeoutError)as exc:
             raise RuntimeError(
-                f"Internet Archive request failed: {exc}"
+                f"MIT OCW request failed: {exc}"
             )from exc
 
         except(json.JSONDecodeError,UnicodeDecodeError)as exc:
             raise RuntimeError(
-                "Internet Archive returned invalid JSON."
+                "MIT OCW returned invalid JSON."
             )from exc
     
     def search_videos(self,query="",rows=50,page=1):
@@ -924,8 +925,7 @@ class MITOpensourceware:
         if isinstance(page, bool) or not isinstance(page, int) or page < 1:
             raise ValueError("page must be a positive integer")        
         
-        archive_query="mediatype:movies"
-
+        mit_query=query.strip()
         search_term=query.strip()
         
         if search_term:
@@ -966,7 +966,7 @@ class MITOpensourceware:
             
     def fetch_item_metadata(self,identifier):
         if not isinstance(identifier, str) or not identifier.strip():
-            raise ValueError("Invalid Internet Archive identifier")
+            raise ValueError("Invalid MIT OCW identifier")
 
         identifier=identifier.strip()
         encoded_identifier=quote(identifier,safe="")
@@ -1060,7 +1060,7 @@ class MITOpensourceware:
                 })
             except(ValueError,requests.RequestException)as error:
                 logging.warning(
-                    "Unable to prepare Internet Archive  items:%s",
+                    "Unable to prepare MIT OCW items:%s",
                         error
                 )
         return{
