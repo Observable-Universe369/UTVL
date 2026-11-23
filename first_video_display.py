@@ -1112,7 +1112,7 @@ def initialize_video_services():
     database.open()
     database.initialize()
 
-    ingestion=InternetArchiveVideoIngestion(
+    ingestion=MIT_OCWVideoIngestion(
         database,
         timeout=15.0,
     )
