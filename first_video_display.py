@@ -39,7 +39,7 @@ class ContentSource(Enum):
     """
     From where the content is sourced.
     """
-    INTERNET_ARCHIVE="internet_archive"
+    MIT_OCW="mit_ocw"
     
 class Utility_Category(Enum):
     """
@@ -376,9 +376,7 @@ CREATE INDEX IF NOT EXISTS idx_video_events_session
 CREATE INDEX IF NOT EXISTS idx_video_sessions_user
     ON user_video_sessions (user_id, started_at DESC);
 """
-
-INTERNET_ARCHIVE_METADATA_URL = "https://archive.org/metadata/"
-INTERNET_ARCHIVE_SEARCH_URL = "https://archive.org/advancedsearch.php"
+MIT_OPEN_COURSE_WARE_LINK = "https://ocw.mit.edu/courses/collections/courses-with-video/"
 
 DATABASE_URL = (
     os.environ.get("DATABASE_URL")
@@ -880,13 +878,20 @@ class UTVLDatabase:
             )
 
             return cursor.fetchone() is not None
-
-class InternetArchiveVideoIngestion:
+            
+class MITHTMLPARSER(HTML_Parser):
     
-    SEARCH_URL="https://archive.org/advancedsearch.php"
-    METADATA_URL = "https://archive.org/metadata/"
+class MITOpensourceware:
+    COURSES_URL = "https://ocw.mit.edu/courses/"
+    VIDEO_COURSES_URL = ("https://ocw.mit.edu/courses/collections/courses-with-video/")
     
-    VIDEO_EXTENSIONS=(".mp4",".webm")
+    VIDEO_EXTENSIONS = (
+    ".mp4",
+    ".webm",
+    ".m4v",
+    ".mov",
+    ".m3u8",
+    )
     
     def __init__(self,database,timeout=15):
         self.database=database
@@ -1023,7 +1028,6 @@ class InternetArchiveVideoIngestion:
         encoded_filename = quote(filename, safe="/")
 
         return (
-            f"https://archive.org/download/"
             f"{encoded_identifier}/{encoded_filename}"
         )
    
@@ -2672,11 +2676,11 @@ def utvl_hero(eyebrow, title, description):
         """,
         unsafe_allow_html=True,
     )
-def get_archive_video_url(identifier):
+def get_mit_open_source_ware_video_url(identifier):
     if not identifier:
         return None
         
-    api = f"https://archive.org/metadata/{quote(identifier.strip(), safe='')}"
+    api = f"https://ocw.mit.edu/courses/{quote(identifier.strip(), safe='')}/"
     
     response=requests.get(api, timeout=15)
     response.raise_for_status()
