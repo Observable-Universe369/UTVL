@@ -879,7 +879,7 @@ class UTVLDatabase:
 
             return cursor.fetchone() is not None
             
-class MITOpensourceware:
+class MITOpensourcewareingestion:
     COURSES_URL = "https://ocw.mit.edu/courses/"
     VIDEO_COURSES_URL = ("https://ocw.mit.edu/courses/collections/courses-with-video/")
     
