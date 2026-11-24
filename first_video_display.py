@@ -769,7 +769,7 @@ class Utility_Video:
     duration_seconds:int=0
 
 # --------------------------------------------------------
-# IONEX QUALITY / USEFULNESS
+# UTVL QUALITY / USEFULNESS
 # --------------------------------------------------------
 
     usefulness_score:float=0.0
@@ -779,7 +779,7 @@ class Utility_Video:
     quality_score:float=0.0
 
 # --------------------------------------------------------
-# IONEX STATUS
+# UTVL STATUS
 # --------------------------------------------------------
 
     approved:bool=False
@@ -1545,15 +1545,16 @@ class MITopencoursewareingestion:
             "https://video.odl.mit.edu/api/v0/public/videos/"
         )
         params={
-            "include_in_learn"=="true",
-            "for_shorts"=="false"
+            "include_in_learn":"true",
+            "for_shorts":"false"
         }
-        response=request.get(
+        response=requests.get(
             endpoint,
-            params=params,
-            timeout=self.timeout
+            params==params,
+            timeout==self.timeout
             )
         response.raise_for_status()
+        
         result=response.json()
 
         if not isinstance(result,dict):
