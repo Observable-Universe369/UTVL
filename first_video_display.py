@@ -2267,17 +2267,17 @@ def render_utvl_discover(videos):
                 </div>
                 """,
                 unsafe_allow_html=True,
-    )
+          )
+          if st.button(
+              "▶",
+              key=f"utvl_open_video_{video_id}",
+              use_container_width=True,
+              help="Play video",
+            ):
+                st.session_state["utvl_selected_video"] = video
+                st.rerun()
+                
     utvl_video_cards(videos)
-    
-    if st.button(
-        "▶",
-        key=f"utvl_open_video_{video_id}",
-        use_container_width=True,
-        help="Play video",
-        ):
-            st.session_state["utvl_selected_video"] = video
-            st.rerun()
 # ==========================================
 # IONEX VIDEO DISCOVERY INTEGRATION
 # ==========================================
