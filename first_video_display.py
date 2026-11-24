@@ -1597,7 +1597,6 @@ class MITopencoursewareingestion:
             logging.exception("MIT video playback failed.")
             st.error("Unable to load the MIT video.")
             
-@st.cache_resource
 def initialize_video_services():
     """
     Initialize and reuse UT-VL database infrastructure.
