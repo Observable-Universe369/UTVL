@@ -2397,7 +2397,7 @@ def get_mit_open_source_ware_video_url(identifier):
 )
     return None
 
-def play_video_doscover():
+def play_video_discover():
     st.markdown(
     """
     <style>
@@ -2568,7 +2568,7 @@ with mood_col:
 video_page = st.session_state.get("utvl_video_page","Videos")
 
 if video_page == "Videos":
-    utvl_video_page()
+    play_video_discover()
 
 elif video_page == "Video Workspace":
     utvl_page_workspace()
