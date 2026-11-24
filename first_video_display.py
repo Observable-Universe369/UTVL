@@ -2208,23 +2208,32 @@ def render_utvl_discover(videos):
           get("video_id")
           or get("identifier")
           or str(index)
-    )
-  with columns[index % 2]:
-      st.markdown(
-          f"""
-              <div class="utvl-video-card">
-                <img class="utvl-thumbnail"
-                    src="{thumbnail}"
-                    alt="Video thumbnail">
-                <div class="utvl-video-info">
+          
+         with columns[index % 2]:
+            st.markdown(
+                f"""
+                <div class="utvl-video-card">
+                    <img class="utvl-thumbnail"
+                         src="{thumbnail}"
+                         alt="Video thumbnail">
+                    <div class="utvl-video-info">
                         <div class="utvl-video-category">{category}</div>
                         <div class="utvl-video-title">{title}</div>
                         <div class="utvl-video-channel">{channel}</div>
                     </div>
                 </div>
                 """,
-            unsafe_allow_html=True,
+                unsafe_allow_html=True,
             )
+
+            if st.button(
+                "▶",
+                key=f"utvl_open_video_{video_id}",
+                use_container_width=True,
+                help="Play video",
+            ):
+                st.session_state["utvl_selected_video"] = video
+                st.rerun()
         if st.button(
             "▶",
             key = f"utvl_open_video_{video_id}",
