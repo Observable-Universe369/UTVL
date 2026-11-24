@@ -2208,7 +2208,7 @@ def render_utvl_discover(videos):
           get("video_id")
           or get("identifier")
           or str(index)
-          
+        )
          with columns[index % 2]:
             st.markdown(
                 f"""
