@@ -2280,6 +2280,13 @@ def utvl_load_first_video(
 
     if not videos:
         return []
+        result = ingestion.retrieve_mit_videos()
+    st.write("MIT response keys:", list(result.keys()))
+    st.write("MIT API total count:", result.get("count"))
+
+    videos = result.get("results", [])
+
+    st.write("Videos retrieved:", len(videos))
 
     return videos
     
