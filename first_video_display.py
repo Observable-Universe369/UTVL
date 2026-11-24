@@ -2266,14 +2266,12 @@ def utvl_load_first_video(
     
     database,ingestion=initialize_video_services()
     
-    result = ingestion.retrieve_mit_video()
-
-    st.write("MIT response keys:", list(result.keys()))
-    st.write("MIT API total count:", result.get("count"))
-    st.write("Videos retrieved:", len(videos))
     st.write("INGESTION TYPE:", type(ingestion))
     st.write("INGESTION CLASS:", type(ingestion).__name__)
-    st.write("METHOD EXISTS:", hasattr(ingestion, "retrieve_mit_video"))
+    st.write(
+        "METHOD EXISTS:",
+        hasattr(ingestion, "retrieve_mit_video")
+    )
     st.write(
         "AVAILABLE METHODS:",
         [name for name in dir(ingestion) if "mit" in name.lower()]
@@ -2283,6 +2281,16 @@ def utvl_load_first_video(
         raise AttributeError(
             "The initialized ingestion object does not contain retrieve_mit_video."
         )
+        
+    result = ingestion.retrieve_mit_video()
+
+    if not isinstance(result, dict):
+        raise TypeError("Video discovery must return a dictionary.")
+
+    # Extract video records
+    st.write("MIT response keys:", list(result.keys()))
+    st.write("MIT API total count:", result.get("count"))
+
     videos = result.get("results",[])
     
     if not isinstance(result, dict):
