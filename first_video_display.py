@@ -1975,6 +1975,12 @@ def utvl_video_cards(videos):
                         'class="utvl-video-thumbnail" '
                         'alt="Video thumbnail">'
                         )
+                st.write("THUMBNAIL URL:", thumbnail)
+                
+                st.write("THUMBNAIL EXISTS:", bool(thumbnail))
+                
+                if thumbnail:
+                    st.image(thumbnail)
                         
                     st.markdown(
                         f"""
