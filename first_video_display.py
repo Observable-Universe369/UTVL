@@ -2259,6 +2259,10 @@ def render_utvl_discover(videos):
                 """,
                 unsafe_allow_html=True,
             )
+            
+            st.write("VIDEO FIELDS:", list(video.keys()))
+            st.write("MIT THUMBNAIL DATA:", video.get("videothumbnail_set"))
+            st.write("DIRECT THUMBNAIL:", video.get("thumbnail_url"))
 
           if st.button(
               "▶",
