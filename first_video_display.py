@@ -1938,6 +1938,12 @@ def utvl_video_cards(videos):
                 )
                 thumbnail=video.get("thumbnail_url")
 
+                if not thumbnail:
+                    thumbnails=videos.get("videothumbnail_set",[])
+
+                if not thumbnail and isinstance(thumbnail,list):
+                    thumbnails=thumbnails[0].get("cloudfront_url")
+
                 video_url = (
                     video.get("source_url")
                     or video.get("url")
@@ -1966,7 +1972,7 @@ def utvl_video_cards(videos):
                         )
                         thumbnail_html = (
                             f'<img src="{safe_thumbnail}" '
-                        'class="ionex-video-thumbnail" '
+                        'class="utvl-video-thumbnail" '
                         'alt="Video thumbnail">'
                         )
                         
