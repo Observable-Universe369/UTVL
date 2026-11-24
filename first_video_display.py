@@ -2294,7 +2294,7 @@ def utvl_load_first_video(
     if not videos:
         return []
         
-    return videos[:max_results]
+    return videos[:max_result]
     
 categories = {
     "UTILITY":Utility_Category.UTILITY,
