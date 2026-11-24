@@ -2564,7 +2564,7 @@ with mood_col:
             "Describe what you'd like to learn ,Tell what is your mind working on..."),
         key="utvl_video_context",
     )
-video_page = st.session_state.get("utvl_video_page","Discover")
+video_page = st.session_state.get("utvl_video_page","Videos")
 
 if video_page == "Videos":
     utvl_video_page()
