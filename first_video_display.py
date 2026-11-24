@@ -2267,7 +2267,7 @@ def render_utvl_discover(videos):
                 </div>
                 """,
                 unsafe_allow_html=True,
-          )
+    )
     utvl_video_cards(videos)
     
     if st.button(
