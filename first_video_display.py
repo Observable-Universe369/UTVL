@@ -2277,7 +2277,7 @@ def render_utvl_discover(videos):
                 st.session_state["utvl_selected_video"] = video
                 st.rerun()
                 
-    utvl_video_cards(videos)
+      utvl_video_cards(videos)
 # ==========================================
 # IONEX VIDEO DISCOVERY INTEGRATION
 # ==========================================
