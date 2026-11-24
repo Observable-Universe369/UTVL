@@ -1979,7 +1979,7 @@ def utvl_video_cards(videos):
                             f'<img src="{safe_thumbnail}" '
                         'class="utvl-video-thumbnail" '
                         'alt="Video thumbnail">'
-                        
+                        )
                     st.markdown(
                         f"""
                         <div class="utvl-video-card">
