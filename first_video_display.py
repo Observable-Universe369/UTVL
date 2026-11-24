@@ -1953,6 +1953,7 @@ def utvl_video_cards(videos):
 
                         if thumbnail:
                             break
+                            
                         st.write("VIDEO ID:", video.get("id"))
                         st.write("DIRECT THUMBNAIL:")
                         st.write(video.get("thumbnail_url"))
@@ -2270,6 +2271,8 @@ def render_utvl_discover(videos):
                 """,
                 unsafe_allow_html=True,
           )
+          utvl_video_cards(videos)
+          
           st.write("MIT THUMBNAIL DATA:")
           st.json(get("videothumbnail_set", []))
 
