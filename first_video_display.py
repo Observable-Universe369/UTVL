@@ -1939,7 +1939,7 @@ def utvl_video_cards(videos):
                 if not thumbnail:
                     thumbnails=video.get("videothumbnail_set",[])
                     
-                if thumbnail_url:
+                if thumbnail:
                     st.image(thumbnail_url, width=300)
                     
                 else:
