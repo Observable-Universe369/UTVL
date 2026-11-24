@@ -1556,36 +1556,37 @@ class MITopencoursewareingestion:
     def __init__(self, database, timeout=15):
         self.database = database
         self.timeout = timeout
-        def get_mit_video_resource(videos):
-    """
-    Extract the playable HLS source from an MIT video record.
-    """
-    if not isinstance(video,dict):
-        raise TypeError("Videos must be in a dictionary.")
         
-        sources=video.get("sources") or []
+    def get_mit_video_resource(videos):
+        """
+        Extract the playable HLS source from an MIT video record.
+        """
+        if not isinstance(video,dict):
+            raise TypeError("Videos must be in a dictionary.")
+        
+            sources=video.get("sources") or []
 
-        for source in sources:
-            url=sources.get("src")
+            for source in sources:
+                url=sources.get("src")
 
-            if url and sources.get("type")=="application/x-mpegURL":
-                return url
+                if url and sources.get("type")=="application/x-mpegURL":
+                    return url
                 
-        raise ValueError("No playable MIT HLS source found.")
+            raise ValueError("No playable MIT HLS source found.")
         
-def utvl_play_video(video):
-    if not video:
-        st.info("Select a video to start learning.")
-        return
-    try:
-        video_url = get_mit_video_resource(video)
+    def utvl_play_video(video):
+        if not video:
+            st.info("Select a video to start learning.")
+            return
+        try:
+            video_url = get_mit_video_resource(video)
     
-    if not video_url:
-        st.error("Video source URL is missing.")
-        return
+        if not video_url:
+            st.error("Video source URL is missing.")
+            return
 
-st.write("MIT video URL:", video_url)
-st.write("Video format:", video_url.split("?")[0].split(".")[-1])
+    st.write("MIT video URL:", video_url)
+    st.write("Video format:", video_url.split("?")[0].split(".")[-1])
 
 st.markdown("""
     <style>
