@@ -2622,30 +2622,30 @@ def get_mit_open_source_ware_video_url(identifier):
                 f"{quote(name,safe='/')}"
 )
     return None
-    
+def get_mit_video_resource(videos):
+    """
+    Extract the playable HLS source from an MIT video record.
+    """
+    if not isinstance(video,dict):
+        raise TypeError("Videos must be in a dictionary.")
+        
+        sources=video.get("sources") or []
+
+        for source in sources:
+            url=sources.get("src")
+
+            if url and sources.get("type")=="application/x-mpegURL":
+                return url
+                
+        raise ValueError("No playable MIT HLS source found.")
+        
 def utvl_play_video(video):
     if not video:
         st.info("Select a video to start learning.")
         return
-        
-    if isinstance(video, dict):
-        video_url = video.get("source_url")
-
-        identifier=(
-            video.get("identifier")
-            or video.get("archive_identifier")
-        )
-        
-    else:
-        video_url = getattr(video, "source_url", None)
-        identifier = (
-            getattr(video,"identifier",None)
-            or getattr(video,"archive_identifier",None)
-            )
-            
-    if not video_url and identifier:
-        video_url=get_archive_video_url(identifier)
-        
+    try:
+        video_url = get_mit_video_resource(video)
+    
     if not video_url:
         st.error("Video source URL is missing.")
         return
