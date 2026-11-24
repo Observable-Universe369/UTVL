@@ -1935,9 +1935,14 @@ def utvl_video_cards(videos):
                     video.get("published_date")
                 )
                 thumbnail=video.get("thumbnail_url")
-
+                
                 if not thumbnail:
                     thumbnails=video.get("videothumbnail_set",[])
+                    
+            if not thumbnail and isinstance(thumbnails,list):
+                safe_thumbnail = html.escape(str(thumbnail,""), quote=True)
+                
+                thumbnails=thumbnails[0].get("cloudfront_url")
                     
                 if thumbnail:
                     st.image(thumbnail_url, width=300)
@@ -1945,13 +1950,6 @@ def utvl_video_cards(videos):
                 else:
                     st.warning("MIT did not provide a thumbnail URL.")
 
-                if not thumbnail and isinstance(thumbnail,list):
-                    thumbnails=thumbnails[0].get("cloudfront_url")
-                    
-                if thumbnail:
-                    safe_thumbnail = html.escape(
-                        str(thumbnail), quote=True
-                    )
                 st.write("THUMBNAIL URL:", thumbnail)
                 
                 st.write("THUMBNAIL EXISTS:", bool(thumbnail))
@@ -2233,7 +2231,7 @@ def render_utvl_discover(videos):
           str(get("channel_name", get("channel", "Unknown channel")))
         )
       category = html.escape(str(get("category", "Knowledge")))
-      thumbnail = html.escape(str(get("thumbnail_url", "")), quote=True)
+      thumbnail = html.escape(str(get("thumbnail", "")), quote=True)
       video_url = html.escape(str(get("source_url", "")), quote=True)
       title = html.escape(str(get("title", "Untitled video")))
         
@@ -2258,10 +2256,12 @@ def render_utvl_discover(videos):
                 """,
                 unsafe_allow_html=True,
           )
-          st.write("VIDEO FIELDS:", list(video.keys()))
-          st.write("MIT THUMBNAIL DATA:", video.get("videothumbnail_set"))
-          st.write("DIRECT THUMBNAIL:", video.get("thumbnail_url"))
+          st.write("MIT THUMBNAIL DATA:")
+          st.json(get("videothumbnail_set", []))
 
+          st.write("DIRECT THUMBNAIL:")
+          st.write(get("thumbnail_url"))
+          
           if st.button(
               "▶",
               key=f"utvl_open_video_{video_id}",
