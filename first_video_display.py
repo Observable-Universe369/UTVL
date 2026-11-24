@@ -1582,9 +1582,7 @@ class MITopencoursewareingestion:
                 return url
                 
         raise ValueError("No playable MIT HLS source found.")
-            
-        
-  
+
     @staticmethod
     def utvl_play_video(video):
         if not video:
@@ -1943,7 +1941,14 @@ def utvl_video_cards(videos):
 
                 if not thumbnail and isinstance(thumbnail,list):
                     thumbnails=thumbnails[0].get("cloudfront_url")
-
+            )
+                st.write("THUMBNAIL URL:", thumbnail)
+                
+                st.write("THUMBNAIL EXISTS:", bool(thumbnail))
+                
+                if thumbnail:
+                    st.image(thumbnail)
+                    
                 video_url = (
                     video.get("source_url")
                     or video.get("url")
@@ -1974,13 +1979,6 @@ def utvl_video_cards(videos):
                             f'<img src="{safe_thumbnail}" '
                         'class="utvl-video-thumbnail" '
                         'alt="Video thumbnail">'
-                        )
-                st.write("THUMBNAIL URL:", thumbnail)
-                
-                st.write("THUMBNAIL EXISTS:", bool(thumbnail))
-                
-                if thumbnail:
-                    st.image(thumbnail)
                         
                     st.markdown(
                         f"""
@@ -2019,8 +2017,6 @@ def utvl_video_cards(videos):
                         unsafe_allow_html=True,
                     )
 
-
-    
 utvl_home_ui()
 
 if "page" not in st.session_state:
