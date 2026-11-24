@@ -2567,7 +2567,7 @@ with mood_col:
 video_page = st.session_state.get("utvl_video_page","Discover")
 
 if video_page == "Videos":
-    utvl_page_videos()
+    utvl_video_page()
 
 elif video_page == "Video Workspace":
     utvl_page_workspace()
