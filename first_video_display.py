@@ -1944,7 +1944,11 @@ def utvl_video_cards(videos):
                     or video.get("thumbnail")
                     or video.get("poster")
                 )
-                
+                video_url = (
+                    video.get("source_url")
+                    or video.get("url")
+                    or video.get("video_url")
+                )
     
                 if not thumbnail:
                     thumbnails=video.get("videothumbnail_set",[])
@@ -1958,12 +1962,8 @@ def utvl_video_cards(videos):
 
                             if thumbnail:
                                 break
-                    video_url = (
-                        video.get("source_url")
-                        or video.get("url")
-                        or video.get("video_url")
-                    )
-                    if video_url:
+
+                if video_url:
                 
                         safe_url=html.escape(video_url,quote=True)
     
