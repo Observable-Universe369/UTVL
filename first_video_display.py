@@ -1883,6 +1883,12 @@ def utvl_video_cards(videos):
         records, calculate recommendation scores or
         implement video playback.
     """
+    st.error("DEBUG: UTVL_VIDEO_CARDS FUNCTION EXECUTED")
+    st.write("INPUT TYPE:", type(videos))
+    st.write("INPUT DATA:", videos)
+`   st.write("NORMALIZED TYPE:", type(videos))
+    st.write("VIDEO COUNT:", len(videos) if isinstance(videos, list) else "Not a list")
+    
     if isinstance(videos,dict):
         videos = videos.get("results",[])
         
