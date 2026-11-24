@@ -1939,53 +1939,49 @@ def utvl_video_cards(videos):
                     video.get("published_date")
                 )
                 
-                thumbnail=None
+                thumbnail= (
+                    video.get("thumbnail_url")
+                    video.get("thumbnail")
+                    or video.get("poster")
+                )
+                
     
                 if not thumbnail:
                     thumbnails=video.get("videothumbnail_set",[])
                     
-                if isinstance(thumbnails,list):
-                    for item in thumbnails:
-                        if not isinstance(item,dict):
-                            continue
+                    if isinstance(thumbnails,list):
+                        for item in thumbnails:
+                            if not isinstance(item,dict):
+                                continue
                         
-                        thumbnail=item.get("cloudfront_url")
+                            thumbnail=item.get("cloudfront_url")
 
-                        if thumbnail:
-                            break
-                            
-                        st.write("VIDEO ID:", video.get("id"))
-                        st.write("DIRECT THUMBNAIL:")
-                        st.write(video.get("thumbnail_url"))
-                        if thumbnail:
-                            st.image(thumbnail, width=300)
-                        else:
-                            st.warning("No thumbnail URL extracted.")
-                        
-                video_url = (
-                    video.get("source_url")
-                    or video.get("url")
-                    or video.get("video_url")
-                )
-                if video_url:
+                            if thumbnail:
+                                break
+                    video_url = (
+                        video.get("source_url")
+                        or video.get("url")
+                        or video.get("video_url")
+                    )
+                    if video_url:
                 
-                    safe_url=html.escape(video_url,quote=True)
+                        safe_url=html.escape(video_url,quote=True)
+    
+                        safe_title=html.escape(str(title or "untitled_video"))
 
-                    safe_title=html.escape(str(title or "untitled_video"))
+                        safe_category=html.escape(str(category or"Learning" ))
 
-                    safe_category=html.escape(str(category or"Learning" ))
+                        safe_channel=html.escape(str(channel or "Unknown_channel"))
 
-                    safe_channel=html.escape(str(channel or "Unknown_channel"))
+                        safe_views=html.escape(str(format_views(views) or "Views_Unavailable"))
 
-                    safe_views=html.escape(str(format_views(views) or "Views_Unavailable"))
+                        safe_age=html.escape(str(video_published_age(published) or "Data_Unavailable"))
 
-                    safe_age=html.escape(str(video_published_age(published) or "Data_Unavailable"))
+                        safe_description=html.escape(str(description)[:40])
 
-                    safe_description=html.escape(str(description)[:40])
-
-                    thumbnail_html = ""
+                        thumbnail_html = ""
                     
-                    safe_thumbnail = html.escape(str(thumbnail or ""), quote=True)
+                        safe_thumbnail = html.escape(str(thumbnail or ""), quote=True)
 
                     if safe_thumbnail:
                         thumbnail_html = (
