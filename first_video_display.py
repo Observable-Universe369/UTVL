@@ -2268,8 +2268,6 @@ def utvl_load_first_video(
 
     st.write("MIT response keys:", list(result.keys()))
     st.write("MIT API total count:", result.get("count"))
-
-    videos = result.get("results",[])
     st.write("Videos retrieved:", len(videos))
     st.write("INGESTION TYPE:", type(ingestion))
     st.write("INGESTION CLASS:", type(ingestion).__name__)
@@ -2283,7 +2281,8 @@ def utvl_load_first_video(
         raise AttributeError(
             "The initialized ingestion object does not contain retrieve_mit_video."
         )
-
+    videos = result.get("results",[])
+    
     result = ingestion.retrieve_mit_video()
 
     if not isinstance(result, dict):
@@ -2294,7 +2293,7 @@ def utvl_load_first_video(
     if not videos:
         return []
         
-    return videos[:max_result]
+    return videos[:max_results]
     
 categories = {
     "UTILITY":Utility_Category.UTILITY,
