@@ -407,7 +407,9 @@ def utvl_home_ui():
     }
 
     </style>
-    """, unsafe_allow_html=True)
+    """, 
+    unsafe_allow_html=True
+    )
 
 
     # =========================================================
