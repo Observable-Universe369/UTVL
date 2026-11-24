@@ -1952,17 +1952,12 @@ def utvl_video_cards(videos):
     
                 if not thumbnail:
                     thumbnails=video.get("videothumbnail_set",[])
-                    
-                    if isinstance(thumbnails,list):
-                        for item in thumbnails:
-                            if not isinstance(item,dict):
-                                continue
-                        
-                            thumbnail=item.get("cloudfront_url")
-
-                            if thumbnail:
-                                break
-
+                if thumbnails:
+                    thumbnail=thumbnails[0].get("cloudfront_url")
+                if thumbnail:
+                    st.image(thumbnail, use_container_width=True)
+            else:
+                st.info("Thumbnail unavailable")
                 if video_url:
                 
                     safe_url=html.escape(video_url,quote=True)
@@ -2024,10 +2019,6 @@ def utvl_video_cards(videos):
                         """,
                     unsafe_allow_html=True,
                 )
-            if thumbnail:
-                st.image(thumbnail, use_container_width=True)
-            else:
-                st.info("Thumbnail unavailable")
      
 utvl_home_ui()
 
