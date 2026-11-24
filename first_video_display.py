@@ -2209,7 +2209,7 @@ def render_utvl_discover(videos):
           or get("identifier")
           or str(index)
         )
-         with columns[index % 2]:
+        with columns[index % 2]:
             st.markdown(
                 f"""
                 <div class="utvl-video-card">
