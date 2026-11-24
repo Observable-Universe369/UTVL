@@ -1956,8 +1956,8 @@ def utvl_video_cards(videos):
                     thumbnail=thumbnails[0].get("cloudfront_url")
                 if thumbnail:
                     st.image(thumbnail, use_container_width=True)
-            else:
-                st.info("Thumbnail unavailable")
+                else:
+                    st.info("Thumbnail unavailable")
                 if video_url:
                 
                     safe_url=html.escape(video_url,quote=True)
