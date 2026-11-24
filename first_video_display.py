@@ -1991,7 +1991,7 @@ def utvl_video_cards(videos):
 
 
     
-utvl_video_system_ui()
+utvl_home_ui()
 
 if "page" not in st.session_state:
     st.session_state.page="Videos"
