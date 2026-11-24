@@ -2243,11 +2243,7 @@ def utvl_load_first_video(
     
     database,ingestion=initialize_video_services()
 
-    result = ingestion.search_and_prepare_videos(
-        query=query,
-        rows=min(max_results,100),
-        page=1,
-    )
+  result=st.session_state.get("mit_video_data",{})
   
     if not isinstance(result, dict):
         raise TypeError(
