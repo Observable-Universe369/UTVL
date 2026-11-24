@@ -2024,6 +2024,10 @@ def utvl_video_cards(videos):
                         """,
                     unsafe_allow_html=True,
                 )
+                if thumbnail:
+                    st.image(thumbnail, use_container_width=True)
+                else:
+                    st.info("Thumbnail unavailable")
      
 utvl_home_ui()
 
