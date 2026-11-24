@@ -1886,16 +1886,9 @@ def utvl_video_cards(videos):
     if isinstance(videos,dict):
         videos = videos.get("results",[])
         
-    if not isinstnace(videos,list) or not videos:
+    if not isinstance(videos,list) or not videos:
         st.info("No video results are available.")
         return
-        
-    if not videos:
-        st.info(
-            "No connected video results are available here yet. "
-            "Connect the existing discovery or ingestion function."
-        )
-        return 
 
     for start in range(0,len(videos),2):
     
@@ -1946,10 +1939,16 @@ def utvl_video_cards(videos):
                     
             if thumbnail and isinstance(thumbnails,list):
                 for item in thumbnails:
-                    safe_thumbnail = html.escape(str(thumbnail,""), quote=True)
-                
-                    thumbnails=thumbnails[0].get("cloudfront_url")
-                    
+                    if not isinstance(thumbnail,dict):
+                        continue
+                        
+                    thumbnail=item.get("cloudfront_url")
+
+                    if thumbnail:
+                        break
+                        
+                safe_thumbnail = html.escape(str(thumbnail,""), quote=True)
+        
                 if thumbnail:
                     st.image(thumbnail_url, width=300)
                     
