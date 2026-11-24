@@ -1535,7 +1535,7 @@ class MITopencoursewareingestion:
     def __init__(self, database, timeout=15):
         self.database = database
         self.timeout = timeout
-        
+@staticmethod
     def get_mit_video_resource(videos):
         """
         Extract the playable HLS source from an MIT video record.
@@ -1552,7 +1552,8 @@ class MITopencoursewareingestion:
                     return url
                 
             raise ValueError("No playable MIT HLS source found.")
-        
+            
+ @staticmethod       
     def utvl_play_video(video):
         if not video:
             st.info("Select a video to start learning.")
