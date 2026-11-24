@@ -1934,6 +1934,12 @@ def utvl_video_cards(videos):
                 )
                 
                 thumbnail=video.get("thumbnail_url")
+                st.write("VIDEO ID:", video.get("id"))
+                st.write("DIRECT THUMBNAIL:")
+                st.write(video.get("thumbnail_url"))
+
+                st.write("MIT THUMBNAIL SET:")
+                st.json(video.get("videothumbnail_set", []))
                 
                 if not thumbnail:
                     thumbnails=video.get("videothumbnail_set",[])
@@ -1947,10 +1953,6 @@ def utvl_video_cards(videos):
 
                         if thumbnail:
                             break
-                        
-                st.write("THUMBNAIL URL:", thumbnail)
-                
-                st.write("THUMBNAIL EXISTS:", bool(thumbnail))
                     
                 video_url = (
                     video.get("source_url")
