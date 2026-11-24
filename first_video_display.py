@@ -1952,6 +1952,10 @@ def utvl_video_cards(videos):
                 
                 if thumbnail:
                     st.image(thumbnail)  
+                if thumbnail_url:
+                    st.image(thumbnail_url, width=300)
+                else:
+                    st.warning("MIT did not provide a thumbnail URL.")
                     
                 video_url = (
                     video.get("source_url")
