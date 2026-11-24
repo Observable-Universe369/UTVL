@@ -1583,23 +1583,35 @@ class MITopencoursewareingestion:
                 
         raise ValueError("No playable MIT HLS source found.")
             
-    @staticmethod       
+        
+  
+    @staticmethod
     def utvl_play_video(video):
         if not video:
             st.info("Select a video to start learning.")
             return
+
         try:
+            st.write("Playback test: starting")
+
             video_url = MITopencoursewareingestion.get_mit_video_resource(video)
-    
+
+            st.write("HLS extraction successful:", bool(video_url))
+            st.write("HLS URL:", video_url)
+
             if not video_url:
-                st.error("Video source URL is missing.")
-                return
+                raise ValueError("MIT returned an empty video URL.")
+
+            st.write("Playback test: initializing Streamlit player")
+
             st.video(video_url)
 
-        except Exception:
+            st.write("Playback test: player initialized")
+
+        except Exception as exc:
             logging.exception("MIT video playback failed.")
-            st.error("Unable to load the MIT video.")
-            
+            st.error(f"Playback failure: {type(exc).__name__}")
+
 def initialize_video_services():
     """
     Initialize and reuse UT-VL database infrastructure.
