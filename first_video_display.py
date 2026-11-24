@@ -1550,8 +1550,8 @@ class MITopencoursewareingestion:
         }
         response=requests.get(
             endpoint,
-            params==params,
-            timeout==self.timeout
+            params=params,
+            timeout=self.timeout
             )
         response.raise_for_status()
         
@@ -1563,7 +1563,7 @@ class MITopencoursewareingestion:
         return result
         
     @staticmethod
-    def get_mit_video_resource(videos):
+    def get_mit_video_resource(video):
         """
         Extract the playable HLS source from an MIT video record.
         """
