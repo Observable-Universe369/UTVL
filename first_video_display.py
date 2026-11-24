@@ -2265,13 +2265,6 @@ def utvl_load_first_video(
     query = query.strip()
     
     database,ingestion=initialize_video_services()
-    
-    st.write("MIT response keys:", list(result.keys()))
-    st.write("MIT API total count:", result.get("count"))
-
-    videos = result.get("results", [])
-
-    st.write("Videos retrieved:", len(videos))
 
     result= ingestion.retrieve_mit_video()
     
@@ -2279,14 +2272,17 @@ def utvl_load_first_video(
         raise TypeError(
             "Video discovery must return a dictionary."
         )
+    st.write("MIT response keys:", list(result.keys()))
+    st.write("MIT API total count:", result.get("count"))
 
-    videos = result.get("items",[])
-
+    videos = result.get("results",[])
+    st.write("Videos retrieved:", len(videos))
+    
     if not videos:
         return []
         result = ingestion.retrieve_mit_videos()
         
-    return videos
+    return videos[:max_results]
     
 categories = {
     "UTILITY":Utility_Category.UTILITY,
