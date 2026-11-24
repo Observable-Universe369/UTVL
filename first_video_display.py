@@ -1543,103 +1543,135 @@ class MITOpensourcewareingestion:
     def __init__(self,database,timeout=15):
         self.database=database
         self.timeout=timeout
-        
-    def _get_json(self,url):
+
+    def get_page(self,url):
         request=Request(
+            url,
+            headers={
+                "User-Agent": "UT-VL/1.0 (Educational Video Discovery)"
+            }
+        )
+        try:
+            with urlopen(request,timeout=self.timeout)as response:
+                content_type=response.headers.get(
+                    "content-type",""
+                    ).lower()
+
+                if (
+                    "text/html" not in content_type 
+                    and "application/xhtml+xml" not in content_type 
+                ):
+                    raise RuntimeError(
+                            f"Expected response was html but received {content-type}"
+                            )
+
+                return response.read().decode(
+                    "utf-8" , errors="replace"
+                    )
+            
+        except (HTTPError, URLError, TimeoutError)as exc:
+            raise RuntimeError(
+                f"MIT OCW page retrieval failed:{exc}"
+            )from exc
+
+    def _get_json(self, url):
+        request = Request(
             url,
             headers={
                 "User-Agent": "UT-VL/1.0 (Video Discovery)"
             }
         )
+
         try:
-            with urlopen(request,timeout=self.timeout)as response:
+            with urlopen(request, timeout=self.timeout) as response:
                 return json.loads(
                     response.read().decode("utf-8")
                 )
-        except (HTTPError,URLError,TimeoutError)as exc:
+
+        except (HTTPError, URLError, TimeoutError) as exc:
             raise RuntimeError(
                 f"MIT OCW request failed: {exc}"
-            )from exc
+            ) from exc
 
-        except(json.JSONDecodeError,UnicodeDecodeError)as exc:
+        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
             raise RuntimeError(
                 "MIT OCW returned invalid JSON."
-            )from exc
-    
-    def search_videos(self,query="",rows=50,page=1):
-        
-        if isinstance(rows, bool) or not isinstance(rows, int) or not 1 <= rows <= 100:
-            raise ValueError("rows must be an integer between 1 and 100")
+            ) from exc
 
-        if isinstance(page, bool) or not isinstance(page, int) or page < 1:
-            raise ValueError("page must be a positive integer")        
+   def search_videos(self,query="",rows=50,page=1):
         
-        mit_query=query.strip()
-        search_term=query.strip()
+            if isinstance(rows, bool) or not isinstance(rows, int) or not 1 <= rows <= 100:
+                raise ValueError("rows must be an integer between 1 and 100")
+
+            if isinstance(page, bool) or not isinstance(page, int) or page < 1:
+                raise ValueError("page must be a positive integer")        
         
-        if search_term:
-            search_term=query.strip().replace(" '' ","\\")
-            archive_query += (
-                f' AND (title:"{search_term}"'
-                f' OR description:"{search_term}"'
-                f' OR creator:"{search_term}")'
+            mit_query=query.strip()
+            search_term=query.strip()
+        
+            if search_term:
+                search_term=query.strip().replace(" '' ","\\")
+                archive_query += (
+                    f' AND (title:"{search_term}"'
+                    f' OR description:"{search_term}"'
+                    f' OR creator:"{search_term}")'
                 )
         
-        params=[
-            ("q", archive_query),
-            ("fl[]", "identifier"),
-            ("fl[]", "title"),
-            ("fl[]", "creator"),
-            ("fl[]", "date"),
-            ("fl[]", "description"),
-            ("fl[]", "downloads"),
-            ("fl[]", "licenseurl"),
-            ("fl[]", "rights"),
-            ("fl[]", "language"),
-            ("rows", rows),
-            ("page", page),
-            ("output", "json"),
-        ]
-        url=self.SEARCH_URL+"?"+urlencode(
-            params,
-            doseq=True
-        )
-        result = self._get_json(url)
-        response = result.get("response",{})
+            params=[
+                ("q", archive_query),
+                ("fl[]", "identifier"),
+                ("fl[]", "title"),
+                ("fl[]", "creator"),
+                ("fl[]", "date"),
+                ("fl[]", "description"),
+                ("fl[]", "downloads"),
+                ("fl[]", "licenseurl"),
+                ("fl[]", "rights"),
+                ("fl[]", "language"),
+                ("rows", rows),
+                ("page", page),
+                ("output", "json"),
+            ]
+            url=self.SEARCH_URL+"?"+urlencode(
+                params,
+                doseq=True
+            )
+            result = self._get_json(url)
+            response = result.get("response",{})
 
-        return{
-            "items":response.get("docs",[]),
-            "total":response.get("numFound",0),
-            "page":page,
-        }
+            return{
+                "items":response.get("docs",[]),
+                "total":response.get("numFound",0),
+                "page":page,
+            }
             
-    def fetch_item_metadata(self,identifier):
-        if not isinstance(identifier, str) or not identifier.strip():
-            raise ValueError("Invalid MIT OCW identifier")
+        def fetch_item_metadata(self,identifier):
+            if not isinstance(identifier, str) or not identifier.strip():
+                raise ValueError("Invalid MIT OCW identifier")
 
-        identifier=identifier.strip()
-        encoded_identifier=quote(identifier,safe="")
+            identifier=identifier.strip()
+            encoded_identifier=quote(identifier,safe="")
 
-        url=f"{self.METADATA_URL}{encoded_identifier}"
+            url=f"{self.METADATA_URL}{encoded_identifier}"
         
-        return self._get_json(url)
+            return self._get_json(url)
         
-    def find_playable_videos(self,metadata):
-        files=metadata.get("files",[])
+        def find_playable_videos(self,metadata):
+            files=metadata.get("files",[])
         
-        for file in files :
-            filename=file.get("name","").lower()
+            for file in files :
+                filename=file.get("name","").lower()
             
-            if not filename.endswith(self.VIDEO_EXTENSIONS):
-                continue
-            if file.get("private") is True or file.get("private")=="true":
-                continue
+                if not filename.endswith(self.VIDEO_EXTENSIONS):
+                    continue
+                if file.get("private") is True or file.get("private")=="true":
+                    continue
           
-            return file
+                return file
         
-        return None
+            return None
         
-    def get_video(self,identifier):
+        def get_video(self,identifier):
         metadata=self.fetch_item_metadata(identifier)
      
         playable_file=self.find_playable_videos(metadata)
