@@ -2269,22 +2269,15 @@ def render_utvl_discover(videos):
                 unsafe_allow_html=True,
           )
     utvl_video_cards(videos)
-          
-          st.write("MIT THUMBNAIL DATA:")
-          st.json(get("videothumbnail_set", []))
-
-          st.write("DIRECT THUMBNAIL:")
-          st.write(get("thumbnail_url"))
-          
-          if st.button(
-              "▶",
-              key=f"utvl_open_video_{video_id}",
-              use_container_width=True,
-              help="Play video",
-          ):
-              st.session_state["utvl_selected_video"] = video
-              st.rerun()
-        
+    
+    if st.button(
+        "▶",
+        key=f"utvl_open_video_{video_id}",
+        use_container_width=True,
+        help="Play video",
+        ):
+            st.session_state["utvl_selected_video"] = video
+            st.rerun()
 # ==========================================
 # IONEX VIDEO DISCOVERY INTEGRATION
 # ==========================================
