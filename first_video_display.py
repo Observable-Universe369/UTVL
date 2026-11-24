@@ -1535,6 +1535,32 @@ class MITopencoursewareingestion:
     def __init__(self, database, timeout=15):
         self.database = database
         self.timeout = timeout
+        
+    def retrieve_mit_video(self):
+        """
+        Retrieve MIT videos classified for learning.
+        Returns the original MIT API response dictionary.
+        """
+        endpoint=(
+            "https://video.odl.mit.edu/api/v0/public/videos/"
+        )
+        params={
+            "include_in_learn"="true",
+            "for_shorts"="false"
+        }
+        response=request.get(
+            endpoint,
+            params=params,
+            timeout=self.timeout
+            )
+        response.raise_for_status()
+        result=response.json()
+
+        if not isinstance(result,dict):
+            raise TypeError("MIT response must be a dictionary.")
+
+        return result
+        
     @staticmethod
     def get_mit_video_resource(videos):
         """
