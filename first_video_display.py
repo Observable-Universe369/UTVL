@@ -1588,6 +1588,12 @@ class MITopencoursewareingestion:
         st.write("MIT video URL:", video_url)
         st.write("Video format:", video_url.split("?")[0].split(".")[-1])
 
+        st.video(video_url)
+        
+        except Exception:
+            logging.exception("MIT video playback failed.")
+            st.error("Unable to load the MIT video.")
+
 st.markdown("""
     <style>
     [class*="st-key-ionex_tap_"] button {
