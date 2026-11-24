@@ -33,6 +33,12 @@ from typing import Any
 
 import streamlit as st
 
+st.set_page_config(
+    page_title="utvl", 
+    page_icon="⚡",
+    layout="wide",
+)
+
 def utvl_home_ui():
 
     # =========================================================
@@ -681,11 +687,6 @@ def utvl_home_ui():
     </div>
     """, unsafe_allow_html=True)
 
-st.set_page_config(
-    page_title="utvl", 
-    page_icon="⚡",
-    layout="wide",
-)
 class ContentSource(Enum):
     """
     From where the content is sourced.
