@@ -1981,9 +1981,8 @@ def utvl_video_cards(videos):
 
                         thumbnail_html = ""
                     
-                        safe_thumbnail = html.escape(str(thumbnail or ""), quote=True)
-
-                    if safe_thumbnail:
+                    if thumbnail:
+                        safe_thumbnail = html.escape(str(thumbnail), quote=True)
                         thumbnail_html = (
                             f'<img src="{safe_thumbnail}" '
                             'class="utvl-video-thumbnail" '
@@ -2025,7 +2024,8 @@ def utvl_video_cards(videos):
                         """,
                     unsafe_allow_html=True,
                 )
-
+     utvl_video_cards(videos)
+     
 utvl_home_ui()
 
 if "page" not in st.session_state:
@@ -2273,7 +2273,7 @@ def render_utvl_discover(videos):
                 st.session_state["utvl_selected_video"] = video
                 st.rerun()
                 
-      utvl_video_cards(videos)
+    
 # ==========================================
 # IONEX VIDEO DISCOVERY INTEGRATION
 # ==========================================
