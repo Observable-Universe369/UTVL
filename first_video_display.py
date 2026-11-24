@@ -1885,7 +1885,11 @@ def utvl_video_cards(videos):
     """
     if isinstance(videos,dict):
         videos = videos.get("results",[])
-
+        
+    if not isinstnace(videos,list) or not videos:
+        st.info("No video results are available.")
+        return
+        
     if not videos:
         st.info(
             "No connected video results are available here yet. "
@@ -1894,6 +1898,7 @@ def utvl_video_cards(videos):
         return 
 
     for start in range(0,len(videos),2):
+    
         cols = st.columns(2)
 
         for col,video in zip(cols,videos[start:start+2]):
@@ -1939,10 +1944,11 @@ def utvl_video_cards(videos):
                 if not thumbnail:
                     thumbnails=video.get("videothumbnail_set",[])
                     
-            if not thumbnail and isinstance(thumbnails,list):
-                safe_thumbnail = html.escape(str(thumbnail,""), quote=True)
+            if thumbnail and isinstance(thumbnails,list):
+                for item in thumbnails:
+                    safe_thumbnail = html.escape(str(thumbnail,""), quote=True)
                 
-                thumbnails=thumbnails[0].get("cloudfront_url")
+                    thumbnails=thumbnails[0].get("cloudfront_url")
                     
                 if thumbnail:
                     st.image(thumbnail_url, width=300)
