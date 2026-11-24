@@ -1941,7 +1941,11 @@ def utvl_video_cards(videos):
 
                 if not thumbnail and isinstance(thumbnail,list):
                     thumbnails=thumbnails[0].get("cloudfront_url")
-            
+                    
+                if thumbnail:
+                    safe_thumbnail = html.escape(
+                        str(thumbnail), quote=True
+                    )
                 st.write("THUMBNAIL URL:", thumbnail)
                 
                 st.write("THUMBNAIL EXISTS:", bool(thumbnail))
@@ -1971,15 +1975,11 @@ def utvl_video_cards(videos):
 
                     thumbnail_html = ""
                     
-                    if thumbnail:
-                        safe_thumbnail = html.escape(
-                            str(thumbnail), quote=True
-                        )
-                        thumbnail_html = (
-                            f'<img src="{safe_thumbnail}" '
-                        'class="utvl-video-thumbnail" '
-                        'alt="Video thumbnail">'
-                        )
+                    thumbnail_html = (
+                    f'<img src="{safe_thumbnail}" '
+                    'class="utvl-video-thumbnail" '
+                    'alt="Video thumbnail">'
+                    )
                     st.markdown(
                         f"""
                         <div class="utvl-video-card">
