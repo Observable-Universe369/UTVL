@@ -1938,6 +1938,12 @@ def utvl_video_cards(videos):
 
                 if not thumbnail:
                     thumbnails=video.get("videothumbnail_set",[])
+                    
+                if thumbnail_url:
+                    st.image(thumbnail_url, width=300)
+                    
+                else:
+                    st.warning("MIT did not provide a thumbnail URL.")
 
                 if not thumbnail and isinstance(thumbnail,list):
                     thumbnails=thumbnails[0].get("cloudfront_url")
@@ -1949,13 +1955,6 @@ def utvl_video_cards(videos):
                 st.write("THUMBNAIL URL:", thumbnail)
                 
                 st.write("THUMBNAIL EXISTS:", bool(thumbnail))
-                
-                if thumbnail:
-                    st.image(thumbnail)  
-                if thumbnail_url:
-                    st.image(thumbnail_url, width=300)
-                else:
-                    st.warning("MIT did not provide a thumbnail URL.")
                     
                 video_url = (
                     video.get("source_url")
