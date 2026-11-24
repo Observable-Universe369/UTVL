@@ -1933,14 +1933,8 @@ def utvl_video_cards(videos):
                     video.get("published_date")
                 )
                 
-                thumbnail=video.get("thumbnail_url")
-                st.write("VIDEO ID:", video.get("id"))
-                st.write("DIRECT THUMBNAIL:")
-                st.write(video.get("thumbnail_url"))
-
-                st.write("MIT THUMBNAIL SET:")
-                st.json(video.get("videothumbnail_set", []))
-                
+                thumbnail=None
+    
                 if not thumbnail:
                     thumbnails=video.get("videothumbnail_set",[])
                     
@@ -1953,11 +1947,16 @@ def utvl_video_cards(videos):
 
                         if thumbnail:
                             break
-                            
-                    if thumbnail:
-                        st.image(thumbnail, width=300)
-                    else:
-                        st.warning("No thumbnail URL extracted.")
+                        st.write("VIDEO ID:", video.get("id"))
+                        st.write("DIRECT THUMBNAIL:")
+                        st.write(video.get("thumbnail_url"))
+
+                        st.write("MIT THUMBNAIL SET:")
+                        st.json(video.get("videothumbnail_set", []))
+                        if thumbnail:
+                            st.image(thumbnail, width=300)
+                        else:
+                            st.warning("No thumbnail URL extracted.")
                         
                 video_url = (
                     video.get("source_url")
