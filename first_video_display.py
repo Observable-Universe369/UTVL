@@ -1528,281 +1528,65 @@ class UTVLDatabase:
 
             return cursor.fetchone() is not None
             
-class MITopensourcewareingestion:
-    COURSES_URL = "https://ocw.mit.edu/courses/"
-    VIDEO_COURSES_URL = ("https://ocw.mit.edu/courses/collections/courses-with-video/")
-    
-    VIDEO_EXTENSIONS = (
-    ".mp4",
-    ".webm",
-    ".m4v",
-    ".mov",
-    ".m3u8",
-    )
-    def __init__(self,database,timeout=15):
-        self.database=database
-        self.timeout=timeout
 
-    def get_page(self,url):
-        request=Request(
-            url,
-            headers={
-                "User-Agent": "UT-VL/1.0 (Educational Video Discovery)"
-            }
-        )
-        try:
-            with urlopen(request,timeout=self.timeout)as response:
-                content_type=response.headers.get(
-                    "content-type",""
-                    ).lower()
-
-                if (
-                    "text/html" not in content_type 
-                    and "application/xhtml+xml" not in content_type 
-                ):
-                    raise RuntimeError(
-                            f"Expected response was html but received {content-type}"
-                            )
-
-                return response.read().decode(
-                    "utf-8" , errors="replace"
-                    )
-            
-        except (HTTPError, URLError, TimeoutError)as exc:
-            raise RuntimeError(
-                f"MIT OCW page retrieval failed:{exc}"
-            )from exc
-
-    def _get_json(self, url):
-        request = Request(
-            url,
-            headers={
-                "User-Agent": "UT-VL/1.0 (Video Discovery)"
-            }
-        )
-
-        try:
-            with urlopen(request, timeout=self.timeout) as response:
-                return json.loads(
-                    response.read().decode("utf-8")
-                )
-
-        except (HTTPError, URLError, TimeoutError) as exc:
-            raise RuntimeError(
-                f"MIT OCW request failed: {exc}"
-            ) from exc
-
-        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
-            raise RuntimeError(
-                "MIT OCW returned invalid JSON."
-            ) from exc
-
-   def search_videos(self,query="",rows=50,page=1):
-        
-            if isinstance(rows, bool) or not isinstance(rows, int) or not 1 <= rows <= 100:
-                raise ValueError("rows must be an integer between 1 and 100")
-
-            if isinstance(page, bool) or not isinstance(page, int) or page < 1:
-                raise ValueError("page must be a positive integer")        
-        
-            mit_query=query.strip()
-            search_term=query.strip()
-        
-            if search_term:
-                search_term=query.strip().replace(" '' ","\\")
-                archive_query += (
-                    f' AND (title:"{search_term}"'
-                    f' OR description:"{search_term}"'
-                    f' OR creator:"{search_term}")'
-                )
-        
-            params=[
-                ("q", archive_query),
-                ("fl[]", "identifier"),
-                ("fl[]", "title"),
-                ("fl[]", "creator"),
-                ("fl[]", "date"),
-                ("fl[]", "description"),
-                ("fl[]", "downloads"),
-                ("fl[]", "licenseurl"),
-                ("fl[]", "rights"),
-                ("fl[]", "language"),
-                ("rows", rows),
-                ("page", page),
-                ("output", "json"),
-            ]
-            url=self.SEARCH_URL+"?"+urlencode(
-                params,
-                doseq=True
-            )
-            result = self._get_json(url)
-            response = result.get("response",{})
-
-            return{
-                "items":response.get("docs",[]),
-                "total":response.get("numFound",0),
-                "page":page,
-            }
-            
-        def fetch_item_metadata(self,identifier):
-            if not isinstance(identifier, str) or not identifier.strip():
-                raise ValueError("Invalid MIT OCW identifier")
-
-            identifier=identifier.strip()
-            encoded_identifier=quote(identifier,safe="")
-
-            url=f"{self.METADATA_URL}{encoded_identifier}"
-        
-            return self._get_json(url)
-        
-        def find_playable_videos(self,metadata):
-            files=metadata.get("files",[])
-        
-            for file in files :
-                filename=file.get("name","").lower()
-            
-                if not filename.endswith(self.VIDEO_EXTENSIONS):
-                    continue
-                if file.get("private") is True or file.get("private")=="true":
-                    continue
-          
-                return file
-        
-            return None
-        
-        def get_video(self,identifier):
-        metadata=self.fetch_item_metadata(identifier)
-     
-        playable_file=self.find_playable_videos(metadata)
-
-        if not playable_file:
-            return None
-        
-        playable_url=self.build_playable_url(
-            identifier,
-            playable_file,
-        )
-        return {
-            "identifier": identifier,
-            "file": playable_file,
-            "playback_url": playable_url,
-            "metadata": metadata.get("metadata", {})
-        }
-    def build_playable_url(self, identifier, file):
-        
-        if not isinstance(identifier, str) or not identifier.strip():
-           raise ValueError("Invalid identifier.")
-
-        if not isinstance(file, dict):
-            raise ValueError("Invalid video file.")
-
-        filename = file.get("name", "")
-        
-        if not filename:
-            raise ValueError("Video filename missing.")
-
-        encoded_identifier = quote(identifier.strip(), safe="")
-        encoded_filename = quote(filename, safe="/")
-
-        return (
-            f"{encoded_identifier}/{encoded_filename}"
-        )
-   
-    def search_and_prepare_videos(self,query="",rows=50,page=1):
-        search_result=self.search_videos(
-            query=query,
-            rows=rows,
-            page=page
-        )
-        if not isinstance(search_result,dict):
-            raise TypeError(f"search_result returned{type(search_result).__name__},expected result")
-            
-        prepared_videos=[]
-
-        for item in search_result.get("items",[]):
-            
-            identifier = item.get("identifier")
-            
-            if not identifier:
-                continue
-            try:
-                video_data=self.get_video(identifier)
-                
-                if not video_data:
-                    logging.warning("No playable video found for identifier: %s",
-                                    identifier
-                    )
-                    continue
-                
-                prepared_videos.append({
-                    **item,
-                    **video_data
-                })
-            except(ValueError,requests.RequestException)as error:
-                logging.warning(
-                    "Unable to prepare MIT OCW items:%s",
-                        error
-                )
-        return{
-            "items":prepared_videos,
-            "total":search_result["total"],
-            "page":page
-        }
-    def get_video_library(self,query="",rows=50,page=1):
-        result=self.search_and_prepare_videos(
-            query=query,
-            rows=rows,
-            page=page
-        )
-        return result["items"]
-
-    def render_video_library():
-        st.title("UT-VL VIDEO LIBRARY")
-
-        search_query=st.text_input(
-            "Search videos",
-            key="utvl_archive_search"
-        )
-        videos=archive_client.get_video_library(
-            query=search_query,
-            rows=50, 
-            page=1,
-        )
-        for video in videos:
-            st.video(video["playback_url"])
-            
 @st.cache_resource
 def initialize_video_services():
     """
-    Initialize and reuse UT-VL video infrastructure.
+    Initialize and reuse UT-VL database infrastructure.
 
     Returns:
         database: PostgreSQL database manager
-        ingestion: Internet Archive ingestion service
     """
     if not DATABASE_URL:
         raise RuntimeError("UT-VL DATABASE_URL is not configured.")
-    
-    database=UTVLDatabase(
+
+    database = UTVLDatabase(
         database_url=DATABASE_URL,
         min_pool_size=2,
         max_pool_size=10,
         acquire_timeout=10.0,
     )
+
     database.open()
     database.initialize()
 
-    ingestion=MITopencoursewareingestion(
-        database,
-        timeout=15.0,
-    )
-    logging.error(
-        "UT-VL DEBUG: class=%s, build_playable_url=%s",
-        type(ingestion).__name__,
-        hasattr(ingestion, "build_playable_url")
-    )
-    return database,ingestion
+    return database
+
+class MITopencoursewareingestion:
+    def __init__(self, database, timeout=15):
+        self.database = database
+        self.timeout = timeout
+        def get_mit_video_resource(videos):
+    """
+    Extract the playable HLS source from an MIT video record.
+    """
+    if not isinstance(video,dict):
+        raise TypeError("Videos must be in a dictionary.")
+        
+        sources=video.get("sources") or []
+
+        for source in sources:
+            url=sources.get("src")
+
+            if url and sources.get("type")=="application/x-mpegURL":
+                return url
+                
+        raise ValueError("No playable MIT HLS source found.")
+        
+def utvl_play_video(video):
+    if not video:
+        st.info("Select a video to start learning.")
+        return
+    try:
+        video_url = get_mit_video_resource(video)
     
+    if not video_url:
+        st.error("Video source URL is missing.")
+        return
+
+st.write("MIT video URL:", video_url)
+st.write("Video format:", video_url.split("?")[0].split(".")[-1])
+
 st.markdown("""
     <style>
     [class*="st-key-ionex_tap_"] button {
@@ -2622,36 +2406,6 @@ def get_mit_open_source_ware_video_url(identifier):
                 f"{quote(name,safe='/')}"
 )
     return None
-def get_mit_video_resource(videos):
-    """
-    Extract the playable HLS source from an MIT video record.
-    """
-    if not isinstance(video,dict):
-        raise TypeError("Videos must be in a dictionary.")
-        
-        sources=video.get("sources") or []
-
-        for source in sources:
-            url=sources.get("src")
-
-            if url and sources.get("type")=="application/x-mpegURL":
-                return url
-                
-        raise ValueError("No playable MIT HLS source found.")
-        
-def utvl_play_video(video):
-    if not video:
-        st.info("Select a video to start learning.")
-        return
-    try:
-        video_url = get_mit_video_resource(video)
-    
-    if not video_url:
-        st.error("Video source URL is missing.")
-        return
-
-st.write("MIT video URL:", video_url)
-st.write("Video format:", video_url.split("?")[0].split(".")[-1])
 
 def play_video_doscover():
     st.markdown(
