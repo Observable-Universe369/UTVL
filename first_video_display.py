@@ -1941,7 +1941,7 @@ def utvl_video_cards(videos):
                 
                 thumbnail= (
                     video.get("thumbnail_url")
-                    video.get("thumbnail")
+                    or video.get("thumbnail")
                     or video.get("poster")
                 )
                 
