@@ -2208,10 +2208,10 @@ def render_utvl_discover(videos):
           get("video_id")
           or get("identifier")
           or str(index)
-        )
-        with columns[index % 2]:
-            st.markdown(
-                f"""
+      )
+      with columns[index % 2]:
+          st.markdown(
+              f"""
                 <div class="utvl-video-card">
                     <img class="utvl-thumbnail"
                          src="{thumbnail}"
@@ -2234,15 +2234,7 @@ def render_utvl_discover(videos):
             ):
                 st.session_state["utvl_selected_video"] = video
                 st.rerun()
-        if st.button(
-            "▶",
-            key = f"utvl_open_video_{video_id}",
-            use_container_width=True,
-            help="Play_video"
-            ):
-                st.session_state["utvl_selected_video"]=video
-                st.rerun()
-            
+        
 # ==========================================
 # IONEX VIDEO DISCOVERY INTEGRATION
 # ==========================================
