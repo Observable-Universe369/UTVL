@@ -1553,7 +1553,7 @@ def get_mit_video_resource(videos):
                 
         raise ValueError("No playable MIT HLS source found.")
             
- @staticmethod       
+@staticmethod       
 def utvl_play_video(video):
     if not video:
         st.info("Select a video to start learning.")
