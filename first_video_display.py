@@ -1965,21 +1965,21 @@ def utvl_video_cards(videos):
 
                 if video_url:
                 
-                        safe_url=html.escape(video_url,quote=True)
+                    safe_url=html.escape(video_url,quote=True)
     
-                        safe_title=html.escape(str(title or "untitled_video"))
+                    safe_title=html.escape(str(title or "untitled_video"))
 
-                        safe_category=html.escape(str(category or"Learning" ))
+                    safe_category=html.escape(str(category or"Learning" ))
 
-                        safe_channel=html.escape(str(channel or "Unknown_channel"))
+                    safe_channel=html.escape(str(channel or "Unknown_channel"))
 
-                        safe_views=html.escape(str(format_views(views) or "Views_Unavailable"))
+                    safe_views=html.escape(str(format_views(views) or "Views_Unavailable"))
 
-                        safe_age=html.escape(str(video_published_age(published) or "Data_Unavailable"))
+                    safe_age=html.escape(str(video_published_age(published) or "Data_Unavailable"))
 
-                        safe_description=html.escape(str(description)[:40])
+                    safe_description=html.escape(str(description)[:40])
 
-                        thumbnail_html = ""
+                    thumbnail_html = ""
                     
                     if thumbnail:
                         safe_thumbnail = html.escape(str(thumbnail), quote=True)
@@ -1989,7 +1989,7 @@ def utvl_video_cards(videos):
                             'alt="Video thumbnail">'
                         )
                     st.markdown(
-                        f"""
+                            f"""
                             <div class="utvl-video-card">
                                 {thumbnail_html}
 
@@ -1998,29 +1998,29 @@ def utvl_video_cards(videos):
                                 <div class="utvl-video-category">
                                 {safe_category}
                                 </div>
-                            <div class="utvl-video-title">
-                            {safe_title}
-                            </div>
+                                <div class="utvl-video-title">
+                                {safe_title}
+                                </div>
 
-                            <div class="utvl-video-meta">
-                            {safe_channel} · {safe_views}
-                            </div>
+                                <div class="utvl-video-meta">
+                                {safe_channel} · {safe_views}
+                                </div>
 
-                            <div class="utvl-video-meta">
-                            {safe_age}
-                            </div>
+                                <div class="utvl-video-meta">
+                                {safe_age}
+                                </div>
 
-                        <div class="utvl-video-description"
-                            style="font-size:12px;
-                                line-height:1.4;
-                                color:#9CA3AF;
-                                max-height:2.8em;
-                                overflow:hidden;">
-                                {safe_description}
-                            </div>
+                            <div class="utvl-video-description"
+                                style="font-size:12px;
+                                    line-height:1.4;
+                                    color:#9CA3AF;
+                                    max-height:2.8em;
+                                    overflow:hidden;">
+                                    {safe_description}
+                                </div>
 
+                                </div>
                             </div>
-                        </div>
                         """,
                     unsafe_allow_html=True,
                 )
