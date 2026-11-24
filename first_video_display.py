@@ -1941,7 +1941,7 @@ def utvl_video_cards(videos):
 
                 if not thumbnail and isinstance(thumbnail,list):
                     thumbnails=thumbnails[0].get("cloudfront_url")
-            )
+            
                 st.write("THUMBNAIL URL:", thumbnail)
                 
                 st.write("THUMBNAIL EXISTS:", bool(thumbnail))
