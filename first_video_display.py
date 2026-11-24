@@ -1578,7 +1578,7 @@ class MITopencoursewareingestion:
         for source in sources:
             url=source.get("src")
             
-            if url and sources.get("type")=="application/x-mpegURL":
+            if url and source.get("type")=="application/x-mpegURL":
                 return url
                 
         raise ValueError("No playable MIT HLS source found.")
