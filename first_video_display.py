@@ -2265,6 +2265,8 @@ def utvl_load_first_video(
     query = query.strip()
     
     database,ingestion=initialize_video_services()
+    
+    result = ingestion.retrieve_mit_video()
 
     st.write("MIT response keys:", list(result.keys()))
     st.write("MIT API total count:", result.get("count"))
@@ -2283,8 +2285,6 @@ def utvl_load_first_video(
         )
     videos = result.get("results",[])
     
-    result = ingestion.retrieve_mit_video()
-
     if not isinstance(result, dict):
         raise TypeError(
             "Video discovery must return a dictionary."
