@@ -1591,12 +1591,11 @@ class MITopencoursewareingestion:
             if not video_url:
                 st.error("Video source URL is missing.")
                 return
-
+            st.video(video_url)
+                
             st.write("MIT video URL:", video_url)
             st.write("Video format:", video_url.split("?")[0].split(".")[-1])
 
-            st.video(video_url)
-        
         except Exception:
             logging.exception("MIT video playback failed.")
             st.error("Unable to load the MIT video.")
