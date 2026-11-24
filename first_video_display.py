@@ -2277,7 +2277,20 @@ def utvl_load_first_video(
 
     videos = result.get("results",[])
     st.write("Videos retrieved:", len(videos))
-    
+    st.write("INGESTION TYPE:", type(ingestion))
+    st.write("INGESTION CLASS:", type(ingestion).__name__)
+    st.write("METHOD EXISTS:", hasattr(ingestion, "retrieve_mit_video"))
+    st.write(
+        "AVAILABLE METHODS:",
+        [name for name in dir(ingestion) if "mit" in name.lower()]
+    )
+
+    if not hasattr(ingestion, "retrieve_mit_video"):
+        raise AttributeError(
+            "The initialized ingestion object does not contain retrieve_mit_video."
+        )
+
+    result = ingestion.retrieve_mit_video()
     if not videos:
         return []
         result = ingestion.retrieve_mit_videos()
