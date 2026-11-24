@@ -1884,7 +1884,7 @@ def utvl_video_cards(videos):
         implement video playback.
     """
     if isinstance(videos,dict):
-        videos = videos.get("items",[])
+        videos = videos.get("results",[])
 
     if not videos:
         st.info(
