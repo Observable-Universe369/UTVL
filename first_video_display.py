@@ -1932,6 +1932,7 @@ def utvl_video_cards(videos):
                     "published_at",
                     video.get("published_date")
                 )
+                
                 thumbnail=video.get("thumbnail_url")
                 
                 if not thumbnail:
@@ -1956,41 +1957,42 @@ def utvl_video_cards(videos):
                     or video.get("url")
                     or video.get("video_url")
                 )
-            
-                safe_url=html.escape(video_url,quote=True)
+                if video_url:
+                
+                    safe_url=html.escape(video_url,quote=True)
 
-                safe_title=html.escape(str(title or "untitled_video"))
+                    safe_title=html.escape(str(title or "untitled_video"))
 
-                safe_category=html.escape(str(category or"Learning" ))
+                    safe_category=html.escape(str(category or"Learning" ))
 
-                safe_channel=html.escape(str(channel or "Unknown_channel"))
+                    safe_channel=html.escape(str(channel or "Unknown_channel"))
 
-                safe_views=html.escape(str(format_views(views) or "Views_Unavailable"))
+                    safe_views=html.escape(str(format_views(views) or "Views_Unavailable"))
 
-                safe_age=html.escape(str(video_published_age(published) or "Data_Unavailable"))
+                    safe_age=html.escape(str(video_published_age(published) or "Data_Unavailable"))
 
-                safe_description=html.escape(str(description)[:40])
+                    safe_description=html.escape(str(description)[:40])
 
-                thumbnail_html = ""
+                    thumbnail_html = ""
                     
-                safe_thumbnail = html.escape(str(thumbnail or ""), quote=True)
+                    safe_thumbnail = html.escape(str(thumbnail or ""), quote=True)
 
-                if safe_thumbnail:
-                    thumbnail_html = (
-                    f'<img src="{safe_thumbnail}" '
-                    'class="utvl-video-thumbnail" '
-                    'alt="Video thumbnail">'
-                )
-                st.markdown(
-                    f"""
-                        <div class="utvl-video-card">
-                            {thumbnail_html}
+                    if safe_thumbnail:
+                        thumbnail_html = (
+                            f'<img src="{safe_thumbnail}" '
+                            'class="utvl-video-thumbnail" '
+                            'alt="Video thumbnail">'
+                        )
+                    st.markdown(
+                        f"""
+                            <div class="utvl-video-card">
+                                {thumbnail_html}
 
-                            <div class="utvl-video-content">
+                                <div class="utvl-video-content">
 
-                            <div class="utvl-video-category">
-                            {safe_category}
-                            </div>
+                                <div class="utvl-video-category">
+                                {safe_category}
+                                </div>
                             <div class="utvl-video-title">
                             {safe_title}
                             </div>
