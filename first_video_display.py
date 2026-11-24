@@ -1855,8 +1855,6 @@ def select_utvl_video(video):
     st.session_state["ionex_selected_video"]=video
     st.session_state["ionex_video_page"]="Video Workspace"
 
-
-
 def utvl_video_init():
     defaults = {
         "utvl_video_page": "Discover",
