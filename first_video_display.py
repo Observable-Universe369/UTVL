@@ -1595,7 +1595,9 @@ def initialize_video_services():
     database.open()
     database.initialize()
 
-    return database
+    ingestion = MITopencoursewareingestion(database)
+
+    return database , ingestion 
     
 st.markdown("""
     <style>
