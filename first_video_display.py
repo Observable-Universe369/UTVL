@@ -2353,7 +2353,7 @@ def render_utvl_load_first_video(
     
     selected_video=st.session_state["utvl_selected_video"]
     
-    utvl_play_video(selected_video)
+    MITopencoursewareingestion.utvl_play_video(selected_video)
     
     st.markdown("### Explore More")
 
