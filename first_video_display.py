@@ -1949,12 +1949,6 @@ def utvl_video_cards(videos):
                         
                 safe_thumbnail = html.escape(str(thumbnail,""), quote=True)
         
-                if thumbnail:
-                    st.image(thumbnail_url, width=300)
-                    
-                else:
-                    st.warning("MIT did not provide a thumbnail URL.")
-
                 st.write("THUMBNAIL URL:", thumbnail)
                 
                 st.write("THUMBNAIL EXISTS:", bool(thumbnail))
@@ -1964,6 +1958,7 @@ def utvl_video_cards(videos):
                     or video.get("url")
                     or video.get("video_url")
                 )
+                
                 if video_url:
                     safe_url=html.escape(video_url,quote=True)
 
