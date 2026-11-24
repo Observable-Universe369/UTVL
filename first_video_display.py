@@ -2650,9 +2650,10 @@ def utvl_play_video(video):
         st.error("Video source URL is missing.")
         return
 
-    st.video(video_url) 
+st.write("MIT video URL:", video_url)
+st.write("Video format:", video_url.split("?")[0].split(".")[-1])
 
-def utvl_page_discover():
+def play_video_doscover():
     st.markdown(
     """
     <style>
