@@ -1586,7 +1586,7 @@ class MITopencoursewareingestion:
             st.info("Select a video to start learning.")
             return
         try:
-            video_url = get_mit_video_resource(video)
+            video_url = MITopencoursewareingestion.get_mit_video_resource(video)
     
             if not video_url:
                 st.error("Video source URL is missing.")
