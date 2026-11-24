@@ -2024,7 +2024,7 @@ def utvl_video_cards(videos):
                         """,
                     unsafe_allow_html=True,
                 )
-     utvl_video_cards(videos)
+utvl_video_cards(videos)
      
 utvl_home_ui()
 
