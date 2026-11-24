@@ -1570,15 +1570,18 @@ class MITopencoursewareingestion:
         if not isinstance(video,dict):
             raise TypeError("Videos must be in a dictionary.")
         
-            sources=video.get("sources") or []
+        sources=video.get("sources" , [] )
 
-            for source in sources:
-                url=source.get("src")
-
-                if url and sources.get("type")=="application/x-mpegURL":
-                    return url
+        if not isinstance(sources,list):
+            raise TypeError("MIT video sources must be a list.")
+            
+        for source in sources:
+            url=source.get("src")
+            
+            if url and sources.get("type")=="application/x-mpegURL":
+                return url
                 
-            raise ValueError("No playable MIT HLS source found.")
+        raise ValueError("No playable MIT HLS source found.")
             
     @staticmethod       
     def utvl_play_video(video):
@@ -2003,7 +2006,6 @@ if "utvl_video_page" not in st.session_state:
       st.session_state["utvl_video_page"]="Videos"
     
 page=st.session_state.page
-
 
 BG="#070910"
 PANEL="#0D111C"
