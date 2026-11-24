@@ -1539,7 +1539,6 @@ class MITOpensourcewareingestion:
     ".mov",
     ".m3u8",
     )
-    
     def __init__(self,database,timeout=15):
         self.database=database
         self.timeout=timeout
