@@ -536,7 +536,7 @@ def utvl_home_ui():
             "Explore search results →",
             key="utvl_home_search_submit"
         ):
-            st.session_state.page = "Discover"
+            st.session_state.page = "Videos"
             st.rerun()
 
 
@@ -1645,51 +1645,26 @@ VIDEO_CATEGORIES = [
 ]
 
 def select_utvl_video(video):
-    st.session_state["ionex_selected_video"]=video
-    st.session_state["ionex_video_page"]="Video Workspace"
-
-def utvl_video_init():
-    defaults = {
-        "utvl_video_page": "Discover",
-        "utvl_video_query": "",
-        "ionex_video_category": "All",
-        "ionex_video_goal": "",
-        "ionex_video_duration": "Any duration",
-        "ionex_video_mood": "Curious",
-        "ionex_selected_video": None,
-        "ionex_video_history": [],
-        "ionex_video_saved": [],
-        "ionex_video_playlists": {"Growth Queue": []},
-        "ionex_video_notes": {},
-        "ionex_video_feedback": {},
-        "ionex_video_clip_start": 0,
-        "ionex_video_clip_end": 60,
-        "ionex_creator_title": "",
-        "ionex_creator_description": "",
-        "ionex_creator_type": "Informational video",
-        "ionex_creator_prompt": "",
-        "ionex_live_query": "",
-    }
-    for key,value in defaults.items():
-        if key not in st.session_state:
-            st.session_state[key]=value 
+    st.session_state["utvl_selected_video"]=video
+    st.session_state["utvl_video_page"]="Video Workspace"
+    
 
 def utvl_tap(label, action, key):
-    """Reusable text-style tap that can trigger IONEX Python actions."""
-    with st.container(key=f"ionex_tap_{key}"):
+    """Reusable text-style tap that can trigger UTVL Python actions."""
+    with st.container(key=f"utvl_tap_{key}"):
         return st.button(
             label,
-            key=f"ionex_tap_button_{key}",
+            key=f"utvl_tap_button_{key}",
             on_click=action,
             type="tertiary",
         )
 def utvl_hero(eyebrow, title, description):
     st.markdown(
         f"""
-        <div class="ionex-hero">
-            <div class="ionex-eyebrow">{escape(eyebrow)}</div>
+        <div class="utvl-hero">
+            <div class="utvl-eyebrow">{escape(eyebrow)}</div>
             <h1>{escape(title)}</h1>
-            <div class="ionex-description">
+            <div class="utvl-description">
                 {escape(description)}
             </div>
         </div>
@@ -1700,10 +1675,10 @@ def utvl_hero(eyebrow, title, description):
 def utvl_card(tag, title, description):
     st.markdown(
         f"""
-        <div class="ionex-card">
-            <div class="ionex-card-tag">{escape(tag)}</div>
-            <div class="ionex-card-title">{escape(title)}</div>
-            <div class="ionex-card-copy">{escape(description)}</div>
+        <div class="utvl-card">
+            <div class="utvl-card-tag">{escape(tag)}</div>
+            <div class="utvl-card-title">{escape(title)}</div>
+            <div class="utvl-card-copy">{escape(description)}</div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -1712,10 +1687,10 @@ def utvl_card(tag, title, description):
 def utvl_service_notice(feature):
     st.info(
         f"{feature} interface is ready. Connect the existing "
-        "IONEX service to make this action operational."
+        "UTVL service to make this action operational."
     )
     
-    return  utvl_video_cards
+    return utvl_video_cards
 
 def format_views(value):
     if value is None:
@@ -1999,7 +1974,7 @@ utvl_home_ui()
 if "page" not in st.session_state:
     st.session_state.page="Videos"
     
-if "utvl_video_page"not in st.session_state:
+if "utvl_video_page" not in st.session_state:
       st.session_state["utvl_video_page"]="Videos"
     
 page=st.session_state.page
@@ -2070,6 +2045,11 @@ def __init__(self) -> None:
         "Knowledge_Documentaries",
     ],
     }
+    
+    for key,value in defaults.items():
+        if key not in st.session_state:
+            st.session_state[key]=value 
+            
 def inject_style(
     BG: str = BG,
     PANEL: str = PANEL,
