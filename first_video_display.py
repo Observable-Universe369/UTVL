@@ -2271,6 +2271,7 @@ def utvl_load_first_video(
     database,ingestion=initialize_video_services()
 
     result= ingestion.retrieve_mit_video()
+    
     if not isinstance(result, dict):
         raise TypeError(
             "Video discovery must return a dictionary."
