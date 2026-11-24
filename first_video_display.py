@@ -1527,30 +1527,6 @@ class UTVLDatabase:
             )
 
             return cursor.fetchone() is not None
-            
-
-@st.cache_resource
-def initialize_video_services():
-    """
-    Initialize and reuse UT-VL database infrastructure.
-
-    Returns:
-        database: PostgreSQL database manager
-    """
-    if not DATABASE_URL:
-        raise RuntimeError("UT-VL DATABASE_URL is not configured.")
-
-    database = UTVLDatabase(
-        database_url=DATABASE_URL,
-        min_pool_size=2,
-        max_pool_size=10,
-        acquire_timeout=10.0,
-    )
-
-    database.open()
-    database.initialize()
-
-    return database
 
 class MITopencoursewareingestion:
     def __init__(self, database, timeout=15):
@@ -1593,7 +1569,30 @@ class MITopencoursewareingestion:
         except Exception:
             logging.exception("MIT video playback failed.")
             st.error("Unable to load the MIT video.")
+            
+@st.cache_resource
+def initialize_video_services():
+    """
+    Initialize and reuse UT-VL database infrastructure.
 
+    Returns:
+        database: PostgreSQL database manager
+    """
+    if not DATABASE_URL:
+        raise RuntimeError("UT-VL DATABASE_URL is not configured.")
+
+    database = UTVLDatabase(
+        database_url=DATABASE_URL,
+        min_pool_size=2,
+        max_pool_size=10,
+        acquire_timeout=10.0,
+    )
+
+    database.open()
+    database.initialize()
+
+    return database
+    
 st.markdown("""
     <style>
     [class*="st-key-ionex_tap_"] button {
