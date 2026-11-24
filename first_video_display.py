@@ -2225,11 +2225,11 @@ def render_utvl_discover(videos):
                 """,
             unsafe_allow_html=True,
             )
-            if st.button(
-                "▶",
-                key = f"utvl_open_video_{video_id}",
-                use_container_width=True,
-                help="Play_video"
+        if st.button(
+            "▶",
+            key = f"utvl_open_video_{video_id}",
+            use_container_width=True,
+            help="Play_video"
             ):
                 st.session_state["utvl_selected_video"]=video
                 st.rerun()
