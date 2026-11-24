@@ -2024,9 +2024,10 @@ def utvl_video_cards(videos):
                         """,
                     unsafe_allow_html=True,
                 )
-utvl_video_cards(videos)
      
 utvl_home_ui()
+
+utvl_video_cards(videos)
 
 if "page" not in st.session_state:
     st.session_state.page="Videos"
