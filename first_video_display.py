@@ -1573,7 +1573,7 @@ class MITopencoursewareingestion:
             sources=video.get("sources") or []
 
             for source in sources:
-                url=sources.get("src")
+                url=source.get("src")
 
                 if url and sources.get("type")=="application/x-mpegURL":
                     return url
