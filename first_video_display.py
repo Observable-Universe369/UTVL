@@ -2005,7 +2005,7 @@ def render_utvl_discover(videos):
           or video.get("identifier")
           or str(index)
       )
-      thumbnail=MITopenccoursewareingestion.get_mit_video_thumbnail(video)
+      thumbnail=MITopencoursewareingestion.get_mit_video_thumbnail(video)
 
       if thumbnail_url:
           st.image(thumbnail, use_container_widtht=True)
