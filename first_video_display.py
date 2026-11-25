@@ -2015,7 +2015,7 @@ def render_utvl_discover(videos):
               f"""
                 <div class="utvl-video-card">
                     <img class="utvl-thumbnail"
-                         src="{thumbnail}"
+                         src="{thumbnail_url}"
                          alt="Video thumbnail">
                     <div class="utvl-video-info">
                         <div class="utvl-video-category">{category}</div>
