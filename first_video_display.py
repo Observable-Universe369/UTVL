@@ -1480,7 +1480,8 @@ class MITopencoursewareingestion:
         )
         params={
             "include_in_learn":"true",
-            "for_shorts":"false"
+            "for_shorts":"false",
+            "page_size":25
         }
         next_url=endpoint
         session=requests.Session()
