@@ -2001,8 +2001,8 @@ def render_utvl_discover(videos):
           str(video.get("title", "Untitled video"))
       )
       video_id=(
-          get("video_id")
-          or get("identifier")
+          video.get("video_id")
+          or video.get("identifier")
           or str(index)
       )
       thumbnail=MITopenccoursewareingestion.get_mit_video_thumbnail(video)
