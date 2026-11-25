@@ -1589,8 +1589,7 @@ def initialize_video_services():
     database.open()
     database.initialize()
 
-    ingestion = MITopencoursewareingestion(database)
-    st.write("Videos retrieved:", len(videos))    
+    ingestion = MITopencoursewareingestion(database) 
     return database , ingestion 
     
 st.markdown("""
