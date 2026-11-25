@@ -1054,13 +1054,18 @@ class UTVLDatabase:
 
     def initialize(self) -> None:
         """
-        Create Utility Video tables and their indexes.
+        Initialize UT-VL database schema safely.
         """
 
         with self.transaction() as connection:
 
+            # Serialize schema initialization across app processes.
+            connection.execute(
+                "SELECT pg_advisory_xact_lock(74123, 1)"
+        )
+
             connection.execute("""
-            CREATE TABLE IF NOT EXISTS utility_videos (
+                CREATE TABLE IF NOT EXISTS utility_videos (
                 video_id TEXT NOT NULL,
                 source TEXT NOT NULL,
                 source_url TEXT NOT NULL,
@@ -1110,20 +1115,17 @@ class UTVLDatabase:
         """)
 
         connection.execute("""
-            CREATE INDEX IF NOT EXISTS
-                idx_utility_videos_category
+            CREATE INDEX IF NOT EXISTS idx_utility_videos_category
             ON utility_videos (category);
         """)
 
         connection.execute("""
-            CREATE INDEX IF NOT EXISTS
-                idx_utility_videos_approved_featured
+            CREATE INDEX IF NOT EXISTS idx_utility_videos_approved_featured
             ON utility_videos (approved, featured);
         """)
 
         connection.execute("""
-            CREATE INDEX IF NOT EXISTS
-                idx_utility_videos_updated
+            CREATE INDEX IF NOT EXISTS idx_utility_videos_updated
             ON utility_videos (updated_at DESC);
         """)
 
