@@ -1988,8 +1988,9 @@ def render_utvl_discover(videos):
           continue
      
       channel = html.escape(
-          str(get("channel_name") or video.get("channel") or "Unknown channel")))
-        )
+          str(get("channel_name") or video.get("channel") or "Unknown channel"))
+      )
+        
       
       category = html.escape(
           str(get("category", "Knowledge"))
