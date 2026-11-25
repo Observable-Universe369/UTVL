@@ -1518,7 +1518,7 @@ class MITopencoursewareingestion:
         
     @staticmethod
     def get_mit_video_thumbnail(video):
-        thumbnails=video.get("videothumbnail_set,[])
+        thumbnails=video.get("videothumbnail_set",[])
 
         if not thumbnails:
             return None
