@@ -1578,7 +1578,7 @@ class MITopencoursewareingestion:
         except Exception as exc:
             logging.exception("MIT video playback failed.")
             st.error(f"Playback failure: {type(exc).__name__}")
-
+@st.cache_resource
 def initialize_video_services():
     """
     Initialize and reuse UT-VL database infrastructure.
