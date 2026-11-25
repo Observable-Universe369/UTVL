@@ -1879,37 +1879,32 @@ def utvl_video_cards(videos):
                 safe_age = html.escape(str(video_published_age(published) or "Date Unavailable"))
                 safe_description = html.escape(description[:80])
 
-                thumbnail = (
-                   video.get("thumbnail_url")
-                   or video.get("thumbnail")
-                   or video.get("poster")
-                )
+               thumbnail = video.get("thumbnail_url")
+               st.write("VIDEO KEYS:", list(video.keys()))
+               st.write("THUMBNAIL URL:", repr(thumbnail))
 
-                if isinstance(thumbnail, dict):
-                    thumbnail = (
-                        thumbnail.get("url")
-                        or thumbnail.get("src")
-                        or thumbnail.get("cloudfront_url")
-                )
-
-                if not thumbnail:
-                  thumbnails = video.get("videothumbnail_set", [])
-
-                if isinstance(thumbnails, list) and thumbnails:
-                    thumbnail = thumbnails[0].get("cloudfront_url")
-
-                st.write("THUMBNAIL VALUE:", thumbnail)
-                st.write("THUMBNAIL TYPE:", type(thumbnail))
-
-                if thumbnail:
-                    st.image(thumbnail, use_container_width=True)
-                # Wrap title in link if video_url exists
-                    if video_url:
-                        safe_url = html.escape(str(video_url), quote=True)
-                        title_html = f'<a href="{safe_url}" target="_blank" style="text-decoration:none; color:inherit;">{safe_title}</a>'
+            if thumbnail and isinstance(thumbnail, str):
+                try:
+                    response = requests.get(
+                        thumbnail,
+                        timeout=15,
+                        headers={"User-Agent": "Mozilla/5.0"}
+                     )
+                    st.write("HTTP STATUS:", response.status_code)
+                    
+                    st.write("CONTENT TYPE:", response.headers.get("Content-Type"))
+                    st.write("IMAGE SIZE:", len(response.content), "bytes")
+            
+                    if response.ok and response.headers.get("Content-Type", "").startswith("image/"):
+                        st.image(response.content, use_container_width=True)
                     else:
-                        title_html = safe_title
+                        st.error("The URL did not return a usable image.")
 
+                except Exception as e:
+                    st.exception(e)
+            else:
+                st.error("Thumbnail URL is missing or is not a string.")
+                
                 # Render single unified card
                 st.markdown(
                   f"""
