@@ -1508,7 +1508,7 @@ class MITopencoursewareingestion:
 
             next_url=result.get("next")
         
-            if next_url not Noe and not isintance(next_url,str):
+            if next_url not None and not isintance(next_url,str):
                 raise typeError("Invalid MIR Pagination.")
         
             params= None
