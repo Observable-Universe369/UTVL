@@ -1879,31 +1879,31 @@ def utvl_video_cards(videos):
                 safe_age = html.escape(str(video_published_age(published) or "Date Unavailable"))
                 safe_description = html.escape(description[:80])
 
-               thumbnail = video.get("thumbnail_url")
-               st.write("VIDEO KEYS:", list(video.keys()))
-               st.write("THUMBNAIL URL:", repr(thumbnail))
+                thumbnail = video.get("thumbnail_url")
+                st.write("VIDEO KEYS:", list(video.keys()))
+                st.write("THUMBNAIL URL:", repr(thumbnail))
 
-            if thumbnail and isinstance(thumbnail, str):
-                try:
-                    response = requests.get(
-                        thumbnail,
-                        timeout=15,
-                        headers={"User-Agent": "Mozilla/5.0"}
-                     )
-                    st.write("HTTP STATUS:", response.status_code)
+                if thumbnail and isinstance(thumbnail, str):
+                    try:
+                        response = requests.get(
+                            thumbnail,
+                            timeout=15,
+                            headers={"User-Agent": "Mozilla/5.0"}
+                         )
+                        st.write("HTTP STATUS:", response.status_code)
                     
-                    st.write("CONTENT TYPE:", response.headers.get("Content-Type"))
-                    st.write("IMAGE SIZE:", len(response.content), "bytes")
+                        st.write("CONTENT TYPE:", response.headers.get("Content-Type"))
+                        st.write("IMAGE SIZE:", len(response.content), "bytes")
             
-                    if response.ok and response.headers.get("Content-Type", "").startswith("image/"):
-                        st.image(response.content, use_container_width=True)
-                    else:
-                        st.error("The URL did not return a usable image.")
+                        if response.ok and response.headers.get("Content-Type", "").startswith("image/"):
+                            st.image(response.content, use_container_width=True)
+                        else:
+                            st.error("The URL did not return a usable image.")
 
-                except Exception as e:
-                    st.exception(e)
-            else:
-                st.error("Thumbnail URL is missing or is not a string.")
+                    except Exception as e:
+                        st.exception(e)
+                else:
+                    st.error("Thumbnail URL is missing or is not a string.")
                 
                 # Render single unified card
                 st.markdown(
