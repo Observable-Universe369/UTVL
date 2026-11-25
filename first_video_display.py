@@ -1521,7 +1521,7 @@ class MITopencoursewareingestion:
         if not isinstance(video,dict):
             raise TypeError("Video must be a dictionary.")
 
-         thumbnail=(
+        thumbnail=(
             video.get("thumbnail_url")
             or video.get("thumbnail")
             or video.get("poster")
