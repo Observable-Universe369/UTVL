@@ -29,6 +29,8 @@ from urllib.parse import urlencode,parse_qs,quote,urlparse
 from urllib.request import Request,urlopen
 from copy import deepcopy
 from typing import Any 
+import base64
+
 
 st.set_page_config(
     page_title="utvl", 
@@ -2396,6 +2398,8 @@ with mood_col:
             "Describe what you'd like to learn ,Tell what is your mind working on..."),
         key="utvl_video_context",
     )
+active_page=utvl_home_ui()
+
 video_page = st.session_state.get("utvl_video_page","Videos")
 
 if video_page == "Videos":
