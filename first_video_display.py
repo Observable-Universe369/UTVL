@@ -1520,6 +1520,9 @@ class MITopencoursewareingestion:
         
             params= None
             
+        finally:
+            st.closes()
+            
     @staticmethod
     def get_mit_video_resource(video):
         """
