@@ -1783,169 +1783,6 @@ def video_published_age(value):
     except (TypeError,ValueError,OverflowError):
         return None
 
-def utvl_video_cards(videos):
-    """
-    Render supplied video records as IONEX interface cards.
-
-    Processes a collection of video metadata records and
-    displays them in a two-column Streamlit layout.
-
-    Extracts available video information, including title,
-    category, description, channel, view count, publication
-    date and thumbnail URL.
-
-    Escapes dynamic text and URL values before inserting
-    them into the HTML card markup.
-
-    If no video records are supplied, displays an
-    informational message and stops rendering.
-
-    Args:
-        videos (list[dict]):
-            Collection of video records to display.
-            Records may contain fields such as video_id,
-            title, channel_name, category, description,
-            source_url, view_count, published_at and
-            thumbnail_url.
-
-    Returns:
-        None:
-            Renders video cards directly through Streamlit.
-
-    Raises:
-        TypeError:
-            If videos is not an iterable collection
-            compatible with the expected video records.
-
-        Exception:
-            May propagate errors from Streamlit rendering
-            or video metadata processing.
-
-    Notes:
-        Uses two columns to organize video cards.
-
-        Supports metadata supplied by the IONEX video
-        ingestion and discovery pipeline.
-
-        This function displays video metadata and card
-        markup. It does not discover videos, persist
-        records, calculate recommendation scores or
-        implement video playback.
-    """
-    st.error("DEBUG: UTVL_VIDEO_CARDS FUNCTION EXECUTED")
-    st.write("INPUT TYPE:", type(videos))
-    st.write("INPUT DATA:", videos)
-    st.write("NORMALIZED TYPE:", type(videos))
-    st.write("VIDEO COUNT:", len(videos) if isinstance(videos, list) else "Not a list")
-    
-    if isinstance(videos, dict):
-        videos = videos.get("results", [])
-
-    if not isinstance(videos, list) or not videos:
-        st.info("No video results are available.")
-        return
-
-    for start in range(0, len(videos), 2):
-        cols = st.columns(2)
-
-        for col, video in zip(cols, videos[start : start + 2]):
-            with col:
-                title = str(video.get("title") or "Untitled Video")
-                category = str(video.get("category") or "Learning")
-                description = str(video.get("description") or "")
-
-                channel = (
-                    video.get("channel_name")
-                    or video.get("channel_title")
-                    or video.get("untitled_channel")
-                    or video.get("unknown_title")
-                    or "Unknown Channel"
-                )
-
-                views = (
-                    video.get("view_count")
-                    or video.get("view_Count")
-                    or video.get("views:")
-                )
-
-                published = video.get("published_at") or video.get("published_date")
-
-                # Extract thumbnail cleanly
-                thumbnail = (
-                    video.get("thumbnail_url")
-                    or video.get("thumbnail")
-                    or video.get("poster")
-                )
-                if not thumbnail:
-                    thumbnails = video.get("videothumbnail_set", [])
-                    if isinstance(thumbnails, list) and thumbnails:
-                        thumbnail = thumbnails[0].get("cloudfront_url")
-
-                video_url = (
-                    video.get("source_url")
-                    or video.get("url")
-                    or video.get("video_url")
-                )
-
-                # Escape all dynamic values
-                safe_title = html.escape(title)
-                safe_category = html.escape(category)
-                safe_channel = html.escape(str(channel))
-                safe_views = html.escape(str(format_views(views) or "Views Unavailable"))
-                safe_age = html.escape(str(video_published_age(published) or "Date Unavailable"))
-                safe_description = html.escape(description[:80])
-
-                thumbnail = video.get("thumbnail_url")
-                st.write("VIDEO KEYS:", list(video.keys()))
-                st.write("THUMBNAIL URL:", repr(thumbnail))
-
-                if thumbnail and isinstance(thumbnail, str):
-                    try:
-                        response = requests.get(
-                            thumbnail,
-                            timeout=15,
-                            headers={"User-Agent": "Mozilla/5.0"}
-                         )
-                        st.write("HTTP STATUS:", response.status_code)
-                    
-                        st.write("CONTENT TYPE:", response.headers.get("Content-Type"))
-                        st.write("IMAGE SIZE:", len(response.content), "bytes")
-            
-                        if response.ok and response.headers.get("Content-Type", "").startswith("image/"):
-                            st.image(response.content, use_container_width=True)
-                        else:
-                            st.error("The URL did not return a usable image.")
-
-                    except Exception as e:
-                        st.exception(e)
-                else:
-                    st.error("Thumbnail URL is missing or is not a string.")
-                
-                # Render single unified card
-                st.markdown(
-                  f"""
-                    <div class="utvl-video-card">
-                        {thumbnail_html}
-                        <div class="utvl-video-content">
-                            <div class="utvl-video-category">{safe_category}</div>
-                            <div class="utvl-video-title">{title_html}</div>
-                            <div class="utvl-video-meta">{safe_channel} · {safe_views}</div>
-                            <div class="utvl-video-meta">{safe_age}</div>
-                            <div class="utvl-video-description"
-                                style="font-size:12px;
-                                       line-height:1.4;
-                                       color:#9CA3AF;
-                                       max-height:2.8em;
-                                       overflow:hidden;">
-                                {safe_description}
-                            </div>
-                        </div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
-                )
-utvl_home_ui()
-
 if "page" not in st.session_state:
     st.session_state.page="Videos"
     
@@ -2147,25 +1984,34 @@ def render_utvl_discover(videos):
   columns = st.columns(2, gap="medium")
 
   for index, video in enumerate(videos):
-      if isinstance(video, dict):
-          get = video.get
-      else:
-          get = lambda key, default=None: getattr(
-              video, key, default
-            )
+      if not isinstance(video, dict):
+          continue
+     
       channel = html.escape(
           str(get("channel_name", get("channel", "Unknown channel")))
         )
-      category = html.escape(str(get("category", "Knowledge")))
-      thumbnail = html.escape(str(get("thumbnail", "")), quote=True)
-      video_url = html.escape(str(get("source_url", "")), quote=True)
-      title = html.escape(str(get("title", "Untitled video")))
-        
+      
+      category = html.escape(
+          str(get("category", "Knowledge"))
+      )
+      
+      video_url = html.escape(
+          str(get("source_url", "")),
+          quote=True)
+      
+      title = html.escape(
+          str(get("title", "Untitled video"))
+      )
       video_id=(
           get("video_id")
           or get("identifier")
           or str(index)
       )
+      thumbnail=MITopenccoursewareingestion.get_mit_video_thumbnail(video)
+
+      if thumbnail_url:
+          st.image(thumbnail, use_container_widtht=True)
+          
       with columns[index % 2]:
           st.markdown(
               f"""
