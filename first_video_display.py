@@ -30,7 +30,7 @@ from urllib.request import Request,urlopen
 from copy import deepcopy
 from typing import Any 
 import base64
-
+from textwrap import dedent
 
 st.set_page_config(
     page_title="utvl", 
@@ -65,7 +65,7 @@ def utvl_home_ui():
     # DESIGN SYSTEM
     # ------------------------------------------------------------
 
-    st.markdown(f"""
+    st.markdown(dedent(f"""
     <style>
 
     :root {{
@@ -404,7 +404,7 @@ def utvl_home_ui():
     }}
 
     </style>
-    """, unsafe_allow_html=True)
+    """),unsafe_allow_html=True)
 
     # ============================================================
     # SIDEBAR BRANDING
@@ -519,7 +519,7 @@ def utvl_home_ui():
 
             with icon_col:
 
-                st.markdown(
+                st.markdown(dedent(
                     f"""
                     <div style="
                         height:48px;
@@ -532,7 +532,7 @@ def utvl_home_ui():
                     ">
                         {utvl_icon_svg(page)}
                     </div>
-                    """,
+                    """),
                     unsafe_allow_html=True
                 )
 
@@ -558,14 +558,14 @@ def utvl_home_ui():
     top_left, top_right = st.columns([7, 1])
 
     with top_left:
-        st.markdown("""
+        st.markdown(dedent("""
         <div class="utvl-top-label">
             YOUR KNOWLEDGE. YOUR UNIVERSE.
         </div>
-        """, unsafe_allow_html=True)
+        """), unsafe_allow_html=True)
 
     with top_right:
-        st.markdown("""
+        st.markdown(dedent("""
         <div style="
             text-align:right;
             color:#67E8F9;
@@ -573,7 +573,7 @@ def utvl_home_ui():
             padding-top:4px;">
             ✦ UT-VL
         </div>
-        """, unsafe_allow_html=True)
+        """), unsafe_allow_html=True)
 
     search_query = st.text_input(
         "Search videos",
@@ -586,7 +586,7 @@ def utvl_home_ui():
     # HERO
     # ============================================================
 
-    st.markdown("""
+    st.markdown(dedent("""
     <section class="utvl-hero">
         <div class="utvl-hero-content">
             <div class="utvl-hero-tag">
@@ -610,7 +610,7 @@ def utvl_home_ui():
             </div>
         </div>
     </section>
-    """, unsafe_allow_html=True)
+    """),unsafe_allow_html=True)
 
 # ============================================================
 # END UT-VL VIDEO EXPERIENCE
