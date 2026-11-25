@@ -1986,17 +1986,19 @@ def render_utvl_discover(videos):
   for index, video in enumerate(videos):
       if not isinstance(video, dict):
           continue
-
+      channel = html.escape(
+          str(video.get("channel_name") or video.get("channel") or "Unknown channel")
+     )
       category = html.escape(
-          str(get("category", "Knowledge"))
+          str(video.get("category", "Knowledge"))
       )
       
       video_url = html.escape(
-          str(get("source_url", "")),
+          str(video.get("source_url", "")),
           quote=True)
       
       title = html.escape(
-          str(get("title", "Untitled video"))
+          str(video.get("title", "Untitled video"))
       )
       video_id=(
           get("video_id")
