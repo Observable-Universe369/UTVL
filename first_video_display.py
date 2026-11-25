@@ -1889,138 +1889,113 @@ def utvl_video_cards(videos):
     st.write("NORMALIZED TYPE:", type(videos))
     st.write("VIDEO COUNT:", len(videos) if isinstance(videos, list) else "Not a list")
     
-    if isinstance(videos,dict):
-        videos = videos.get("results",[])
-        
-    if not isinstance(videos,list) or not videos:
+    if isinstance(videos, dict):
+        videos = videos.get("results", [])
+
+    if not isinstance(videos, list) or not videos:
         st.info("No video results are available.")
         return
 
-    for start in range(0,len(videos),2):
-    
+    for start in range(0, len(videos), 2):
         cols = st.columns(2)
 
-        for col,video in zip(cols,videos[start:start+2]):
+        for col, video in zip(cols, videos[start : start + 2]):
             with col:
+                title = str(video.get("title") or "Untitled Video")
+                category = str(video.get("category") or "Learning")
+                description = str(video.get("description") or "")
 
-                title=str(
-                    video.get("title") 
-                    or "untitled_video"
-                    )
-
-                category=str(
-                    video.get("category") 
-                    or "Learning"
-                    )
-
-                description=str(
-                    video.get("description")
-                    or "")
-
-                score=str(
-                    video.get("score")
-                    )
-
-                channel=(
-                    video.get("channel_title")
+                channel = (
+                    video.get("channel_name")
+                    or video.get("channel_title")
                     or video.get("untitled_channel")
                     or video.get("unknown_title")
-                    or "unknown_channel"
-                )
-                
-                views = (
-                    video.get("view_Count")
-                    or video.get("views:")
-                    or video.get("view_count")
+                    or "Unknown Channel"
                 )
 
-                published = video.get(
-                    "published_at",
-                    video.get("published_date")
+                views = (
+                    video.get("view_count")
+                    or video.get("view_Count")
+                    or video.get("views:")
                 )
-                
-                thumbnail= (
+
+                published = video.get("published_at") or video.get("published_date")
+
+                # Extract thumbnail cleanly
+                thumbnail = (
                     video.get("thumbnail_url")
                     or video.get("thumbnail")
                     or video.get("poster")
                 )
-        
+
+                if not thumbnail:
+                    thumbnails = video.get("videothumbnail_set", [])
+                    if isinstance(thumbnails, list) and thumbnails:
+                        thumbnail = thumbnails[0].get("cloudfront_url")
+
                 video_url = (
                     video.get("source_url")
                     or video.get("url")
                     or video.get("video_url")
                 )
-    
-                if not thumbnail:
-                    thumbnails=video.get("videothumbnail_set",[])
-                if thumbnails:
-                    thumbnail=thumbnails[0].get("cloudfront_url")
+
+                # Escape all dynamic values
+                safe_title = html.escape(title)
+                safe_category = html.escape(category)
+                safe_channel = html.escape(str(channel))
+                safe_views = html.escape(str(format_views(views) or "Views Unavailable"))
+                safe_age = html.escape(str(video_published_age(published) or "Date Unavailable"))
+                safe_description = html.escape(description[:80])
+
+                # Build thumbnail HTML (with fallback placeholder if missing)
                 if thumbnail:
-                    st.image(thumbnail, use_container_width=True)
+                    safe_thumbnail = html.escape(str(thumbnail), quote=True)
+                    thumbnail_html = (
+                        f'<img src="{safe_thumbnail}" '
+                        'class="utvl-video-thumbnail" '
+                        'style="width:100%; border-radius:8px; object-fit:cover;" '
+                        'alt="Video thumbnail">'
+                    )
                 else:
-                    st.info("Thumbnail unavailable")
+                    thumbnail_html = (
+                        '<div class="utvl-video-thumbnail-placeholder" '
+                        'style="width:100%; height:140px; background:#1F2937; '
+                        'display:flex; align-items:center; justify-content:center; '
+                        'color:#9CA3AF; border-radius:8px; font-size:13px;">'
+                        'Thumbnail unavailable'
+                        '</div>'
+                    )
+
+                # Wrap title in link if video_url exists
                 if video_url:
-                
-                    safe_url=html.escape(video_url,quote=True)
-    
-                    safe_title=html.escape(str(title or "untitled_video"))
+                    safe_url = html.escape(str(video_url), quote=True)
+                    title_html = f'<a href="{safe_url}" target="_blank" style="text-decoration:none; color:inherit;">{safe_title}</a>'
+                else:
+                    title_html = safe_title
 
-                    safe_category=html.escape(str(category or"Learning" ))
-
-                    safe_channel=html.escape(str(channel or "Unknown_channel"))
-
-                    safe_views=html.escape(str(format_views(views) or "Views_Unavailable"))
-
-                    safe_age=html.escape(str(video_published_age(published) or "Data_Unavailable"))
-
-                    safe_description=html.escape(str(description)[:40])
-
-                    thumbnail_html = ""
-                    
-                    if thumbnail:
-                        safe_thumbnail = html.escape(str(thumbnail), quote=True)
-                        thumbnail_html = (
-                            f'<img src="{safe_thumbnail}" '
-                            'class="utvl-video-thumbnail" '
-                            'alt="Video thumbnail">'
-                        )
-                    st.markdown(
-                            f"""
-                            <div class="utvl-video-card">
-                                {thumbnail_html}
-
-                                <div class="utvl-video-content">
-
-                                <div class="utvl-video-category">
-                                {safe_category}
-                                </div>
-                                <div class="utvl-video-title">
-                                {safe_title}
-                                </div>
-
-                                <div class="utvl-video-meta">
-                                {safe_channel} · {safe_views}
-                                </div>
-
-                                <div class="utvl-video-meta">
-                                {safe_age}
-                                </div>
-
+                # Render single unified card
+                st.markdown(
+                    f"""
+                    <div class="utvl-video-card">
+                        {thumbnail_html}
+                        <div class="utvl-video-content">
+                            <div class="utvl-video-category">{safe_category}</div>
+                            <div class="utvl-video-title">{title_html}</div>
+                            <div class="utvl-video-meta">{safe_channel} · {safe_views}</div>
+                            <div class="utvl-video-meta">{safe_age}</div>
                             <div class="utvl-video-description"
                                 style="font-size:12px;
-                                    line-height:1.4;
-                                    color:#9CA3AF;
-                                    max-height:2.8em;
-                                    overflow:hidden;">
-                                    {safe_description}
-                                </div>
-
-                                </div>
+                                       line-height:1.4;
+                                       color:#9CA3AF;
+                                       max-height:2.8em;
+                                       overflow:hidden;">
+                                {safe_description}
                             </div>
-                        """,
+                        </div>
+                    </div>
+                    """,
                     unsafe_allow_html=True,
                 )
-     
 utvl_home_ui()
 
 if "page" not in st.session_state:
