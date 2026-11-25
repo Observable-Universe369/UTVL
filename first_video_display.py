@@ -2008,7 +2008,7 @@ def render_utvl_discover(videos):
       thumbnail_url=MITopencoursewareingestion.get_mit_video_thumbnail(video)
 
       if thumbnail_url:
-          st.image(thumbnail, use_container_widtht=True)
+          st.image(thumbnail_url, use_container_widtht=True)
           
       with columns[index % 2]:
           st.markdown(
