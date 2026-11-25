@@ -1515,7 +1515,26 @@ class MITopencoursewareingestion:
                 return url
                 
         raise ValueError("No playable MIT HLS source found.")
+        
+    @staticmethod
+    def get_mit_video_thumbnail(videos):
+        if not isinstance(video,dict):
+            raise TypeError("Video must be a dictionary.")
 
+         thumbnail=(
+            video.get("thumbnail_url")
+            or video.get("thumbnail")
+            or video.get("poster")
+        )
+        if isinstance(video,dict):
+            thumbnail=thumbnail.get("url") or thumbnail.get("src")
+    @staticmethod
+    def display_mit_thumbnail(videos):
+        thumbnail=MITopencoursewareingestion.get_mit_video_thumbnail(video)
+
+        if thumbnail:
+            st.image(thumbnail,user_container_width=True)
+            
     @staticmethod
     def utvl_play_video(video):
         if not video:
