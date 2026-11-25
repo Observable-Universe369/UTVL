@@ -1860,7 +1860,6 @@ def utvl_video_cards(videos):
                     or video.get("thumbnail")
                     or video.get("poster")
                 )
-
                 if not thumbnail:
                     thumbnails = video.get("videothumbnail_set", [])
                     if isinstance(thumbnails, list) and thumbnails:
@@ -1880,7 +1879,7 @@ def utvl_video_cards(videos):
                 safe_age = html.escape(str(video_published_age(published) or "Date Unavailable"))
                 safe_description = html.escape(description[:80])
 
-               thumbnail = (
+                thumbnail = (
                    video.get("thumbnail_url")
                    or video.get("thumbnail")
                    or video.get("poster")
