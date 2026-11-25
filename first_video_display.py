@@ -1597,6 +1597,183 @@ st.markdown("""
         background: transparent !important;
         text-decoration: underline !important;
     }
+    
+/* =====================================================
+   UT-VL QUANTUM PORTAL
+   Animated futuristic video activation control
+===================================================== */
+
+/* Button container */
+[class*="st-key-utvl_open_video_"] {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 12px 0;
+}
+
+/* Main portal */
+[class*="st-key-utvl_open_video_"] button {
+    position: relative !important;
+
+    width: 112px !important;
+    min-width: 112px !important;
+    height: 112px !important;
+    min-height: 112px !important;
+
+    padding: 0 !important;
+    margin: auto !important;
+
+    border-radius: 50% !important;
+    border: 1px solid rgba(103, 232, 249, 0.8) !important;
+
+    color: #FFFFFF !important;
+    font-size: 29px !important;
+    font-weight: 800 !important;
+
+    background:
+        radial-gradient(
+            circle at 35% 30%,
+            #FFFFFF 0%,
+            #9CFBFF 5%,
+            #398EFF 23%,
+            #5631B8 48%,
+            #11102F 76%,
+            #070A18 100%
+        ) !important;
+
+    box-shadow:
+        0 0 10px #67E8F9,
+        0 0 25px rgba(103, 232, 249, 0.8),
+        0 0 48px rgba(139, 92, 246, 0.65),
+        inset 0 0 18px rgba(255,255,255,0.35) !important;
+
+    overflow: visible !important;
+    isolation: isolate;
+
+    transition:
+        transform 0.35s ease,
+        box-shadow 0.35s ease !important;
+}
+
+/* Outer orbital ring */
+[class*="st-key-utvl_open_video_"] button::before {
+    content: "";
+
+    position: absolute;
+    z-index: -1;
+
+    width: 132px;
+    height: 132px;
+
+    top: 50%;
+    left: 50%;
+
+    transform: translate(-50%, -50%);
+
+    border-radius: 50%;
+    border: 2px dashed #9B72FF;
+
+    border-left-color: #67E8F9;
+    border-right-color: #67E8F9;
+
+    box-shadow:
+        0 0 12px rgba(139, 92, 246, 0.7),
+        inset 0 0 10px rgba(103, 232, 249, 0.2);
+
+    animation: utvlOuterOrbit 9s linear infinite;
+
+    pointer-events: none;
+}
+
+/* Middle orbital ring */
+[class*="st-key-utvl_open_video_"] button::after {
+    content: "";
+
+    position: absolute;
+    z-index: -1;
+
+    width: 120px;
+    height: 120px;
+
+    top: 50%;
+    left: 50%;
+
+    transform: translate(-50%, -50%);
+
+    border-radius: 50%;
+
+    border: 2px solid transparent;
+    border-top-color: #67E8F9;
+    border-bottom-color: #A78BFA;
+
+    box-shadow:
+        0 0 13px rgba(103, 232, 249, 0.65);
+
+    animation: utvlInnerOrbit 4s linear infinite;
+
+    pointer-events: none;
+}
+
+/* Hover activation */
+[class*="st-key-utvl_open_video_"] button:hover {
+    transform: scale(1.08) !important;
+
+    border-color: #FFFFFF !important;
+
+    box-shadow:
+        0 0 18px #FFFFFF,
+        0 0 35px #67E8F9,
+        0 0 65px #8B5CFF,
+        0 0 95px rgba(139, 92, 246, 0.5),
+        inset 0 0 25px rgba(255,255,255,0.5) !important;
+}
+
+/* Hover ring acceleration */
+[class*="st-key-utvl_open_video_"] button:hover::before {
+    animation-duration: 3s;
+}
+
+[class*="st-key-utvl_open_video_"] button:hover::after {
+    animation-duration: 1.8s;
+}
+
+/* Press activation */
+[class*="st-key-utvl_open_video_"] button:active {
+    transform: scale(0.94) !important;
+}
+
+/* Remove Streamlit's default focus decoration */
+[class*="st-key-utvl_open_video_"] button:focus:not(:active) {
+    outline: 1px solid #67E8F9 !important;
+    outline-offset: 5px;
+}
+
+/* Orbital animations */
+@keyframes utvlOuterOrbit {
+    from {
+        transform: translate(-50%, -50%) rotate(0deg);
+    }
+    to {
+        transform: translate(-50%, -50%) rotate(360deg);
+    }
+}
+
+@keyframes utvlInnerOrbit {
+    from {
+        transform: translate(-50%, -50%) rotate(360deg);
+    }
+    to {
+        transform: translate(-50%, -50%) rotate(0deg);
+    }
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+    [class*="st-key-utvl_open_video_"] button::before,
+    [class*="st-key-utvl_open_video_"] button::after {
+        animation: none !important;
+    }
+}
     </style>
     """, unsafe_allow_html=True
 )
@@ -2028,7 +2205,6 @@ def render_utvl_discover(videos):
                 st.session_state["utvl_selected_video"] = video
                 st.rerun()
                 
-    
 # ==========================================
 # IONEX VIDEO DISCOVERY INTEGRATION
 # ==========================================
@@ -2050,30 +2226,12 @@ def utvl_load_first_video(
     query = query.strip()
     
     database,ingestion=initialize_video_services()
-    
-    st.write("INGESTION TYPE:", type(ingestion))
-    st.write("INGESTION CLASS:", type(ingestion).__name__)
-    st.write(
-        "METHOD EXISTS:",
-        hasattr(ingestion, "retrieve_mit_video")
-    )
-    st.write(
-        "AVAILABLE METHODS:",
-        [name for name in dir(ingestion) if "mit" in name.lower()]
-    )
-
-    if not hasattr(ingestion, "retrieve_mit_video"):
-        raise AttributeError(
-            "The initialized ingestion object does not contain retrieve_mit_video."
-        )
         
     result = ingestion.retrieve_mit_video()
 
     if not isinstance(result, dict):
         raise TypeError("Video discovery must return a dictionary.")
-
-    # Extract video records
-    st.write("MIT response keys:", list(result.keys()))
+        
     st.write("MIT API total count:", result.get("count"))
 
     videos = result.get("results",[])
@@ -2112,21 +2270,12 @@ def render_utvl_load_first_video(
     category,
     query,
 ):
-    st.error("DEBUG: render_utvl_load_first_video() EXECUTED")
-
     videos = utvl_load_first_video(
         category=category,
         query=query,
         max_results=50,
     )
-
-    st.write("Category:", category)
-    st.write("Query:", query)
     st.write("Videos retrieved:", len(videos))
-
-    if videos:
-        st.write("First video record:", videos[0])
-        st.write("Available fields:", list(videos[0].keys()))
     
     if not videos:
         st.info("No videos found.")
