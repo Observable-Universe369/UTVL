@@ -37,7 +37,10 @@ st.set_page_config(
     page_icon="⚡",
     layout="wide",
 )
-
+st.markdown(
+    "<h1 style='color: cyan;'>UT-VL HTML TEST</h1>",
+    unsafe_allow_html=True
+)
 # ============================================================
 # UT-VL | PREMIUM VIDEO EXPERIENCE
 # Video-only home and discovery interface
