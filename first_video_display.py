@@ -1885,33 +1885,33 @@ def utvl_video_cards(videos):
                    or video.get("poster")
                 )
 
-              if isinstance(thumbnail, dict):
-                  thumbnail = (
-                      thumbnail.get("url")
-                      or thumbnail.get("src")
-                      or thumbnail.get("cloudfront_url")
-                   )
+                if isinstance(thumbnail, dict):
+                    thumbnail = (
+                        thumbnail.get("url")
+                        or thumbnail.get("src")
+                        or thumbnail.get("cloudfront_url")
+                )
 
-              if not thumbnail:
+                if not thumbnail:
                   thumbnails = video.get("videothumbnail_set", [])
 
-              if isinstance(thumbnails, list) and thumbnails:
-                  thumbnail = thumbnails[0].get("cloudfront_url")
+                if isinstance(thumbnails, list) and thumbnails:
+                    thumbnail = thumbnails[0].get("cloudfront_url")
 
-              st.write("THUMBNAIL VALUE:", thumbnail)
-              st.write("THUMBNAIL TYPE:", type(thumbnail))
+                st.write("THUMBNAIL VALUE:", thumbnail)
+                st.write("THUMBNAIL TYPE:", type(thumbnail))
 
-              if thumbnail:
-                  st.image(thumbnail, use_container_width=True)
+                if thumbnail:
+                    st.image(thumbnail, use_container_width=True)
                 # Wrap title in link if video_url exists
-                  if video_url:
-                      safe_url = html.escape(str(video_url), quote=True)
-                      title_html = f'<a href="{safe_url}" target="_blank" style="text-decoration:none; color:inherit;">{safe_title}</a>'
-                  else:
-                      title_html = safe_title
+                    if video_url:
+                        safe_url = html.escape(str(video_url), quote=True)
+                        title_html = f'<a href="{safe_url}" target="_blank" style="text-decoration:none; color:inherit;">{safe_title}</a>'
+                    else:
+                        title_html = safe_title
 
                 # Render single unified card
-              st.markdown(
+                st.markdown(
                   f"""
                     <div class="utvl-video-card">
                         {thumbnail_html}
