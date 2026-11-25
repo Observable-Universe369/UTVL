@@ -1505,7 +1505,12 @@ class MITopencoursewareingestion:
     
             if not isinstance(result,dict):
                 raise TypeError("MIT response must be a dictionary.")
+                
+            videos=result.get("results")
 
+            if not isinstance(videos,list):
+                raise TypeError("Videos must be a list.")
+                
             yield result
 
             next_url=result.get("next")
@@ -1514,9 +1519,7 @@ class MITopencoursewareingestion:
                 raise typeError("Invalid MIR Pagination.")
         
             params= None
-        finally:
-            session.close()
-        
+            
     @staticmethod
     def get_mit_video_resource(video):
         """
