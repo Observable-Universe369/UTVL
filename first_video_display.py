@@ -619,12 +619,6 @@ def utvl_home_ui():
 # END UT-VL VIDEO EXPERIENCE
 # ============================================================
 
-    search_query = st.text_input(
-        "Explore the knowledge universe",
-        placeholder="Search knowledge, courses, technology, science and ideas...",
-        key="utvl_home_search"
-    )
-
 class ContentSource(Enum):
     """
     From where the content is sourced.
