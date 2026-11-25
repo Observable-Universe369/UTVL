@@ -1899,9 +1899,6 @@ def inject_style(
 #  FIRST VIDEO  DISPLAY
 #======================================================================================
 
-import streamlit as st
-import html
-
 st.markdown(
     """
     <div class="utvl-discover">
@@ -2005,10 +2002,7 @@ def render_utvl_discover(videos):
           or video.get("identifier")
           or str(index)
       )
-      thumbnail_url=MITopencoursewareingestion.get_mit_video_thumbnail(video)
-
-      if thumbnail_url:
-          st.image(thumbnail_url, use_container_width=True)
+      thumbnail_url = MITopencoursewareingestion.get_mit_video_thumbnail(video)
           
       with columns[index % 2]:
           st.markdown(
