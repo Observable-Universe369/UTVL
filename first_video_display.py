@@ -1987,11 +1987,8 @@ def render_utvl_discover(videos):
       if not isinstance(video, dict):
           continue
      
-      channel = html.escape(
-          str(get("channel_name") or video.get("channel") or "Unknown channel"))
-      )
+      channel = html.escape(str(get("channel_name") or video.get("channel") or "Unknown channel" ))
         
-      
       category = html.escape(
           str(get("category", "Knowledge"))
       )
