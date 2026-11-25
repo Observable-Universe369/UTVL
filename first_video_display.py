@@ -1984,11 +1984,9 @@ def render_utvl_discover(videos):
   columns = st.columns(2, gap="medium")
 
   for index, video in enumerate(videos):
-      if not isinstance(video, dict):
+      if not isinstance(video, dict)
           continue
-     
-      channel = html.escape(str(get("channel_name") or video.get("channel") or "Unknown channel" ))
-        
+
       category = html.escape(
           str(get("category", "Knowledge"))
       )
