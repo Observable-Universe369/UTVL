@@ -1492,28 +1492,29 @@ class MITopencoursewareingestion:
                     raise RuntimeError("No next url url value supported now.")
             visited__urls,add(next_url)
             
-        response=session.get(
-            next_url,
-            params=params if next_url==endpoint else None,
-            timeout=self.timeout
+            response=session.get(
+                next_url,
+                params=params if next_url==endpoint else None,
+                timeout=self.timeout
             )
-        response.raise_for_status()
+            response.raise_for_status()
         
-        result=response.json()
+            result=response.json()
+    
+            if not isinstance(result,dict):
+                raise TypeError("MIT response must be a dictionary.")
 
-        if not isinstance(result,dict):
-            raise TypeError("MIT response must be a dictionary.")
+            return result
 
-        return result
-
-        next_url=result.get("next")
+            next_url=result.get("next")
         
-        if next_url not Noe and not isintance(next_url,str):
-            raise typeError("Invalid MIR Pagination.")
+            if next_url not Noe and not isintance(next_url,str):
+                raise typeError("Invalid MIR Pagination.")
         
-        params= None
-    fimally:
-        session.close()
+            params= None
+        fimally:
+            session.close()
+        
     @staticmethod
     def get_mit_video_resource(video):
         """
