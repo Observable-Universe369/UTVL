@@ -1481,7 +1481,7 @@ class MITopencoursewareingestion:
             "for_shorts":"false"
         }
         next_url=endpoint
-        session=request.Session()
+        session=requests.Session()
         visited_urls=set()
         
         total_retreived_urls=0
