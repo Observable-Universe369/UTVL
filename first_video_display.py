@@ -39,8 +39,6 @@ st.set_page_config(
     layout="wide",
 )
 
-def utvl_home_ui():
-
 # ============================================================
 # UT-VL | PREMIUM VIDEO EXPERIENCE
 # Video-only home and discovery interface
@@ -54,937 +52,572 @@ from pathlib import Path
 # IMAGE ASSET
 # ------------------------------------------------------------
 
-hero_path = Path("assets/utvl_hero.png")
 
-hero_background = ""
+def utvl_home_ui():
 
-if hero_path.exists():
-    hero_data = base64.b64encode(
-        hero_path.read_bytes()
-    ).decode("utf-8")
+    hero_path = Path("assets/utvl_hero.png")
 
-    hero_background = (
-        f"url('data:image/png;base64,{hero_data}')"
-    )
+    hero_background = ""
 
+    if hero_path.exists():
+        hero_data = base64.b64encode(
+            hero_path.read_bytes()
+        ).decode("utf-8")
 
-# ------------------------------------------------------------
-# DESIGN SYSTEM
-# ------------------------------------------------------------
+        hero_background = (
+            f"url('data:image/png;base64,{hero_data}')"
+        )
 
-st.markdown(f"""
-<style>
+    # ------------------------------------------------------------
+    # DESIGN SYSTEM
+    # ------------------------------------------------------------
 
-:root {{
-    --background: #050711;
-    --panel: #0D1021;
-    --purple: #A43CFF;
-    --violet: #8B5CFF;
-    --cyan: #00DFFF;
-    --magenta: #E34BFF;
-    --white: #F8F7FF;
-    --muted: #A0A6C1;
-}}
+    st.markdown(f"""
+    <style>
 
-.stApp {{
-    background:
-        radial-gradient(ellipse at 70% 0%,
-        rgba(87,37,170,.13), transparent 40%),
-        #050711;
-    color: var(--white);
-}}
+    :root {{
+        --background: #050711;
+        --panel: #0D1021;
+        --purple: #A43CFF;
+        --violet: #8B5CFF;
+        --cyan: #00DFFF;
+        --magenta: #E34BFF;
+        --white: #F8F7FF;
+        --muted: #A0A6C1;
+    }}
 
-[data-testid="stHeader"] {{
-    background: transparent;
-}}
+    .stApp {{
+        background:
+            radial-gradient(ellipse at 70% 0%,
+            rgba(87,37,170,.13), transparent 40%),
+            #050711;
+        color: var(--white);
+    }}
 
-[data-testid="stMainBlockContainer"] {{
-    max-width: 1650px;
-    padding-top: 1rem;
-    padding-bottom: 3rem;
-}}
+    [data-testid="stHeader"] {{
+        background: transparent;
+    }}
 
-#MainMenu, footer {{
-    visibility: hidden;
-}}
+    [data-testid="stMainBlockContainer"] {{
+        max-width: 1650px;
+        padding-top: 1rem;
+        padding-bottom: 3rem;
+    }}
 
-/* SIDEBAR */
+    #MainMenu, footer {{
+        visibility: hidden;
+    }}
 
-[data-testid="stSidebar"] {{
-    background: #080B19;
-    border-right: 1px solid rgba(148,100,255,.17);
-}}
+    /* SIDEBAR */
 
-[data-testid="stSidebar"] > div:first-child {{
-    padding: 24px 15px;
-}}
+    [data-testid="stSidebar"] {{
+        background: #080B19;
+        border-right: 1px solid rgba(148,100,255,.17);
+    }}
 
-.utvl-logo {{
-    font-size: 32px;
-    font-weight: 900;
-    letter-spacing: 2px;
-    color: white;
-    margin-left: 8px;
-}}
+    [data-testid="stSidebar"] > div:first-child {{
+        padding: 24px 15px;
+    }}
 
-.utvl-logo span {{
-    color: #B64BFF;
-}}
+    .utvl-logo {{
+        font-size: 32px;
+        font-weight: 900;
+        letter-spacing: 2px;
+        color: white;
+        margin-left: 8px;
+    }}
 
-.utvl-caption {{
-    font-size: 9px;
-    letter-spacing: 1.8px;
-    color: #9BA3C2;
-    margin: 4px 0 35px 9px;
-}}
+    .utvl-logo span {{
+        color: #B64BFF;
+    }}
 
-.utvl-nav-label {{
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 2px;
-    color: #858DBB;
-    margin: 23px 0 12px 8px;
-}}
+    .utvl-caption {{
+        font-size: 9px;
+        letter-spacing: 1.8px;
+        color: #9BA3C2;
+        margin: 4px 0 35px 9px;
+    }}
 
-[data-testid="stSidebar"] .stButton button {{
-    background: transparent;
-    color: #D1D3E7;
-    border: 1px solid transparent;
-    border-radius: 30px;
-    text-align: left;
-    font-size: 13px;
-    font-weight: 550;
-    padding: 11px 14px;
-    transition: .25s ease;
-}}
+    .utvl-nav-label {{
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 2px;
+        color: #858DBB;
+        margin: 23px 0 12px 8px;
+    }}
 
-[data-testid="stSidebar"] .stButton button:hover {{
-    background: linear-gradient(
-        100deg,
-        rgba(161,48,255,.32),
-        rgba(45,118,255,.18)
-    );
-    border-color: rgba(174,93,255,.65);
-    color: white;
-    box-shadow: 0 0 20px rgba(145,56,255,.2);
-}}
+    [data-testid="stSidebar"] .stButton button {{
+        background: transparent;
+        color: #D1D3E7;
+        border: 1px solid transparent;
+        border-radius: 30px;
+        text-align: left;
+        font-size: 13px;
+        font-weight: 550;
+        padding: 11px 14px;
+        transition: .25s ease;
+    }}
 
-/* TOP BAR */
+    [data-testid="stSidebar"] .stButton button:hover {{
+        background: linear-gradient(
+            100deg,
+            rgba(161,48,255,.32),
+            rgba(45,118,255,.18)
+        );
+        border-color: rgba(174,93,255,.65);
+        color: white;
+        box-shadow: 0 0 20px rgba(145,56,255,.2);
+    }}
 
-.utvl-top {{
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin: 0 0 24px;
-}}
+    /* NAVIGATION BUTTONS */
 
-.utvl-top-label {{
-    color: #A5A9C5;
-    font-size: 10px;
-    letter-spacing: 2px;
-    font-weight: 750;
-}}
+    [data-testid="stSidebar"] [data-testid="stButton"] button {{
+        min-height: 48px;
+        border-radius: 12px;
+    }}
 
-/* SEARCH */
+    /* TOP BAR */
 
-.stTextInput input {{
-    background: #11142A !important;
-    color: white !important;
-    border: 1px solid rgba(160,119,255,.4) !important;
-    border-radius: 30px !important;
-    min-height: 47px;
-    padding-left: 18px;
-    font-size: 13px;
-}}
+    .utvl-top {{
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin: 0 0 24px;
+    }}
 
-.stTextInput input:focus {{
-    border-color: #B84BFF !important;
-    box-shadow: 0 0 17px rgba(158,66,255,.2) !important;
-}}
+    .utvl-top-label {{
+        color: #A5A9C5;
+        font-size: 10px;
+        letter-spacing: 2px;
+        font-weight: 750;
+    }}
 
-/* HERO */
+    /* SEARCH */
 
-.utvl-hero {{
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    min-height: 420px;
-    border-radius: 20px;
-    border: 1px solid rgba(155,112,255,.4);
-    margin: 10px 0 25px;
+    .stTextInput input {{
+        background: #11142A !important;
+        color: white !important;
+        border: 1px solid rgba(160,119,255,.4) !important;
+        border-radius: 30px !important;
+        min-height: 47px;
+        padding-left: 18px;
+        font-size: 13px;
+    }}
 
-    background-color: #101124;
-    background-image:
-        linear-gradient(
-            90deg,
-            rgba(5,7,19,.98) 0%,
-            rgba(7,8,25,.91) 35%,
-            rgba(7,8,25,.12) 100%
-        ),
-        {hero_background if hero_background else "radial-gradient(circle at 80% 40%, #423078, #101124 55%)"};
+    .stTextInput input:focus {{
+        border-color: #B84BFF !important;
+        box-shadow: 0 0 17px rgba(158,66,255,.2) !important;
+    }}
 
-    background-size: cover;
-    background-position: center;
-}}
+    /* HERO */
 
-.utvl-hero-content {{
-    position: relative;
-    z-index: 2;
-    padding: 52px 32px;
-    max-width: 720px;
-}}
-
-.utvl-hero-tag {{
-    display: inline-block;
-    padding: 8px 13px;
-    border: 1px solid rgba(0,220,255,.5);
-    border-radius: 30px;
-    background: rgba(0,220,255,.08);
-    color: #42E8FF;
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 1.5px;
-}}
-
-.utvl-hero h1 {{
-    font-size: clamp(39px,5vw,67px);
-    line-height: 1.05;
-    font-weight: 900;
-    letter-spacing: -2.5px;
-    color: white;
-    margin: 24px 0 12px;
-}}
-
-.utvl-hero h1 span {{
-    background: linear-gradient(
-        90deg,
-        #D45AFF,
-        #9D71FF,
-        #00DFFF
-    );
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-}}
-
-.utvl-hero-description {{
-    font-size: 14px;
-    color: #D0D0E1;
-    line-height: 1.8;
-    max-width: 490px;
-    margin-top: 18px;
-}}
-
-.utvl-hero-motto {{
-    color: #C7B4FF;
-    font-size: 10px;
-    letter-spacing: 2px;
-    font-weight: 750;
-    margin-top: 28px;
-}}
-
-/* SECTION HEADINGS */
-
-.utvl-section-title {{
-    color: white;
-    font-size: 22px;
-    font-weight: 850;
-    margin: 28px 0 4px;
-}}
-
-.utvl-section-subtitle {{
-    color: #9299B5;
-    font-size: 11px;
-    margin-bottom: 17px;
-}}
-
-/* VIDEO CARDS */
-
-.utvl-video-card {{
-    background: linear-gradient(
-        145deg,
-        #11162C,
-        #0B1020
-    );
-    border: 1px solid rgba(151,110,255,.28);
-    border-radius: 14px;
-    padding: 12px;
-    min-height: 140px;
-    transition: .25s ease;
-}}
-
-.utvl-video-card:hover {{
-    border-color: #9B58FF;
-    box-shadow: 0 0 23px rgba(139,75,255,.16);
-    transform: translateY(-3px);
-}}
-
-.utvl-video-title {{
-    color: #F5F4FF;
-    font-size: 13px;
-    font-weight: 750;
-    margin: 9px 0 6px;
-}}
-
-.utvl-video-meta {{
-    color: #9DA4BD;
-    font-size: 10px;
-    line-height: 1.7;
-}}
-
-.utvl-video-tag {{
-    color: #56DFFF;
-    font-size: 9px;
-    letter-spacing: 1.3px;
-    font-weight: 800;
-}}
-
-/* ACTIVITY PANEL */
-
-.utvl-activity {{
-    background: linear-gradient(
-        145deg,
-        #171333,
-        #101A30
-    );
-    border: 1px solid rgba(0,213,255,.48);
-    border-radius: 17px;
-    padding: 22px;
-    box-shadow: 0 0 25px rgba(0,170,255,.07);
-}}
-
-.utvl-activity-label {{
-    font-size: 10px;
-    color: #69E9FF;
-    letter-spacing: 2px;
-    font-weight: 800;
-}}
-
-.utvl-activity-title {{
-    font-size: 20px;
-    font-weight: 850;
-    color: white;
-    margin: 15px 0 8px;
-}}
-
-.utvl-activity-description {{
-    color: #B4B9D0;
-    font-size: 11px;
-    line-height: 1.8;
-}}
-
-/* BUTTONS */
-
-.stButton button {{
-    background: linear-gradient(
-        100deg,
-        #A83DFF,
-        #664AFF
-    );
-    border: 1px solid rgba(204,160,255,.5);
-    border-radius: 25px;
-    color: white;
-    font-weight: 750;
-    transition: .25s ease;
-}}
-
-.stButton button:hover {{
-    background: linear-gradient(
-        100deg,
-        #C44DFF,
-        #387DFF
-    );
-    border-color: #8AEAFF;
-    box-shadow: 0 0 18px rgba(151,75,255,.35);
-    color: white;
-}}
-
-/* PLAYER */
-
-[data-testid="stVideo"] {{
-    border: 1px solid rgba(153,104,255,.35);
-    border-radius: 15px;
-    overflow: hidden;
-}}
-
-@media(max-width:768px) {{
     .utvl-hero {{
-        min-height: 360px;
-        background-position: 65% center;
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        min-height: 420px;
+        border-radius: 20px;
+        border: 1px solid rgba(155,112,255,.4);
+        margin: 10px 0 25px;
+        background-color: #101124;
+        background-image:
+            linear-gradient(
+                90deg,
+                rgba(5,7,19,.98) 0%,
+                rgba(7,8,25,.91) 35%,
+                rgba(7,8,25,.12) 100%
+            ),
+            {hero_background if hero_background else "radial-gradient(circle at 80% 40%, #423078, #101124 55%)"};
+        background-size: cover;
+        background-position: center;
     }}
 
     .utvl-hero-content {{
-        padding: 35px 22px;
+        position: relative;
+        z-index: 2;
+        padding: 52px 32px;
+        max-width: 720px;
+    }}
+
+    .utvl-hero-tag {{
+        display: inline-block;
+        padding: 8px 13px;
+        border: 1px solid rgba(0,220,255,.5);
+        border-radius: 30px;
+        background: rgba(0,220,255,.08);
+        color: #42E8FF;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 1.5px;
     }}
 
     .utvl-hero h1 {{
-        font-size: 39px;
+        font-size: clamp(39px,5vw,67px);
+        line-height: 1.05;
+        font-weight: 900;
+        letter-spacing: -2.5px;
+        color: white;
+        margin: 24px 0 12px;
     }}
-}}
 
-</style>
-""", unsafe_allow_html=True)
+    .utvl-hero h1 span {{
+        background: linear-gradient(
+            90deg,
+            #D45AFF,
+            #9D71FF,
+            #00DFFF
+        );
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }}
 
+    .utvl-hero-description {{
+        font-size: 14px;
+        color: #D0D0E1;
+        line-height: 1.8;
+        max-width: 490px;
+        margin-top: 18px;
+    }}
 
-# ============================================================
-# SIDEBAR
-# ============================================================
+    .utvl-hero-motto {{
+        color: #C7B4FF;
+        font-size: 10px;
+        letter-spacing: 2px;
+        font-weight: 750;
+        margin-top: 28px;
+    }}
 
-with st.sidebar:
+    /* SECTION HEADINGS */
 
-    st.markdown("""
-    <div class="utvl-logo">UT<span>·</span>VL</div>
-    <div class="utvl-caption">
-        USE OF TIME FOR VALUE OF LIFE
-    </div>
-    <div class="utvl-nav-label">VIDEO EXPERIENCE</div>
+    .utvl-section-title {{
+        color: white;
+        font-size: 22px;
+        font-weight: 850;
+        margin: 28px 0 4px;
+    }}
+
+    .utvl-section-subtitle {{
+        color: #9299B5;
+        font-size: 11px;
+        margin-bottom: 17px;
+    }}
+
+    /* VIDEO CARDS */
+
+    .utvl-video-card {{
+        background: linear-gradient(145deg,#11162C,#0B1020);
+        border: 1px solid rgba(151,110,255,.28);
+        border-radius: 14px;
+        padding: 12px;
+        min-height: 140px;
+        transition: .25s ease;
+    }}
+
+    .utvl-video-card:hover {{
+        border-color: #9B58FF;
+        box-shadow: 0 0 23px rgba(139,75,255,.16);
+        transform: translateY(-3px);
+    }}
+
+    .utvl-video-title {{
+        color: #F5F4FF;
+        font-size: 13px;
+        font-weight: 750;
+        margin: 9px 0 6px;
+    }}
+
+    .utvl-video-meta {{
+        color: #9DA4BD;
+        font-size: 10px;
+        line-height: 1.7;
+    }}
+
+    .utvl-video-tag {{
+        color: #56DFFF;
+        font-size: 9px;
+        letter-spacing: 1.3px;
+        font-weight: 800;
+    }}
+
+    /* ACTIVITY PANEL */
+
+    .utvl-activity {{
+        background: linear-gradient(145deg,#171333,#101A30);
+        border: 1px solid rgba(0,213,255,.48);
+        border-radius: 17px;
+        padding: 22px;
+        box-shadow: 0 0 25px rgba(0,170,255,.07);
+    }}
+
+    .utvl-activity-label {{
+        font-size: 10px;
+        color: #69E9FF;
+        letter-spacing: 2px;
+        font-weight: 800;
+    }}
+
+    .utvl-activity-title {{
+        font-size: 20px;
+        font-weight: 850;
+        color: white;
+        margin: 15px 0 8px;
+    }}
+
+    .utvl-activity-description {{
+        color: #B4B9D0;
+        font-size: 11px;
+        line-height: 1.8;
+    }}
+
+    /* BUTTONS */
+
+    .stButton button {{
+        background: linear-gradient(100deg,#A83DFF,#664AFF);
+        border: 1px solid rgba(204,160,255,.5);
+        border-radius: 25px;
+        color: white;
+        font-weight: 750;
+        transition: .25s ease;
+    }}
+
+    .stButton button:hover {{
+        background: linear-gradient(100deg,#C44DFF,#387DFF);
+        border-color: #8AEAFF;
+        box-shadow: 0 0 18px rgba(151,75,255,.35);
+        color: white;
+    }}
+
+    /* PLAYER */
+
+    [data-testid="stVideo"] {{
+        border: 1px solid rgba(153,104,255,.35);
+        border-radius: 15px;
+        overflow: hidden;
+    }}
+
+    @media(max-width:768px) {{
+        .utvl-hero {{
+            min-height: 360px;
+            background-position: 65% center;
+        }}
+
+        .utvl-hero-content {{
+            padding: 35px 22px;
+        }}
+
+        .utvl-hero h1 {{
+            font-size: 39px;
+        }}
+    }}
+
+    </style>
     """, unsafe_allow_html=True)
 
-# =========================================================
-# UT-VL — CUSTOM NEON NAVIGATION ICONS
-# =========================================================
+    # ============================================================
+    # SIDEBAR BRANDING
+    # ============================================================
 
-UTVL_NAV_ICONS = {
-    "Home": """
-    <path d="M3 10.5 12 3l9 7.5"/>
-    <path d="M5.5 9.5V21h13V9.5"/>
-    <path d="M9 21v-7h6v7"/>
-    """,
+    with st.sidebar:
 
-    "Discover Videos": """
-    <circle cx="12" cy="12" r="8.5"/>
-    <ellipse cx="12" cy="12" rx="3.5" ry="8.5"/>
-    <path d="M3.5 12h17"/>
-    <circle cx="17.5" cy="6.5" r="1.5"/>
-    """,
-
-    "Video Workspace": """
-    <rect x="3" y="4" width="18" height="14" rx="2"/>
-    <path d="m10 8 5 3-5 3z"/>
-    <path d="M8 22h8M12 18v4"/>
-    """,
-
-    "Sparks": """
-    <path d="m13 2-9 12h7l-1 8 10-13h-7z"/>
-    """,
-
-    "Saved Videos": """
-    <path d="M6 3h12v18l-6-4-6 4z"/>
-    """,
-
-    "History": """
-    <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
-    <path d="M3 3v5h5"/>
-    <path d="M12 7v5l3 2"/>
-    """,
-
-    "Account": """
-    <circle cx="12" cy="12" r="3"/>
-    <path d="m19.4 15 .1.1 1.4 1.1-1.5 2.6-1.7-.7a8 8 0 0 1-1.8 1l-.3 1.9h-3l-.3-1.9a8 8 0 0 1-1.8-1l-1.7.7-1.5-2.6 1.4-1.1a8 8 0 0 1 0-2l-1.4-1.1 1.5-2.6 1.7.7a8 8 0 0 1 1.8-1L12 6.2h3l.3 1.9a8 8 0 0 1 1.8 1l1.7-.7 1.5 2.6-1.4 1.1a8 8 0 0 1 0 2z"/>
-    """
-}
-
-
-def utvl_icon_svg(name):
-    paths = UTVL_NAV_ICONS[name]
-
-    return f"""
-    <svg width="27" height="27" viewBox="0 0 24 24"
-         fill="none" stroke="url(#utvlGradient)"
-         stroke-width="1.6" stroke-linecap="round"
-         stroke-linejoin="round"
-         xmlns="http://www.w3.org/2000/svg">
-        <defs>
-            <linearGradient id="utvlGradient"
-                x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#C084FC"/>
-                <stop offset="55%" stop-color="#818CF8"/>
-                <stop offset="100%" stop-color="#67E8F9"/>
-            </linearGradient>
-        </defs>
-        {paths}
-    </svg>
-    """
-
-
-# =========================================================
-# UT-VL — SIDEBAR NAVIGATION
-# =========================================================
-
-def utvl_navigation():
-
-    pages = [
-        "Home",
-        "Discover Videos",
-        "Video Workspace",
-        "Sparks",
-        "Saved Videos",
-        "History",
-        "Account",
-    ]
-
-    if "utvl_active_page" not in st.session_state:
-        st.session_state.utvl_active_page = "Home"
-
-    st.sidebar.markdown("""
-        <div style="padding:12px 8px 25px 8px;">
-            <div style="
-                font-size:29px;
-                font-weight:800;
-                letter-spacing:2px;
-                color:#F4F0FF;">
-                UT<span style="color:#A78BFA;">·</span>VL
-            </div>
-            <div style="
-                font-size:9px;
-                letter-spacing:2px;
-                color:#9CA3AF;
-                margin-top:5px;">
-                USE OF TIME FOR VALUE OF LIFE
-            </div>
+        st.markdown("""
+        <div class="utvl-logo">UT<span>·</span>VL</div>
+        <div class="utvl-caption">
+            USE OF TIME FOR VALUE OF LIFE
         </div>
-    """, unsafe_allow_html=True)
-
-    st.sidebar.markdown("""
-        <style>
-        section[data-testid="stSidebar"] {
-            background: #080B16;
-            border-right: 1px solid rgba(167,139,250,0.15);
-        }
-
-        section[data-testid="stSidebar"] .stButton > button {
-            background: transparent;
-            color: #AEB4C8;
-            border: 1px solid transparent;
-            border-radius: 12px;
-            width: 100%;
-            min-height: 48px;
-            text-align: left;
-            font-size: 14px;
-            font-weight: 500;
-            transition: all 0.2s ease;
-        }
-
-        section[data-testid="stSidebar"] .stButton > button:hover {
-            background: rgba(139,92,246,0.12);
-            color: #FFFFFF;
-            border: 1px solid rgba(167,139,250,0.3);
-        }
-        </style>
-    """, unsafe_allow_html=True)
-
-    for page in pages:
-
-        selected = st.session_state.utvl_active_page == page
-
-        icon_col, button_col = st.sidebar.columns([0.8, 4])
-
-        with icon_col:
-            st.markdown(
-                f"""
-                <div style="
-                    height:48px;
-                    display:flex;
-                    align-items:center;
-                    justify-content:center;
-                    filter:drop-shadow(0 0 5px rgba(139,92,246,.45));
-                ">
-                    {utvl_icon_svg(page)}
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
-
-        with button_col:
-            if st.button(
-                page,
-                key=f"utvl_nav_{page.lower().replace(' ', '_')}",
-                use_container_width=True,
-                type="primary" if selected else "secondary"
-            ):
-                st.session_state.utvl_active_page = page
-                st.rerun()
-
-    return st.session_state.utvl_active_page
-
-    for symbol, page in video_navigation:
-
-        if st.button(
-            f"{symbol}   {page}",
-            key=f"utvl_video_nav_{page}",
-            use_container_width=True
-        ):
-            st.session_state.page = page
-            st.rerun()
-
-    st.markdown("""
-    <div class="utvl-nav-label">PERSONAL</div>
-    """, unsafe_allow_html=True)
-
-    if st.button(
-        "⚙   Account",
-        key="utvl_video_account",
-        use_container_width=True
-    ):
-        st.session_state.page = "Account"
-        st.rerun()
-
-
-# ============================================================
-# TOP SEARCH BAR
-# ============================================================
-
-top_left, top_right = st.columns([7, 1])
-
-with top_left:
-    st.markdown("""
-    <div class="utvl-top-label">
-        YOUR KNOWLEDGE. YOUR UNIVERSE.
-    </div>
-    """, unsafe_allow_html=True)
-
-with top_right:
-    st.markdown("""
-    <div style="
-        text-align:right;
-        color:#67E8F9;
-        font-size:12px;
-        padding-top:4px;">
-        ✦ UT-VL
-    </div>
-    """, unsafe_allow_html=True)
-
-search_query = st.text_input(
-    "Search videos",
-    placeholder="⌕  Search for videos, topics, courses and ideas...",
-    key="utvl_video_search",
-    label_visibility="collapsed"
-)
-
-
-# ============================================================
-# HERO
-# ============================================================
-
-st.markdown("""
-<section class="utvl-hero">
-
-    <div class="utvl-hero-content">
-
-        <div class="utvl-hero-tag">
-            ✦ YOUR VIDEO UNIVERSE
-        </div>
-
-        <h1>
-            Think beyond.<br>
-            <span>Build without limits.</span>
-        </h1>
-
-        <div class="utvl-hero-description">
-            Discover extraordinary ideas.
-            Explore educational videos.
-            Learn from knowledge that moves
-            your world forward.
-        </div>
-
-        <div class="utvl-hero-motto">
-            DREAM. LEARN. CREATE.
-        </div>
-
-    </div>
-
-</section>
-""", unsafe_allow_html=True)
-
-
-# ============================================================
-# VIDEO DATA ADAPTER
-# Accepts dictionaries or Utility_Video dataclass objects
-# ============================================================
-
-def utvl_value(video, field, default=None):
-
-    if isinstance(video, dict):
-        return video.get(field, default)
-
-    return getattr(video, field, default)
-
-
-def utvl_video_id(video):
-
-    return str(
-        utvl_value(video, "video_id")
-        or utvl_value(video, "id")
-        or utvl_value(video, "source_url")
-        or ""
-    )
-
-
-def utvl_video_url(video):
-
-    return (
-        utvl_value(video, "playable_url")
-        or utvl_value(video, "video_url")
-        or utvl_value(video, "source_url")
-        or ""
-    )
-
-
-# ============================================================
-# VIDEO DISCOVERY
-# Pass your existing approved video list as `videos`.
-# ============================================================
-
-all_videos = videos if isinstance(videos, list) else []
-
-# Only show approved videos when approval data is available.
-visible_videos = [
-    video for video in all_videos
-    if utvl_value(video, "approved", True) is True
-]
-
-# Search actual video metadata.
-if search_query.strip():
-
-    query = search_query.strip().lower()
-
-    visible_videos = [
-        video for video in visible_videos
-        if query in " ".join([
-            str(utvl_value(video, "title", "")),
-            str(utvl_value(video, "description", "")),
-            str(utvl_value(video, "category", "")),
-            str(utvl_value(video, "channel_name", "")),
-            str(utvl_value(video, "topics", "")),
-        ]).lower()
-    ]
-
-
-# ============================================================
-# VIDEO PLAYER
-# ============================================================
-
-selected_video_id = st.session_state.get(
-    "utvl_selected_video"
-)
-
-selected_video = next(
-    (
-        video for video in all_videos
-        if utvl_video_id(video) == selected_video_id
-    ),
-    None
-)
-
-if selected_video is not None:
-
-    st.markdown(
-        '<div class="utvl-section-title">Now Playing</div>',
-        unsafe_allow_html=True
-    )
-
-    st.markdown(
-        f'<div class="utvl-section-subtitle">'
-        f'{utvl_value(selected_video, "title", "Selected video")}'
-        f'</div>',
-        unsafe_allow_html=True
-    )
-
-    player_url = utvl_video_url(selected_video)
-
-    if player_url:
-        st.video(player_url)
-    else:
-        st.warning(
-            "A playable video URL is not available for this video."
-        )
-
-    if st.button(
-        "Close Player",
-        key="utvl_close_player"
-    ):
-        st.session_state.utvl_selected_video = None
-        st.rerun()
-
-
-# ============================================================
-# FEATURED VIDEO DISCOVERIES
-# ============================================================
-
-st.markdown("""
-<div class="utvl-section-title">
-    ✦ Featured Discoveries
-</div>
-
-<div class="utvl-section-subtitle">
-    Explore educational videos and discover something new
-</div>
-""", unsafe_allow_html=True)
-
-
-if not visible_videos:
-
-    st.info(
-        "No approved videos are currently available. "
-        "Your video ingestion system will populate this section."
-    )
-
-else:
-
-    video_columns = st.columns(4)
-
-    for index, video in enumerate(visible_videos):
-
-        with video_columns[index % 4]:
-
-            thumbnail = utvl_value(
-                video, "thumbnail_url"
-            )
-
-            title = utvl_value(
-                video, "title", "Untitled video"
-            )
-
-            channel = utvl_value(
-                video, "channel_name", "Educational source"
-            )
-
-            duration = utvl_value(
-                video, "duration_seconds"
-            )
-
-            category = utvl_value(
-                video, "category", "EDUCATION"
-            )
-
-            description = utvl_value(
-                video, "description", ""
-            )
-
-            st.markdown(
-                '<div class="utvl-video-card">',
-                unsafe_allow_html=True
-            )
-
-            if thumbnail:
-                st.image(
-                    thumbnail,
-                    use_container_width=True
-                )
-            else:
-                st.markdown("""
-                <div style="
-                    height:150px;
-                    display:flex;
-                    align-items:center;
-                    justify-content:center;
-                    background:linear-gradient(
-                        135deg,#21163D,#102B43
-                    );
-                    border-radius:10px;
-                    color:#AFA0FF;
-                    font-size:32px;">
-                    ▷
-                </div>
-                """, unsafe_allow_html=True)
-
-            st.markdown(
-                f'<div class="utvl-video-tag">'
-                f'{category}</div>',
-                unsafe_allow_html=True
-            )
-
-            st.markdown(
-                f'<div class="utvl-video-title">'
-                f'{title}</div>',
-                unsafe_allow_html=True
-            )
-
-            st.markdown(
-                f'<div class="utvl-video-meta">'
-                f'{channel}</div>',
-                unsafe_allow_html=True
-            )
-
-            if duration:
-                minutes = int(duration) // 60
-                seconds = int(duration) % 60
-
-                st.caption(
-                    f"Duration: {minutes}:{seconds:02d}"
-                )
-
-            st.markdown("</div>", unsafe_allow_html=True)
-
-            if st.button(
-                "▶  Play video",
-                key=f"utvl_play_{utvl_video_id(video)}",
-                use_container_width=True
-            ):
-
-                st.session_state.utvl_selected_video = (
-                    utvl_video_id(video)
-                )
-
-                st.rerun()
-
-
-# ============================================================
-# VIDEO ACTIVITY PANEL
-# ============================================================
-
-st.markdown("---")
-
-activity_left, activity_right = st.columns([1.4, 1])
-
-with activity_left:
-
-    st.markdown("""
-    <div class="utvl-section-title">
-        Your Video Journey
-    </div>
-
-    <div class="utvl-section-subtitle">
-        Continue exploring and discovering new ideas.
-    </div>
-    """, unsafe_allow_html=True)
-
-    st.markdown(
-        f"""
-        <div class="utvl-activity">
-            <div class="utvl-activity-label">
-                UT-VL VIDEO WORKSPACE
-            </div>
-
-            <div class="utvl-activity-title">
-                Every video opens a new possibility.
-            </div>
-
-            <div class="utvl-activity-description">
-                Discover educational content,
-                explore different subjects and
-                turn your time into valuable learning.
-            </div>
-        </div>
+        <div class="utvl-nav-label">VIDEO EXPERIENCE</div>
+        """, unsafe_allow_html=True)
+
+    # ============================================================
+    # CUSTOM NEON SVG ICONS
+    # ============================================================
+
+    UTVL_NAV_ICONS = {
+        "Home": """
+            <path d="M3 10.5 12 3l9 7.5"/>
+            <path d="M5.5 9.5V21h13V9.5"/>
+            <path d="M9 21v-7h6v7"/>
         """,
-        unsafe_allow_html=True
+
+        "Discover Videos": """
+            <circle cx="12" cy="12" r="8.5"/>
+            <ellipse cx="12" cy="12" rx="3.5" ry="8.5"/>
+            <path d="M3.5 12h17"/>
+            <circle cx="17.5" cy="6.5" r="1.5"/>
+        """,
+
+        "Video Workspace": """
+            <rect x="3" y="4" width="18" height="14" rx="2"/>
+            <path d="m10 8 5 3-5 3z"/>
+            <path d="M8 22h8M12 18v4"/>
+        """,
+
+        "Sparks": """
+            <path d="m13 2-9 12h7l-1 8 10-13h-7z"/>
+        """,
+
+        "Saved Videos": """
+            <path d="M6 3h12v18l-6-4-6 4z"/>
+        """,
+
+        "History": """
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+            <path d="M12 7v5l3 2"/>
+        """,
+
+        "Account": """
+            <circle cx="12" cy="12" r="3"/>
+            <path d="m19.4 15 .1.1 1.4 1.1-1.5 2.6-1.7-.7a8 8 0 0 1-1.8 1l-.3 1.9h-3l-.3-1.9a8 8 0 0 1-1.8-1l-1.7.7-1.5-2.6 1.4-1.1a8 8 0 0 1 0-2l-1.4-1.1 1.5-2.6 1.7.7a8 8 0 0 1 1.8-1L12 6.2h3l.3 1.9a8 8 0 0 1 1.8 1l1.7-.7 1.5 2.6-1.4 1.1a8 8 0 0 1 0 2z"/>
+        """
+    }
+
+    def utvl_icon_svg(name):
+
+        paths = UTVL_NAV_ICONS[name]
+
+        return f"""
+        <svg width="27" height="27" viewBox="0 0 24 24"
+             fill="none" stroke="url(#utvlGradient)"
+             stroke-width="1.6" stroke-linecap="round"
+             stroke-linejoin="round"
+             xmlns="http://www.w3.org/2000/svg">
+
+            <defs>
+                <linearGradient id="utvlGradient"
+                    x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#C084FC"/>
+                    <stop offset="55%" stop-color="#818CF8"/>
+                    <stop offset="100%" stop-color="#67E8F9"/>
+                </linearGradient>
+            </defs>
+
+            {paths}
+        </svg>
+        """
+
+    # ============================================================
+    # SIDEBAR NAVIGATION
+    # ============================================================
+
+    def utvl_navigation():
+
+        pages = [
+            "Home",
+            "Discover Videos",
+            "Video Workspace",
+            "Sparks",
+            "Saved Videos",
+            "History",
+            "Account",
+        ]
+
+        if "utvl_active_page" not in st.session_state:
+            st.session_state.utvl_active_page = "Home"
+
+        for page in pages:
+
+            selected = (
+                st.session_state.utvl_active_page == page
+            )
+
+            icon_col, button_col = st.sidebar.columns(
+                [0.8, 4]
+            )
+
+            with icon_col:
+
+                st.markdown(
+                    f"""
+                    <div style="
+                        height:48px;
+                        display:flex;
+                        align-items:center;
+                        justify-content:center;
+                        filter:drop-shadow(
+                            0 0 5px rgba(139,92,246,.45)
+                        );
+                    ">
+                        {utvl_icon_svg(page)}
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
+
+            with button_col:
+
+                if st.button(
+                    page,
+                    key=f"utvl_nav_{page.lower().replace(' ', '_')}",
+                    use_container_width=True,
+                    type="primary" if selected else "secondary"
+                ):
+                    st.session_state.utvl_active_page = page
+                    st.rerun()
+
+        return st.session_state.utvl_active_page
+
+    active_page = utvl_navigation()
+
+    # ============================================================
+    # TOP SEARCH BAR
+    # ============================================================
+
+    top_left, top_right = st.columns([7, 1])
+
+    with top_left:
+        st.markdown("""
+        <div class="utvl-top-label">
+            YOUR KNOWLEDGE. YOUR UNIVERSE.
+        </div>
+        """, unsafe_allow_html=True)
+
+    with top_right:
+        st.markdown("""
+        <div style="
+            text-align:right;
+            color:#67E8F9;
+            font-size:12px;
+            padding-top:4px;">
+            ✦ UT-VL
+        </div>
+        """, unsafe_allow_html=True)
+
+    search_query = st.text_input(
+        "Search videos",
+        placeholder="⌕  Search for videos, topics, courses and ideas...",
+        key="utvl_video_search",
+        label_visibility="collapsed"
     )
 
-with activity_right:
+    # ============================================================
+    # HERO
+    # ============================================================
 
     st.markdown("""
-    <div class="utvl-section-title">
-        Video Library
-    </div>
+    <section class="utvl-hero">
+        <div class="utvl-hero-content">
+            <div class="utvl-hero-tag">
+                ✦ YOUR VIDEO UNIVERSE
+            </div>
+
+            <h1>
+                Think beyond.<br>
+                <span>Build without limits.</span>
+            </h1>
+
+            <div class="utvl-hero-description">
+                Discover extraordinary ideas.
+                Explore educational videos.
+                Learn from knowledge that moves
+                your world forward.
+            </div>
+
+            <div class="utvl-hero-motto">
+                DREAM. LEARN. CREATE.
+            </div>
+        </div>
+    </section>
     """, unsafe_allow_html=True)
-
-    st.metric(
-        "Available approved videos",
-        len(visible_videos)
-    )
-
-    st.caption(
-        "Count based on the videos currently loaded."
-    )
 
 # ============================================================
 # END UT-VL VIDEO EXPERIENCE
