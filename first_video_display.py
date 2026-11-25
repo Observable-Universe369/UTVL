@@ -30,9 +30,6 @@ from urllib.request import Request,urlopen
 from copy import deepcopy
 from typing import Any 
 
-
-import streamlit as st
-
 st.set_page_config(
     page_title="utvl", 
     page_icon="⚡",
@@ -43,15 +40,9 @@ st.set_page_config(
 # UT-VL | PREMIUM VIDEO EXPERIENCE
 # Video-only home and discovery interface
 # ============================================================
-
-import streamlit as st
-import base64
-from pathlib import Path
-
 # ------------------------------------------------------------
 # IMAGE ASSET
 # ------------------------------------------------------------
-
 
 def utvl_home_ui():
 
