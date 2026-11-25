@@ -1489,12 +1489,7 @@ class MITopencoursewareingestion:
         
         total_retreived_urls=0
 
-        try:
-            while next_url:
-                if next_url in visited_urls:
-                    raise RuntimeError("No next url url value supported now.")
-            visited__urls,add(next_url)
-            
+        with requests.Session() as session:
             response=session.get(
                 next_url,
                 params=params if next_url==endpoint else None,
@@ -1506,23 +1501,8 @@ class MITopencoursewareingestion:
     
             if not isinstance(result,dict):
                 raise TypeError("MIT response must be a dictionary.")
-                
-            videos=result.get("results")
-
-            if not isinstance(videos,list):
-                raise TypeError("Videos must be a list.")
-                
-            yield result
-
-            next_url=result.get("next")
-        
-            if next_url is not None and not isintance(next_url,str):
-                raise typeError("Invalid MIR Pagination.")
-        
-            params= None
-            
-        finally:
-            st.closes()
+    
+            return result
             
     @staticmethod
     def get_mit_video_resource(video):
