@@ -1512,7 +1512,7 @@ class MITopencoursewareingestion:
                 raise typeError("Invalid MIR Pagination.")
         
             params= None
-        fimally:
+        finally:
             session.close()
         
     @staticmethod
