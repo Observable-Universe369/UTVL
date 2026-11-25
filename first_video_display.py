@@ -1880,35 +1880,40 @@ def utvl_video_cards(videos):
                 safe_age = html.escape(str(video_published_age(published) or "Date Unavailable"))
                 safe_description = html.escape(description[:80])
 
-                # Build thumbnail HTML (with fallback placeholder if missing)
-                if thumbnail:
-                    safe_thumbnail = html.escape(str(thumbnail), quote=True)
-                    thumbnail_html = (
-                        f'<img src="{safe_thumbnail}" '
-                        'class="utvl-video-thumbnail" '
-                        'style="width:100%; border-radius:8px; object-fit:cover;" '
-                        'alt="Video thumbnail">'
-                    )
-                else:
-                    thumbnail_html = (
-                        '<div class="utvl-video-thumbnail-placeholder" '
-                        'style="width:100%; height:140px; background:#1F2937; '
-                        'display:flex; align-items:center; justify-content:center; '
-                        'color:#9CA3AF; border-radius:8px; font-size:13px;">'
-                        'Thumbnail unavailable'
-                        '</div>'
-                    )
+               thumbnail = (
+                   video.get("thumbnail_url")
+                   or video.get("thumbnail")
+                   or video.get("poster")
+                )
 
+              if isinstance(thumbnail, dict):
+                  thumbnail = (
+                      thumbnail.get("url")
+                      or thumbnail.get("src")
+                      or thumbnail.get("cloudfront_url")
+                   )
+
+              if not thumbnail:
+                  thumbnails = video.get("videothumbnail_set", [])
+
+              if isinstance(thumbnails, list) and thumbnails:
+                  thumbnail = thumbnails[0].get("cloudfront_url")
+
+              st.write("THUMBNAIL VALUE:", thumbnail)
+              st.write("THUMBNAIL TYPE:", type(thumbnail))
+
+              if thumbnail:
+                  st.image(thumbnail, use_container_width=True)
                 # Wrap title in link if video_url exists
-                if video_url:
-                    safe_url = html.escape(str(video_url), quote=True)
-                    title_html = f'<a href="{safe_url}" target="_blank" style="text-decoration:none; color:inherit;">{safe_title}</a>'
-                else:
-                    title_html = safe_title
+                  if video_url:
+                      safe_url = html.escape(str(video_url), quote=True)
+                      title_html = f'<a href="{safe_url}" target="_blank" style="text-decoration:none; color:inherit;">{safe_title}</a>'
+                  else:
+                      title_html = safe_title
 
                 # Render single unified card
-                st.markdown(
-                    f"""
+              st.markdown(
+                  f"""
                     <div class="utvl-video-card">
                         {thumbnail_html}
                         <div class="utvl-video-content">
