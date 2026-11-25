@@ -1506,7 +1506,7 @@ class MITopencoursewareingestion:
             if not isinstance(result,dict):
                 raise TypeError("MIT response must be a dictionary.")
 
-            return result
+            yield result
 
             next_url=result.get("next")
         
@@ -1580,6 +1580,7 @@ class MITopencoursewareingestion:
         except Exception as exc:
             logging.exception("MIT video playback failed.")
             st.error(f"Playback failure: {type(exc).__name__}")
+            
 @st.cache_resource
 def initialize_video_services():
     """
