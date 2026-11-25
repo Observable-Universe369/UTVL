@@ -1944,9 +1944,7 @@ def utvl_video_cards(videos):
                     or video.get("thumbnail")
                     or video.get("poster")
                 )
-                if thumbnail_url:
-                    st.image(url)
-                    
+        
                 video_url = (
                     video.get("source_url")
                     or video.get("url")
