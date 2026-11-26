@@ -1589,10 +1589,10 @@ def utvl_load_next_batch():
     database,ingestion=initialize_video_services()
 
     next_url=st.session_state.get("utvl_mit_next_url")
-    result=ingestion.retrieve_mit_videos(next_url=next_url)
+    result=ingestion.retrieve_mit_video(next_url=next_url)
     new_videos = result["results"]
         
-    st.write("MIT API videos:", len(new_videos))
+    st.write("MIT API videos:", len(new_video))
     st.write("Next page exists:", result.get("next") is not None)
     if new_videos:
         st.write("First video fields:", list(new_videos[0].keys()))
@@ -1600,7 +1600,7 @@ def utvl_load_next_batch():
     if new_videos:
         st.write("First video fields:", list(new_videos[0].keys()))
             
-    existing_ids=st.session_state["utvl_;mit_video_ids"]
+    existing_ids=st.session_state["utvl_mit_video_ids"]
         
     for video in new_videos:
         video_id=(
@@ -1610,11 +1610,12 @@ def utvl_load_next_batch():
         )
         if video_id is None:
             continue
+            
         video_id=str(video_id)
             
         if video_id not in existing_ids:
             st.session_state["utvl_mit_video_ids"].append(video)
-            existing_ids=add(video_id)
+            existing_ids.add(video_id)
             
         st.session_state["utvl_mit_next_url"] = result.get("next")
 
@@ -2150,7 +2151,7 @@ def render_utvl_load_first_video(
     category,
     query,
 ):
-    st.write("MIT API result count:", len(new_videos))
+    st.write("MIT API result count:", len(new_video))
     st.write("MIT next page:", result.get("next"))
     st.write("Session videos before saving:", len(st.session_state["utvl_mit_videos"]))
 
