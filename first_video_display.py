@@ -1489,8 +1489,8 @@ class MITopencoursewareingestion:
         
         total_retreived_urls=0
 
-        url=urljoin(endpoint,next_url,endpoint)
-        parsed_url=urlparse(url)
+        url = urljoin(endpoint,next_url or endpoint)
+        parsed_url = urlparse(url)
 
         if (parsed_url.scheme!="https"
             or parsed_url.hostname!="video.odl.mit.edu"):
