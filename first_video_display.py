@@ -2155,8 +2155,11 @@ def render_utvl_load_first_video(
         query=query,
         max_results=25,
     )
-    st.write("Videos retrieved:", len(videos))
     
+   st.write("MIT API result count:", len(new_videos))
+   st.write("MIT next page:", result.get("next"))
+   st.write("Session videos before saving:", len(st.session_state["utvl_mit_videos"]))
+
     if not videos:
         st.info("No videos found.")
         return 
