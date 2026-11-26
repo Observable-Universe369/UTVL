@@ -1509,7 +1509,7 @@ class MITopencoursewareingestion:
             if not isinstance(result,dict):
                 raise TypeError("MIT response must be a dictionary.")
                 
-            if not isinstance(result.get("results"),list)):
+            if not isinstance(result.get("results"),list):
                 raise TypeError("MIT videos must be a list.")
                 
             next_page = result.get("next")
