@@ -1542,7 +1542,8 @@ class MITopencoursewareingestion:
         if video_id not in existing_ids:
             st.session_state["utvl_mit_video_ids"].append(video)
             existing_ids=add(video_id)
-        st.session_state["utvl_mit_next_url"] = result.get("next")
+            
+    st.session_state["utvl_mit_next_url"] = result.get("next")
 
     st.session_state["utvl_mit_has_more"] = result.get("next") is not None
     
