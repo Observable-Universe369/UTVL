@@ -1589,11 +1589,22 @@ def utvl_load_next_batch():
     database,ingestion=initialize_video_services()
 
     next_url=st.session_state.get("utvl_mit_next_url")
+    
     result=ingestion.retrieve_mit_video(next_url=next_url)
+    
     new_videos = result["results"]
-    existing_ids=st.session_state["utvl_mit_video_ids"]
+    
+    st.write("MIT API videos:", len(videos))
+    st.write("Next page exists:", result.get("next") is not None)
+
+    if videos:
+        st.write("MIT video fields:", list(videos[0].keys()))
         
+    existing_ids=st.session_state["utvl_mit_video_ids"]
+    
     for video in new_videos:
+        if not  isinstance( video, dict):
+            return
         video_id=(
             video.get("video_id")
             or video.get("id")
