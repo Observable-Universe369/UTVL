@@ -1538,6 +1538,7 @@ class MITopencoursewareingestion:
             st.write("First video fields:", list(new_videos[0].keys()))
             
         existing_ids=st.session_state["utvl_;mit_video_ids"]
+        
         for video in new_videos:
             video_id=(
                 video.get("video_id")
