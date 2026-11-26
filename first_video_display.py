@@ -1590,7 +1590,7 @@ def utvl_load_next_batch():
 
     next_url=st.session_state.get("utvl_mit_next_url")
     
-    result=ingestion.retrieve_mit_video(next_url=next_url)
+    result=ingestion.retrieve_mit_videos(next_url=next_url)
     
     new_videos = result["results"]
     st.write("MIT API video count:", len(new_videos))
@@ -1606,7 +1606,7 @@ def utvl_load_next_batch():
     existing_ids=st.session_state["utvl_mit_video_ids"]
     
     for video in new_videos:
-        if not  isinstance( video, dict):
+        if not isinstance( video, dict):
             return
         video_id=(
             video.get("video_id")
