@@ -1589,7 +1589,7 @@ def utvl_load_next_batch():
     database,ingestion=initialize_video_services()
 
     next_url=st.session_state.get("utvl_mit_next_url")
-    result=ingestion_.retrieve_mit_videos(next_url=next_url)
+    result=ingestion.retrieve_mit_videos(next_url=next_url)
     new_videos = result["results"]
         
     st.write("MIT API videos:", len(new_videos))
