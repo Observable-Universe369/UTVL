@@ -25,7 +25,7 @@ from contextlib import contextmanager
 import sqlite3
 import re
 from urllib.error import HTTPError,URLError
-from urllib.parse import urlencode,parse_qs,quote,urlparse
+from urllib.parse import urlencode,parse_qs,quote,urlparse,urljoin
 from urllib.request import Request,urlopen
 from copy import deepcopy
 from typing import Any 
