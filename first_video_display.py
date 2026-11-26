@@ -1494,7 +1494,7 @@ class MITopencoursewareingestion:
 
         if (parsed_url.scheme!="https"
             or parsed_url.hostname!="video.odl.mit.edu"):
-                raiise ValueError("Invalid MIT Pagination retreived.")
+                raise ValueError("Invalid MIT Pagination retreived.")
                 
         with requests.Session() as session:
             response=session.get(
