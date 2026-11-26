@@ -2153,7 +2153,7 @@ def render_utvl_load_first_video(
     videos = utvl_load_first_video(
         category=category,
         query=query,
-        max_results=50,
+        max_results=25,
     )
     st.write("Videos retrieved:", len(videos))
     
