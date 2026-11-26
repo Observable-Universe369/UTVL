@@ -1470,7 +1470,7 @@ class MITopencoursewareingestion:
         self.database = database
         self.timeout = timeout
         
-    def retrieve_mit_video(self):
+    def retrieve_mit_video(self,next_url=None):
         """
         Retrieve MIT videos classified for learning.
         Returns the original MIT API response dictionary.
