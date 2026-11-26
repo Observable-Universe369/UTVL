@@ -1522,12 +1522,21 @@ class MITopencoursewareingestion:
     def utvl_load_next_batch():
         if not st.session_state.get("utvl_mit_has_more",True):
             return
+            
         database,ingestion=initialize_video_services()
 
         next_url=result.get("next")
         result=ingestion_.retrieve_mit_videos(next_url=next_url)
-        new_videos=result["results"]
-
+        new_videos = result["results"]
+        
+        st.write("MIT API videos:", len(new_videos))
+        st.write("Next page exists:", result.get("next") is not None)
+        if new_videos:
+            st.write("First video fields:", list(new_videos[0].keys()))
+            new_videos=result["results"]
+        if new_videos:
+            st.write("First video fields:", list(new_videos[0].keys()))
+            
         existing_ids=st.session_state["utvl_;mit_video_ids"]
         for video in new_videos:
             video_id=(
