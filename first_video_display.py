@@ -1593,9 +1593,12 @@ def utvl_load_next_batch():
     result=ingestion.retrieve_mit_video(next_url=next_url)
     
     new_videos = result["results"]
-    
-    st.write("MIT API videos:", len(videos))
-    st.write("Next page exists:", result.get("next") is not None)
+    st.write("MIT API video count:", len(new_videos))
+    st.write("MIT next page:", result.get("next"))
+
+    if new_videos:
+        st.write("MIT video fields:", list(new_videos[0].keys()))
+        st.write("First MIT video:", new_videos[0])
 
     if videos:
         st.write("MIT video fields:", list(videos[0].keys()))
