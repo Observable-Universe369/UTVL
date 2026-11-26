@@ -1519,7 +1519,7 @@ class MITopencoursewareingestion:
             
             return result
             
-    def utvl_load_continuous_batch():
+    def utvl_load_next_batch():
         if not st.session_state.get("utvl_mit_has_more",True):
             return
         database,ingestion=initialize_video_services()
