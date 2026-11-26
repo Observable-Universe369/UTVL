@@ -1489,6 +1489,13 @@ class MITopencoursewareingestion:
         
         total_retreived_urls=0
 
+        url=urljoin(endpoint,next_url,endpoint)
+        parsed_url=urlparse(url)
+
+        if (parsed_url.scheme!="https"
+            or parsed_url.hostname!="video.odl.mit.edu"):
+                raiise ValueError("Invalid MIT Pagination retreived.")
+                
         with requests.Session() as session:
             response=session.get(
                 next_url,
@@ -1501,9 +1508,44 @@ class MITopencoursewareingestion:
     
             if not isinstance(result,dict):
                 raise TypeError("MIT response must be a dictionary.")
-    
+                
+            if not isinstance(result.get("results",list)):
+                raise TypeError("MIT videos must be a list.")
+                
+            next_page = result.get("next")
+            
+            if next_page is not None and not isinstance(next_page, str):
+                raise TypeError("Invalid MIT next-page URL.")
+            
             return result
             
+    def utvl_load_continuous_batch():
+        if not st.session_state.get("utvl_mit_has_more",True):
+            return
+        database,ingestion=initialize_video_services()
+
+        next_url=result.get("next")
+        result=ingestion_.retrieve_mit_videos(next_url=next_url)
+        new_videos=result["results"]
+
+        existing_ids=st.session_state["utvl_;mit_video_ids"]
+        for video in new_videos:
+            video_id=(
+                video.get("video_id")
+                or video.get("id")
+                or video.get("identifier")
+            )
+            if video_id is None:
+                continue
+            video_id=str(video_id)
+            
+        if video_id not in existing_ids:
+            st.session_state["utvl_mit_video_ids"].append(video)
+            existing_ids=add(video_id)
+        st.session_state["utvl_mit_next_url"] = result.get("next")
+
+    st.session_state["utvl_mit_has_more"] = result.get("next") is not None
+    
     @staticmethod
     def get_mit_video_resource(video):
         """
@@ -2014,8 +2056,7 @@ def render_utvl_discover(videos):
       thumbnail_url = MITopencoursewareingestion.get_mit_video_thumbnail(video)
           
       with columns[index % 2]:
-          st.markdown(
-              f"""
+          st.markdow("""
                 <div class="utvl-video-card">
                     <img class="utvl-thumbnail"
                          src="{thumbnail_url}"
@@ -2026,8 +2067,12 @@ def render_utvl_discover(videos):
                         <div class="utvl-video-channel">{channel}</div>
                     </div>
                 </div>
-                """,
-                unsafe_allow_html=True,
+                """.format(
+                  thumbnail_url,
+                  category,
+                  title,
+                  channel),
+                  unsafe_allow_html=True,
           )
           if st.button(
               "▶",
@@ -2051,34 +2096,26 @@ query=st.text_input(
 def utvl_load_first_video(
     category = None,
     query = None,
-    max_results = 50,
+    max_results = 25,
 ):
     if not isinstance(query, str):
         raise ValueError("Search query must be a non-empty string.")
         
     query = query.strip()
-    
-    database,ingestion=initialize_video_services()
-        
-    result = ingestion.retrieve_mit_video()
 
-    if not isinstance(result, dict):
-        raise TypeError("Video discovery must return a dictionary.")
+    if not isinstance(query, str):
+        raise ValueError("Search query must be a string.")
         
-    st.write("MIT API total count:", result.get("count"))
+    if "utvl_mit_videos" not in st.session_state:
+        st.session_state["utvl_mit_videos"]=[]
+        st.session_state["utvl_mit_next_url"]=None
+        st.session_state["utvl_mit_has_more"]=True
+        st.session_state["utvl_mit_video_ids"]=set()
 
-    videos = result.get("results",[])
-    
-    if not isinstance(result, dict):
-        raise TypeError(
-            "Video discovery must return a dictionary."
-        )
+        utvl_load_next_batch()
         
-    if not videos:
-        return []
-        
-    return videos[:max_results]
-    
+    return st.session_state["utvl_mit_videos"]
+  
 categories = {
     "UTILITY":Utility_Category.UTILITY,
     "Education": Utility_Category.EDUCATION,
