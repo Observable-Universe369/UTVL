@@ -1604,13 +1604,25 @@ def utvl_load_next_batch():
     
     result=ingestion.retrieve_mit_video(next_url=next_url)
     
-    new_videos = result["results"]
-    st.write("MIT API video count:", len(new_videos))
-    st.write("MIT next page:", result.get("next"))
+    st.write("========== MIT API DIAGNOSTICS ==========")
 
-    if new_videos:
-        st.write("MIT video fields:", list(new_videos[0].keys()))
-        st.write("First MIT video:", new_videos[0])
+    st.write("RESPONSE TYPE:", type(result).__name__)
+
+    st.write("RESPONSE KEYS:", list(result.keys()))
+
+    st.write("API COUNT:", result.get("count"))
+
+    st.write("RESULTS TYPE:", type(result.get("results")).__name__)
+
+    st.write("RESULTS LENGTH:", len(result.get("results", [])))
+
+    st.write("NEXT PAGE:", repr(result.get("next")))
+
+    st.write("FIRST VIDEO:", result.get("results", [None])[0])
+
+    st.write("==========================================")
+    
+    new_videos = result["results"]
 
     existing_ids=st.session_state["utvl_mit_video_ids"]
     
