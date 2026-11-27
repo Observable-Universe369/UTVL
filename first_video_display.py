@@ -2078,7 +2078,7 @@ def render_utvl_discover(videos):
       thumbnail_url = MITopencoursewareingestion.get_mit_video_thumbnail(video)
           
       with columns[index % 2]:
-          st.markdow("""
+          st.markdown("""
                 <div class="utvl-video-card">
                     <img class="utvl-thumbnail"
                          src="{thumbnail_url}"
