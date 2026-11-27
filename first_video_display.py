@@ -1471,7 +1471,7 @@ class MITopencoursewareingestion:
         self.timeout = timeout
         
   
-    def retrieve_mit_video(self, url):
+    def retrieve_mit_video(self, next_url):
         endpoint = "https://video.odl.mit.edu/api/v0/public/videos/"
 
         params = {
