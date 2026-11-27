@@ -1495,7 +1495,7 @@ class MITopencoursewareingestion:
 
             response = session.get(
                 url,
-                params=params if next_url else None,
+                params=params ,
                 timeout=self.timeout
             )
 
