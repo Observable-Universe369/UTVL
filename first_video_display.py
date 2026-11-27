@@ -624,7 +624,7 @@ class ContentSource(Enum):
     From where the content is sourced.
     """
     MIT_ODL="mit_odl"
-    
+    MIT_OCW="mit_ocw"
 class Utility_Category(Enum):
     """
     Utility Categories for IONEX Utility Platform.
