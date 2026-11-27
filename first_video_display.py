@@ -1611,17 +1611,14 @@ def utvl_load_next_batch():
     if new_videos:
         st.write("MIT video fields:", list(new_videos[0].keys()))
         st.write("First MIT video:", new_videos[0])
-        
+
     existing_ids=st.session_state["utvl_mit_video_ids"]
     
     for video in new_videos:
         if not isinstance( video, dict):
             return
-        video_id=(
-            video.get("video_id")
-            or video.get("id")
-            or video.get("identifier")
-        )
+        video_id=video.get("key")
+        
         if video_id is None:
             continue
             
