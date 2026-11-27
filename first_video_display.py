@@ -1314,7 +1314,7 @@ class UTVLDatabase:
         self,
         updates:dict,
         video_id:str,
-        source:ContentSource=ContentSource.MIT_OCW)->bool:
+        source:ContentSource=ContentSource.MIT_ODL)->bool:
         """
         Update permitted metadata fields of an existing video
         in the IONEX PostgreSQL database.
