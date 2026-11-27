@@ -1477,7 +1477,7 @@ class MITopencoursewareingestion:
         params = {
             "include_in_learn": "true",
             "for_shorts": "false",
-            "page_size": 100
+            "page_size": 50
         }
 
         # Preserve the API-provided pagination URL.
@@ -2169,7 +2169,7 @@ def render_utvl_load_first_video(
     videos = utvl_load_first_video(
         category=category,
         query=query,
-        max_results=25,
+        max_results=50,
     )
     
     if not videos:
