@@ -1475,7 +1475,6 @@ class MITopencoursewareingestion:
         endpoint = "https://video.odl.mit.edu/api/v0/public/videos/"
 
         params = {
-            "include_in_learn": "true",
             "for_shorts": "false",
             "page_size": 50
         }
