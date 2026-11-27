@@ -3,7 +3,7 @@
 #  FIRST VIDEO  DISPLAY
 #======================================================================================
 from dataclasses import dataclass,field
-import html
+from html import unescape
 from enum import Enum
 from typing import Optional
 import math
