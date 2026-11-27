@@ -2078,7 +2078,7 @@ def render_utvl_discover(videos):
       thumbnail_url = MITopencoursewareingestion.get_mit_video_thumbnail(video)
           
       with columns[index % 2]:
-          st.markdown("""
+          st.markdown(f"""
                 <div class="utvl-video-card">
                     <img class="utvl-thumbnail"
                          src="{thumbnail_url}"
@@ -2089,11 +2089,7 @@ def render_utvl_discover(videos):
                         <div class="utvl-video-channel">{channel}</div>
                     </div>
                 </div>
-                """.format(
-                  thumbnail_url,
-                  category,
-                  title,
-                  channel),
+                """,
                   unsafe_allow_html=True,
           )
           if st.button(
