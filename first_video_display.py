@@ -623,7 +623,7 @@ class ContentSource(Enum):
     """
     From where the content is sourced.
     """
-    MIT_OCW="mit_ocw"
+    MIT_ODL="mit_odl"
     
 class Utility_Category(Enum):
     """
