@@ -1470,54 +1470,66 @@ class MITopencoursewareingestion:
         self.database = database
         self.timeout = timeout
         
-    def retrieve_mit_video(self,next_url=None):
-        """
-        Retrieve MIT videos classified for learning.
-        Returns the original MIT API response dictionary.
-        """
-        endpoint=(
-            "https://video.odl.mit.edu/api/v0/public/videos/"
-        )
-        params={
-            "include_in_learn":"true",
-            "for_shorts":"false",
-            "page_size":25
-        }
-        next_url=endpoint
-        session=requests.Session()
-        visited_urls=set()
-        
-        total_retreived_urls=0
+  
+    def retrieve_mit_video(self, next_url=None):
+        endpoint = "https://video.odl.mit.edu/api/v0/public/videos/"
 
-        url = urljoin(endpoint,next_url or endpoint)
+        params = {
+            "include_in_learn": "true",
+            "for_shorts": "false",
+            "page_size": 25
+        }
+
+        # Preserve the API-provided pagination URL.
+        url = urljoin(endpoint, next_url or endpoint)
+
         parsed_url = urlparse(url)
 
-        if (parsed_url.scheme!="https"
-            or parsed_url.hostname!="video.odl.mit.edu"):
-                raise ValueError("Invalid MIT Pagination retreived.")
-                
+        if (
+            parsed_url.scheme != "https"
+            or parsed_url.hostname != "video.odl.mit.edu"
+        ):
+            raise ValueError("Invalid MIT pagination URL.")
+
         with requests.Session() as session:
-            response=session.get(
-                next_url,
-                params=params if next_url==endpoint else None,
+
+            response = session.get(
+                url,
+                params=params if next_url is None else None,
                 timeout=self.timeout
             )
+
             response.raise_for_status()
-        
-            result=response.json()
-    
-            if not isinstance(result,dict):
+
+            result = response.json()
+
+            if not isinstance(result, dict):
                 raise TypeError("MIT response must be a dictionary.")
-                
-            if not isinstance(result.get("results"),list):
+
+            if not isinstance(result.get("results"), list):
                 raise TypeError("MIT videos must be a list.")
-                
+
             next_page = result.get("next")
-            
-            if next_page is not None and not isinstance(next_page, str):
-                raise TypeError("Invalid MIT next-page URL.")
-            
+
+            if next_page is not None:
+
+                if not isinstance(next_page, str):
+                    raise TypeError("Invalid MIT next-page URL.")
+
+                next_page = urljoin(url, next_page)
+
+                parsed_next = urlparse(next_page)
+
+                if (
+                    parsed_next.scheme != "https"
+                    or parsed_next.hostname != "video.odl.mit.edu"
+                ):
+                    raise ValueError("Invalid MIT next-page destination.")
+
+            result["next"] = next_page
+
             return result
+
     @staticmethod
     def get_mit_video_resource(video):
         """
