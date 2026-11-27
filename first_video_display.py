@@ -2126,7 +2126,9 @@ def utvl_load_first_video(
         
     if "utvl_mit_videos" not in st.session_state:
         st.session_state["utvl_mit_videos"]=[]
-        st.session_state["utvl_mit_next_url"]=None
+        st.session_state["utvl_mit_next_url"]=(
+    "https://video.odl.mit.edu/api/v0/public/videos/"
+)
         st.session_state["utvl_mit_has_more"]=True
         st.session_state["utvl_mit_video_ids"]=set()
 
