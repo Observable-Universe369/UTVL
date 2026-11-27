@@ -2136,6 +2136,14 @@ def utvl_load_first_video(
 
         utvl_load_next_batch()
         
+        st.write("DEBUG — Stored MIT videos:",
+                 len(st.session_state["utvl_mit_videos"]))
+        st.write("DEBUG — Stored MIT IDs:",
+                 len(st.session_state["utvl_mit_video_ids"]))
+        if st.session_state["utvl_mit_videos"]:
+            st.write("DEBUG — First stored video:",
+            st.session_state["utvl_mit_videos"][0])
+            
     return st.session_state["utvl_mit_videos"]
   
 categories = {
