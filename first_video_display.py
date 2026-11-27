@@ -1625,7 +1625,7 @@ def utvl_load_next_batch():
         video_id=str(video_id)
             
         if video_id not in existing_ids:
-            st.session_state["utvl_mit_video_ids"].append(video)
+            st.session_state["utvl_mit_video"].append(normalised_video)
             existing_ids.add(video_id)
             
         st.session_state["utvl_mit_next_url"] = result.get("next")
