@@ -1611,9 +1611,6 @@ def utvl_load_next_batch():
     if new_videos:
         st.write("MIT video fields:", list(new_videos[0].keys()))
         st.write("First MIT video:", new_videos[0])
-
-    if videos:
-        st.write("MIT video fields:", list(videos[0].keys()))
         
     existing_ids=st.session_state["utvl_mit_video_ids"]
     
