@@ -2385,6 +2385,19 @@ def play_video_discover():
         category=selected_category,
         query=query
     )
+    if st.button("Refresh MIT Video Feed"):
+
+    keys_to_reset = [
+        "utvl_mit_videos",
+        "utvl_mit_next_url",
+        "utvl_mit_has_more",
+        "utvl_mit_video_ids"
+    ]
+
+    for key in keys_to_reset:
+        st.session_state.pop(key, None)
+
+    st.rerun()
     
 def render_utility_interface():
     query_col,category_col = st.columns(2)
