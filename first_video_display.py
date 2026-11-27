@@ -1477,7 +1477,7 @@ class MITopencoursewareingestion:
         params = {
             "include_in_learn": "true",
             "for_shorts": "false",
-            "page_size": 25
+            "page_size": 100
         }
 
         # Preserve the API-provided pagination URL.
@@ -2114,7 +2114,7 @@ query=st.text_input(
 def utvl_load_first_video(
     category = None,
     query = None,
-    max_results = 25,
+    max_results = 100,
 ):
     if not isinstance(query, str):
         raise ValueError("Search query must be a non-empty string.")
