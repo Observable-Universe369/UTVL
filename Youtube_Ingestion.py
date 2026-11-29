@@ -1974,46 +1974,6 @@ Min_page_size=50
 
 Max_page_size=100
 
-# --------------------------------------------------------
-# SEARCH SPARKS SHORTS
-# --------------------------------------------------------
-'''def search_sparks_shorts(
-    self,
-    max_results:int=25,
-    query:str,
-)->list[dict]:
-    """
-    Discover short-form video candidates for IONEX Sparks.
-
-    Note:
-    YouTube's videoDuration='short' means under 4 minutes.
-    It does not guarantee that every result is an official Short.
-    """
-    if not isinstance(query,str) or not query.strip():
-        raise ValueError("A valid search query is required.")
-
-    if not isinstance(max_results,int) or isinstance(max_resukts,bool):
-        raise TypeError("Max results must be integer.")
-
-    if not 1<=max_results<=50:
-        raise ValueError("Max results should be between 1 and 50.")
-
-    results=self._get_json(
-        "search",
-        {
-            "part":"snippet",
-            "type":"video",
-            "q":f"{category_term} {query.strip()}",
-            "videoDuration":"short",
-            "maxResults":max_results,
-            "order":"relevance",
-        }
-    )
-    video_id=[
-
-    ]
-    '''
-
 # ============================================================
 # IONEX VIDEO SYSTEM — COMPLETE UI LAYER
 # Premium futuristic design | Streamlit
@@ -2078,9 +2038,6 @@ if selected_page == "Discover":
 
 elif selected_page == "Video Workspace":
     ionex_page_workspace()
-
-elif selected_page == "Shorts & Clips":
-    ionex_page_shorts()
 
 elif selected_page == "Creator Studio":
     ionex_page_creator_studio()
