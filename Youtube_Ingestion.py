@@ -2940,14 +2940,14 @@ components.html(
 
 #--------------------------------------------------------------------------------
 
-    st.textarea=(
-        "Learning notes"
-        placeholder="✍️ Capture a thought or precious idea...",
-        width="strech",
-        height="content",
-        label_visibility="collapsed",
-        key=notes_key
-    )
+st.textarea=(
+    "Learning notes"
+    placeholder="✍️ Capture a thought or precious idea...",
+    width="strech",
+    height="content",
+    label_visibility="collapsed",
+    key=notes_key
+)
 
 SPARKS_ICON = """
 
