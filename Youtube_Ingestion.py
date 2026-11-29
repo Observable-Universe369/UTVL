@@ -2028,8 +2028,6 @@ VIDEO_CATEGORIES = [
 
 # IONEX VIDEO APP NAVIGATION
 
-ionex_video_init()
-
 selected_page = st.session_state.get("ionex_video_page", "Discover")
 
 if selected_page == "Discover":
