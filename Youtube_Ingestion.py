@@ -1482,57 +1482,56 @@ class YoutubeVideoIngestion:
         category: Utility_Category | None = None,
         cursor: list[dict] | None = None,
     )->list[dict]:
+        """
+        Search YouTube for videos matching the supplied query.
+        """
+        if not isinstance(query, str):
+            raise TypeError("Query must be a string.")
 
-    """
-    Search YouTube for videos matching the supplied query.
-    """
-    if not isinstance(query, str):
-        raise TypeError("Query must be a string.")
+        if isinstance(limit, bool) or not isinstance(limit, int):
+            raise TypeError("Limit must be an integer.")
 
-    if isinstance(limit, bool) or not isinstance(limit, int):
-        raise TypeError("Limit must be an integer.")
+        if not 1 <= limit <= 50:
+            raise ValueError("Limit must be between 1 and 50.")
 
-    if not 1 <= limit <= 50:
-        raise ValueError("Limit must be between 1 and 50.")
+        if category is not None and not isinstance(category, Utility_Category):
+            raise TypeError("Invalid video category.")
 
-    if category is not None and not isinstance(category, Utility_Category):
-        raise TypeError("Invalid video category.")
+        parameters = {
+            "part": "snippet",
+            "type": "video",
+            "maxResults": limit,
+            "safeSearch": "strict",
+            "videoEmbeddable": "true",
+        }
 
-    parameters = {
-        "part": "snippet",
-        "type": "video",
-        "maxResults": limit,
-        "safeSearch": "strict",
-        "videoEmbeddable": "true",
-    }
+        if query.strip():
+            parameters["q"] = query.strip()
 
-    if query.strip():
-        parameters["q"] = query.strip()
+        if page_token:
+            parameters["pageToken"] = page_token
 
-    if page_token:
-        parameters["pageToken"] = page_token
+        response = self._get_json("search", parameters)
 
-    response = self._get_json("search", parameters)
+        video_ids = [
+            item.get("id", {}).get("videoId")
+            for item in response.get("items", [])
+            if item.get("id", {}).get("videoId")
+        ]
 
-    video_ids = [
-        item.get("id", {}).get("videoId")
-        for item in response.get("items", [])
-        if item.get("id", {}).get("videoId")
-    ]
+        videos = self.fetch_video_details(video_ids)
 
-    videos = self.fetch_video_details(video_ids)
+        if category is not None:
+            for video in videos:
+                video["category"] = category.value
 
-    if category is not None:
-        for video in videos:
-            video["category"] = category.value
-
-    return {
-        "items": [
-            video for video in videos
-            if video.get("embeddable", False)
-        ],
-        "next_page_token": response.get("nextPageToken"),
-    }
+        return {
+            "items": [
+                video for video in videos
+                if video.get("embeddable", False)
+            ],
+            "next_page_token": response.get("nextPageToken"),
+        }
 
     def discover_videos(
         self,
