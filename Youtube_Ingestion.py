@@ -3088,8 +3088,7 @@ def ionex_page_history():
     "History",
     "return to videos you have recently explored"
     )
-    history=
-    st.session_state.get("ionex_video_history",[])
+    history=st.session_state.get("ionex_video_history",[])
 
     if not history:
         st.info(
