@@ -2941,7 +2941,7 @@ components.html(
 #--------------------------------------------------------------------------------
 
 st.textarea=(
-    "Learning notes"
+    "Learning notes",
     placeholder="✍️ Capture a thought or precious idea...",
     width="strech",
     height="content",
