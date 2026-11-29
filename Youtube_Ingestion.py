@@ -1479,7 +1479,7 @@ class YoutubeVideoIngestion:
         self,
         limit: int = 50,
         query: str = "",
-        category: Utility_Category | None == None,
+        category: Utility_Category | None = None,
         page_token=str| None == None,
     )->dict:
         """
