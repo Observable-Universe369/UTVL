@@ -2937,9 +2937,6 @@ components.html(
     height=100,
     scrolling=False,
 )
-
-#--------------------------------------------------------------------------------
-
 st.textarea=(
     "Learning notes",
     placeholder=="✍️ Capture a thought or precious idea...",
@@ -2948,115 +2945,6 @@ st.textarea=(
     label_visibility=="collapsed",
     key==notes_key
 )
-
-SPARKS_ICON = """
-
-<svg class="sparks-icon" viewBox="0 0 100 100" width="32" height="32"
-     xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="sparksGradient"
-                    x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#48E7FF"/>
-      <stop offset="55%" stop-color="#648DFF"/>
-      <stop offset="100%" stop-color="#C69BFF"/>
-    </linearGradient>
-  </defs>
-
-  <path d="M9 69 C28 69 31 39 48 37 C61 35 67 55 91 22"
-        fill="none" stroke="#48E7FF" stroke-width="8"
-        opacity="0.12" stroke-linecap="round"/>
-
-  <path d="M9 69 C28 69 31 39 48 37 C61 35 67 55 91 22"
-        fill="none" stroke="url(#sparksGradient)"
-        stroke-width="4" stroke-linecap="round"
-        stroke-dasharray="12 9">
-    <animate attributeName="stroke-dashoffset"
-             from="0" to="-42" dur="1.2s"
-             repeatCount="indefinite"/>
-  </path>
-
-  <path d="M57 12 L35 51 L49 47 L40 84 L69 39 L53 43 Z"
-        fill="url(#sparksGradient)"
-        stroke="#D8F9FF" stroke-width="1.2"
-        stroke-linejoin="round"/>
-</svg>
-"""
-def ionex_page_sparks():
-    """
-    Render the IONEX Sparks page and its selected-video content.
-
-    Displays the Sparks page heading, branding and introductory
-    text, then retrieves the currently selected video from
-    Streamlit session state.
-
-    If no video is selected, displays an informational message
-    and stops rendering the page.
-
-    When a video is available, extracts its identifier, title
-    and playback URL, displays its title and attempts to render
-    the video using Streamlit's video player.
-
-    Returns:
-        None:
-            Renders the page directly through Streamlit components.
-
-    Notes:
-        Reads the selected video from the
-        "ionex_selected_video" session-state key.
-
-        Supports playback URLs supplied through the "url",
-        "video_url" or "source_url" fields.
-
-        This implementation displays a selected video.
-        It does not independently discover YouTube Shorts,
-        classify official Shorts, extract video segments
-        or publish creator content.
-
-        The current implementation is therefore a selected-video
-        playback page, not yet an independent Sparks discovery feed.
-    """
-
-    st.markdown(
-        f"""
-        <div style="display:flex; align-items:center; gap:10px;">
-            {SPARKS_ICON}
-            <h1 style="margin:0;">Sparks</h1>
-        </div>
-        <p style="color:#9CA3AF;">
-            Select a video segment worth learning from.
-        </p>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    video = st.session_state.get("ionex_selected_video")
-
-    if not video:
-        st.info("Select a video in Discover to open it here.")
-        return
-
-    video_id = str(
-        video.get("id")
-        or video.get("video_id")
-        or video.get("title")
-        or "selected_video"
-    )
-
-    title = video.get("title") or "Untitled video"
-
-    url = (
-        video.get("url")
-        or video.get("video_url")
-        or video.get("source_url")
-    )
-
-    st.markdown(f"### {title}")
-
-    if url:
-        st.video(url)
-    else:
-        st.warning("A playback URL is not available for this video.")
-
 def ionex_page_history():
     """
     Render the IONEX video learning history page.
