@@ -2942,7 +2942,7 @@ components.html(
 
 st.textarea=(
     "Learning notes",
-    placeholder="✍️ Capture a thought or precious idea...",
+    placeholder=="✍️ Capture a thought or precious idea...",
     width="strech",
     height="content",
     label_visibility="collapsed",
