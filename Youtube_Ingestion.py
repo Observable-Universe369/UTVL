@@ -1480,8 +1480,8 @@ class YoutubeVideoIngestion:
         limit: int = 50,
         query: str = "",
         category: Utility_Category | None = None,
-        cursor: list[dict] | None = None,
-    )->list[dict]:
+        page_token=str| None = None,
+    )->dict:
         """
         Search YouTube for videos matching the supplied query.
         """
@@ -1620,7 +1620,6 @@ class YoutubeVideoIngestion:
             for item in result.get("items", [])
             if item.get("id", {}).get("videoId")
         ]
-
 
         detailed_videos=self.fetch_video_details(video_ids)
 
