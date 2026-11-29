@@ -3,64 +3,67 @@
 import streamlit as st
 import re
 from supabase import create_client
+import logging
 import os
 
 #----------------------IONEX LOGIN SYSTEM------------------------------------------
 
 st.set_page_config( 
-    page_title="IONEX|Account",
+    page_title="UTVL|Account",
     page_icon="🌐",
     layout="centered",
 )
+looger=logging.getLogger(__name__)
 # ---------------- SUPABASE CONFIGURATION ----------------
 try:
     SUPABASE_URL=st.secrets["SUPABASE_URL"]
     SUPABASE_KEY=st.secrets["SUPABASE_KEY"]
-    IONEX_REDIRECT_URL=st.secrets["IONEX_REDIRECT_URL"]
+    UTVL_REDIRECT_URL=st.secrets["UTVL_REDIRECT_URL"]
 
-    if not SUPABASE_URL or not SUPABASE_KEY or not IONEX_REDIRECT_URL:
+    if not all ([SUPABASE_URL ,SUPABASE_KEY ,IONEX_REDIRECT_URL]):
         raise ValueError("Supabase configuration is empty.")
 
 # Keep a separate Supabase client for this Streamlit session.
 # This helps preserve the client's authentication state across reruns.
 
-    if "ionex_supabase_client" not in st.session_state:
-        st.session_state["ionex_supabase_client"]=supabase_create_client(
+    if "utvl_supabase_client" not in st.session_state:
+        st.session_state["utvl_supabase_client"]=supabase_create_client(
                 SUPABASE_URL,
                 SUPABASE_KEY,
             )
-    supabase = st.session_state["ionex_supabase_client"]
+    supabase = st.session_state["utvl_supabase_client"]
 
 except Exception:
+    logger.exception("UT-VL Supabase initialization failed.")
     st.error(
-        "IONEX authentication is not configured . ",
+        "UTVL authentication is not configured . ",
         "Please configure the required application secrets."
     )
     st.stop()
 
 #---------------------------- IONEX Session State--------------------------------------
 
-if not "supabase_auth_session" in st.session_state:
-    st.session_state["supabase_auth_session"]=None
+if not "utvlsupabase_auth_session" in st.session_state:
+    st.session_state["utvl_auth_session"]=None
 
-if not "authenticated_user" in st.session_state:
-    st.session_state["authenticated_user"]=None
+if not "utvl_authenticated_user" in st.session_state:
+    st.session_state["utvl_authenticated_user"]=None
 
-if not "auth_view" in st.session_state:
-    st.session_state["auth_view"]="sign_in"
+if not "utvl_auth_view" in st.session_state:
+    st.session_state["utvl_auth_view"]="sign_in"
 
 #------------------- IONEX AUTHENTICATION FUNCTIONS ----------------------------------
 
-def ionex_sign_up(email: str, password: str):
+def utvl_sign_up(email: str, password: str):
     """
-    Create a new IONEX account and request email confirmation through Supabase authentication .
+    Create a new UTVL account and request email confirmation through Supabase authentication .
     """
     response = supabase.auth.sign_up(
         {
             "email":email,
             "password":password,
             "options":{
-                "email_redirect_to":IONEX_REDIRECT_URL,
+                "email_redirect_to":UTVL_REDIRECT_URL,
             }
         }
     )
@@ -69,14 +72,14 @@ def ionex_sign_up(email: str, password: str):
  # New email accounts must confirm their email first.
 
     if response.session is not None:
-        st.session_state["supabase_auth_session"]=response.session
-        st.session_state["authenticated_user"]=response.user
+        st.session_state["utvl_auth_session"]=response.session
+        st.session_state["utvl_authenticated_user"]=response.user
 
         return response
 
-def ionex_sign_in(email:str,password:str):
+def utvl_sign_in(email:str,password:str):
     """
-    Authenticate an existing IONEX preserved account.
+    Authenticate an existing UTVL preserved account.
     """
     response = supabase.auth.sign_in_with_password(
         {
@@ -88,20 +91,20 @@ def ionex_sign_in(email:str,password:str):
     if response is None:
         raise ValueError("Authentication did not return a session.")
 
-    st.session_state["supabase_auth_session"]=response.session
-    st.session_state["authenticated_user"]=response.user
+    st.session_state["utvl_auth_session"]=response.session
+    st.session_state["utvl_authenticated_user"]=response.user
 
     return response
 
-def sign_out():
+def utvl_sign_out():
     """
-    Sign out from IONEX current Supabase authentication session.
+    Sign out from UTVL current Supabase authentication session.
     """
     response=supabase.auth.sign_out()
 
-    st.session_state["supabase_auth_session"]=None
-    st.session_state["authenticated_user"]=None
-    st.session_state["auth_view"]="sign_out"
+    st.session_state["utvl_auth_session"]=None
+    st.session_state["utvl_authenticated_user"]=None
+    st.session_state["utvl_auth_view"]="sign_out"
 
     return response
 
@@ -113,7 +116,7 @@ def sign_out():
 
 # ---------------- IONEX TEXT NAVIGATION COMPONENT ----------------
 
-IONEX_NAVIGATION = st.components.v2.component(
+UTVL_NAVIGATION = st.components.v2.component(
     name="ionex_text_navigation",
     html="""
             <nav class="ionex-navigation" aria-label="Account navigation">
