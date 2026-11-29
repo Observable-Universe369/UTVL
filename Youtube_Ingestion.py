@@ -3094,7 +3094,7 @@ def ionex_page_history():
         st.info(
             "Your Learning history will appear here as you explore videos."
             )
-            return
+        return
 
     ionex_video_cards(history)
 
