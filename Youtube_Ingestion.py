@@ -44,7 +44,7 @@ import streamlit as st
 # ------------------------------------------------------------
 
 st.set_page_config(
-    page_title="UT-VL | Discover",
+    page_title="UT-VL | Videos",
     page_icon="▶",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -156,8 +156,7 @@ def search_youtube(query: str, api_key: str, limit: int = 12):
         })
 
     return videos
-
-
+    
 # ---------------------------- UI ----------------------------
 
 st.markdown(
