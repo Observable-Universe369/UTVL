@@ -866,7 +866,7 @@ class IONEXDatabase:
 
             return cursor.fetchone() is not None
 
-       def update_feedback(
+    def update_feedback(
         self,
         video_id: str,
         feedback: str,
