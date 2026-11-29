@@ -28,6 +28,208 @@ from urllib.request import Request,urlopen
 # ============================================================
 # IONEX UTILITY CONTENT
 # ============================================================
+import os
+import json
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
+
+import streamlit as st
+
+
+# ------------------------------------------------------------
+# UT-VL / YouTube video discovery UI
+# Run: streamlit run youtube_video_ui.py
+# Configure YOUTUBE_API_KEY in Streamlit secrets or environment.
+# ------------------------------------------------------------
+
+st.set_page_config(
+    page_title="UT-VL | Discover",
+    page_icon="▶",
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
+
+st.markdown(
+    """
+    <style>
+    .stApp {
+        background:
+            radial-gradient(ellipse at 8% 0%, rgba(103,232,249,.09), transparent 32%),
+            radial-gradient(ellipse at 92% 4%, rgba(185,161,255,.10), transparent 34%),
+            #070910;
+        color: #F4F7FF;
+    }
+    .block-container { max-width: 1450px; padding-top: 2rem; }
+    .brand {
+        color: #67E8F9; font-size: 12px; font-weight: 800;
+        letter-spacing: 5px; margin-bottom: 8px;
+    }
+    .hero {
+        padding: 28px; border: 1px solid rgba(103,232,249,.24);
+        border-radius: 18px;
+        background: linear-gradient(115deg, rgba(103,232,249,.09),
+                    rgba(185,161,255,.10) 65%, rgba(119,152,255,.06));
+        margin: 12px 0 24px 0;
+    }
+    .hero h1 { margin: 0 0 8px 0; color: #F4F7FF; }
+    .hero p { color: #B8C4D8; margin: 0; }
+    div[data-testid="stTextInput"] input {
+        background: #101625; color: #F4F7FF;
+        border: 1px solid #34415B; border-radius: 10px;
+    }
+    div[data-testid="stButton"] button {
+        background: #172238; color: #EAFBFF;
+        border: 1px solid #3A5970; border-radius: 10px;
+        min-height: 42px;
+    }
+    div[data-testid="stButton"] button:hover {
+        border-color: #67E8F9; color: #67E8F9;
+    }
+    .video-title { font-size: 16px; font-weight: 700; color: #F4F7FF; }
+    .video-channel { font-size: 12px; color: #9AAAC2; }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+def get_api_key():
+    """Read the API key from Streamlit secrets, then environment."""
+    try:
+        key = st.secrets.get("YOUTUBE_API_KEY", "")
+    except Exception:
+        key = ""
+    return (key or os.environ.get("YOUTUBE_API_KEY", "")).strip()
+
+
+def search_youtube(query: str, api_key: str, limit: int = 12):
+    """Return embeddable YouTube video metadata for a search query."""
+    params = {
+        "part": "snippet",
+        "type": "video",
+        "q": query,
+        "maxResults": limit,
+        "safeSearch": "strict",
+        "videoEmbeddable": "true",
+        "key": api_key,
+    }
+    url = "https://www.googleapis.com/youtube/v3/search?" + urlencode(params)
+    request = Request(url, headers={"Accept": "application/json"})
+
+    try:
+        with urlopen(request, timeout=15) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except HTTPError as exc:
+        try:
+            detail = json.loads(exc.read().decode("utf-8"))
+            message = detail.get("error", {}).get("message", str(exc))
+        except Exception:
+            message = str(exc)
+        raise RuntimeError(f"YouTube API error: {message}") from exc
+    except (URLError, TimeoutError, json.JSONDecodeError) as exc:
+        raise RuntimeError(f"Could not retrieve YouTube results: {exc}") from exc
+
+    videos = []
+    for item in payload.get("items", []):
+        video_id = item.get("id", {}).get("videoId")
+        snippet = item.get("snippet", {})
+        if not video_id:
+            continue
+
+        thumbnails = snippet.get("thumbnails", {})
+        thumbnail = (
+            thumbnails.get("high")
+            or thumbnails.get("medium")
+            or thumbnails.get("default")
+            or {}
+        )
+
+        videos.append({
+            "video_id": video_id,
+            "title": snippet.get("title", "Untitled video"),
+            "channel": snippet.get("channelTitle", "Unknown channel"),
+            "description": snippet.get("description", ""),
+            "published_at": snippet.get("publishedAt", ""),
+            "thumbnail": thumbnail.get("url", ""),
+            "url": f"https://www.youtube.com/watch?v={video_id}",
+        })
+
+    return videos
+
+
+# ---------------------------- UI ----------------------------
+
+st.markdown(
+    """
+    <div class="brand">UT·VL — USE OF TIME FOR VALUE OF LIFE</div>
+    <div class="hero">
+        <h1>Think beyond. Build without limits.</h1>
+        <p>Discover useful knowledge, explore ideas, and learn from videos worth your time.</p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+api_key = get_api_key()
+
+if not api_key:
+    st.error(
+        "YouTube API key not found. Add YOUTUBE_API_KEY to Streamlit secrets "
+        "or your environment variables before searching."
+    )
+    st.code('YOUTUBE_API_KEY = "YOUR_API_KEY"', language="toml")
+    st.stop()
+
+with st.form("utvl_video_search", clear_on_submit=False):
+    query = st.text_input(
+        "Search the learning library",
+        value="artificial intelligence",
+        placeholder="Search science, technology, business, education...",
+    )
+    submitted = st.form_submit_button("Search videos", use_container_width=True)
+
+if "utvl_videos" not in st.session_state:
+    st.session_state.utvl_videos = []
+    st.session_state.utvl_query = ""
+
+if submitted:
+    if not query.strip():
+        st.warning("Enter a topic to search.")
+    else:
+        with st.spinner("Discovering videos..."):
+            try:
+                st.session_state.utvl_videos = search_youtube(
+                    query.strip(), api_key, limit=12
+                )
+                st.session_state.utvl_query = query.strip()
+            except RuntimeError as exc:
+                st.error(str(exc))
+                st.session_state.utvl_videos = []
+
+if st.session_state.utvl_query:
+    st.markdown(f"### Results for: {st.session_state.utvl_query}")
+
+videos = st.session_state.utvl_videos
+
+if not videos:
+    st.info("Search for a topic to load playable videos here.")
+else:
+    st.caption(f"{len(videos)} videos found · Select a video to start watching")
+    for start in range(0, len(videos), 2):
+        columns = st.columns(2, gap="large")
+        for column, video in zip(columns, videos[start:start + 2]):
+            with column:
+                st.video(video["url"])
+                st.markdown(
+                    f'<div class="video-title">{video["title"]}</div>'
+                    f'<div class="video-channel">{video["channel"]}</div>',
+                    unsafe_allow_html=True,
+                )
+                description = video["description"].strip()
+                if description:
+                    st.caption(description[:220] + ("…" if len(description) > 220 else ""))
+                st.write("")
 
 class ContentSource(Enum):
     """
