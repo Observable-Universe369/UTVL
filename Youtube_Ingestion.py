@@ -2885,7 +2885,7 @@ components.html(
             id="ionex-notes"
             placeholder="Capture a thought or key idea...✍️"
             rows="1"
-        >{escape(saved_note)}</textarea>
+        >{escape(saved_notes)}</textarea>
     </div>
 
     <style>
