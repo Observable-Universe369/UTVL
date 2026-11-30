@@ -1600,6 +1600,12 @@ class YoutubeVideoIngestion:
         YouTube API search and video-detail requests are
         separate operations and consume API quota.
         """
+        if not isinstance(category, Utility_Category):
+            raise TypeError("Invalid video category.")
+
+        if not isinstance(query, str) or not query.strip():
+            raise ValueError("Search query cannot be empty.")
+
         if page_token is not None:
             if (
                 not isinstance(page_token, str)
@@ -1615,15 +1621,9 @@ class YoutubeVideoIngestion:
             query=query,
             page_token = page_token
         ) 
-
-        embeddable_videos = [
-            video
-            for video in detailed_videos
-            if video.get("embeddable")is True
-        ]
-
+        
         return{
-            "items":embeddable_videos,
+            "items":result.get("items",[]),
             "next_page_token":result.get("nextPageToken"),
         }
 
