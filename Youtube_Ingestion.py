@@ -1533,7 +1533,7 @@ class YoutubeVideoIngestion:
                 video for video in videos
                 if video.get("embeddable", False)
             ],
-            "next_page_token": response.get("next_page_token"),
+            "next_page_token": response.get("nextPageToken"),
         }
 
     def discover_videos(
