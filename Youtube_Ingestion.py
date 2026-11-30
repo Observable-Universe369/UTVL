@@ -2710,7 +2710,7 @@ def ionex_video_cards(videos):
         implement video playback.
     """
      
-    if not items:
+    if not videos:
         st.info(
             "No connected video results are available here yet. "
             "Connect the existing discovery or ingestion function."
@@ -2720,7 +2720,7 @@ def ionex_video_cards(videos):
     for start in range(0,len(items),2):
         cols = st.columns(2)
 
-        for col,video in zip(cols,items[start:start+2]):
+        for col,video in zip(cols,videos[start:start+2]):
             with col:
                 title=str(video.get("title") or "untitled_video")
 
@@ -2732,84 +2732,88 @@ def ionex_video_cards(videos):
 
                 channel=str(video.get("channel_title")or "untitled_channel")
                 
-video = st.session_state.get("ionex_selected_video")
+                video = st.session_state.get("ionex_selected_video")
+                views = video.get(
+                    "view_Count",
+                    video.get("views:")
+                )
 
-# Support common field names from YouTube ingestion.
+                published = video.get(
+                    "published_at",
+                    video.get("published_date")
+                )
+                thumbnail=video.get(
+                    "thumbnail_url",
+                    video.get("thumbnail_url")
+                )
+                video_url = video.get(
+                    video.get("source_url")
+                    or video_get("url")
+                    or video.get("video_url")
+                )
 
-views = video.get(
-    "view_Count",
-    video.get("views:")
-    )
+                if video_url:
+                    safe_url=html.escape(video_url,quote=True)
 
-published = video.get(
-    "published_at",
-    video.get("published_date")
-    )
-thumbnail=video.get(
-    "thumbnail_url",
-    video.get("thumbnail_url")
-    )
-video_url = video.get(
-    video.get("source_url")
-    or video_get("url")
-    or video.get("video_url")
-)
+                    safe_title=html.escape(str(title or "untitled_video"))
 
-if video_url:
-    safe_url=html.escape(video_url,quote=True)
+                    safe_category=html.escape(str(category or"Learning" ))
 
-    safe_title=html.escape(str(title or "untitled_video"))
+                    safe_channel=html.escape(str(channel or "Unknown_channel"))
 
-    safe_category=html.escape(str(category or"Learning" ))
+                    safe_views=html.escape(format_views(views))
 
-    safe_channel=html.escape(str(channel or "Unknown_channel"))
+                    safe_age=html.escape(video_published_age(published))
 
-    safe_views=html.escape(format_views(views))
+                    safe_description=html.escape(str(description)[:40])
 
-    safe_age=html.escape(video_published_age(published))
+                    thumbnail_html = ""
 
-    safe_description=html.escape(str(description)[:40])
+                    if thumbnail:
+                        safe_thumbnail = html.escape(
+                            str(thumbnail), quote=True
+                        )
+                    thumbnail_html = (
+                        f'<img src="{safe_thumbnail}" '
+                        'class="ionex-video-thumbnail" '
+                        'alt="Video thumbnail">'
+                    )
+                    st.markdown(
+                    f"""
+                    <a class="ionex-video-card"
+                       href="{safe_url}"
+                       target="_blank"
+                       rel="noopener noreferrer">
 
-thumbnail_html = ""
+                        {thumbnail_html}
 
-if thumbnail:
-    safe_thumbnail = html.escape(
-        str(thumbnail), quote=True
-    )
-    thumbnail_html = (
-        f'<img src="{safe_thumbnail}" '
-        'class="ionex-video-thumbnail" '
-        'alt="Video thumbnail">'
-    )
+                        <div class="ionex-video-content">
 
-    st.markdown(
-        f"""
-        <a class="ionex-video-card"
-           href="{safe_url}"
-           target="_blank"
-           rel="noopener noreferrer">
-            {thumbnail_html}
-            <div class="ionex-video-content">
-                <div class="ionex-video-category">
-                    {safe_category}
-                </div>
-                <div class="ionex-video-title">
-                    {safe_title}
-                </div>
-                <div class="ionex-video-meta">
-                    {safe_channel} · {safe_views}
-                </div>
-                <div class="ionex-video-meta">
-                    {safe_age}
-                </div>
-                <div class="ionex-video-description" style="font-size:12px; line-height:1.4; color:#9CA3AF; max-height:2.8em; overflow:hidden;">
-                    {safe_description}
-                </div>
-            </div>
-        </a>
-        """,
-        unsafe_allow_html=True,
- )
+                            <div class="ionex-video-category">
+                                {safe_category}
+                            </div>
+
+                            <div class="ionex-video-title">
+                                {safe_title}
+                            </div>
+
+                            <div class="ionex-video-meta">
+                                {safe_channel} · {safe_views} views
+                            </div>
+
+                            <div class="ionex-video-meta">
+                                {safe_age}
+                            </div>
+
+                            <div class="ionex-video-description">
+                                {safe_description}
+                            </div>
+
+                        </div>
+                    </a>
+                    """,
+                    unsafe_allow_html=True,
+                )                   
 else:
     st.warning("This video does not have a valid video ID.")
 
@@ -2990,6 +2994,7 @@ def ionex_page_history():
         return
 
     ionex_video_cards(history)
+    
 # IONEX VIDEO APP NAVIGATION
 
 selected_page = st.session_state.get("ionex_video_page", "Discover")
