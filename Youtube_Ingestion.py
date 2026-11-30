@@ -2659,7 +2659,8 @@ cards = [
         ("PROGRESS", "Build valuable skills",
          "Connect what you learn with practical goals."),
     ]
-
+st.write("Videos received:", len(videos))
+st.write("First video:", videos[0] if videos else "No videos found")
 def ionex_video_cards(videos):
     """
     Render supplied video records as IONEX interface cards.
