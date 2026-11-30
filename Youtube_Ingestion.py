@@ -2877,7 +2877,8 @@ def ionex_page_discover():
 
     if notes_key not in st.session_state:
         st.session_state[notes_key]=" "
-        
+
+save_notes = st.session_state[notes_key]        
 components.html(
     f"""
     <div class="ionex-composer">
