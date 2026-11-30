@@ -2716,8 +2716,6 @@ def ionex_video_cards(videos):
             "Connect the existing discovery or ingestion function."
         )
         return 
-        
-    video = st.session_state.get("ionex_selected_video")
 
     for start in range(0,len(items),2):
         cols = st.columns(2)
@@ -2733,6 +2731,8 @@ def ionex_video_cards(videos):
                 score=str(video.get("score"))
 
                 channel=str(video.get("channel_title")or "untitled_channel")
+                
+video = st.session_state.get("ionex_selected_video")
 
 # Support common field names from YouTube ingestion.
 
