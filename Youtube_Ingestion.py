@@ -190,8 +190,8 @@ with st.form("utvl_video_search", clear_on_submit=False):
     submitted = st.form_submit_button("Search videos", use_container_width=True)
 
 if "ionex_videos" not in st.session_state:
-    st.session_state.utvl_videos = []
-    st.session_state.utvl_query = ""
+    st.session_state.ionex_videos = []
+    st.session_state.ionex_query = ""
 
 if submitted:
     if not query.strip():
@@ -205,7 +205,7 @@ if submitted:
                 st.session_state.ionex_query = query.strip()
             except RuntimeError as exc:
                 st.error(str(exc))
-                st.session_state.utvl_videos = []
+                st.session_state.ionex_videos = []
 
 if st.session_state.ionex_query:
     st.markdown(f"### Results for: {st.session_state.ionex_query}")
