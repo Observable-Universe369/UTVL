@@ -2025,31 +2025,6 @@ VIDEO_CATEGORIES = [
     "University & Advanced Knowledge",
 ]
 
-# IONEX VIDEO APP NAVIGATION
-
-selected_page = st.session_state.get("ionex_video_page", "Discover")
-
-if selected_page == "Discover":
-    ionex_page_discover()
-
-elif selected_page == "Video Workspace":
-    ionex_page_workspace()
-
-elif selected_page == "Creator Studio":
-    ionex_page_creator_studio()
-
-elif selected_page == "Live & Community":
-    ionex_page_live_community()
-
-elif selected_page == "History":
-    ionex_page_history()
-
-elif selected_page == "Saved & Playlists":
-    ionex_page_saved_playlists()
-
-elif selected_page == "IONEX Premium":
-    ionex_page_premium()
-
 def ionex_video_styles():
     st.markdown(
         """
@@ -2938,6 +2913,30 @@ def ionex_page_history():
         return
 
     ionex_video_cards(history)
+# IONEX VIDEO APP NAVIGATION
+
+selected_page = st.session_state.get("ionex_video_page", "Discover")
+
+if selected_page == "Discover":
+    ionex_page_discover()
+
+elif selected_page == "Video Workspace":
+    ionex_page_workspace()
+
+elif selected_page == "Creator Studio":
+    ionex_page_creator_studio()
+
+elif selected_page == "Live & Community":
+    ionex_page_live_community()
+
+elif selected_page == "History":
+    ionex_page_history()
+
+elif selected_page == "Saved & Playlists":
+    ionex_page_saved_playlists()
+
+elif selected_page == "IONEX Premium":
+    ionex_page_premium()
 
 def ionex_page_workspace():
     ionex_hero(
