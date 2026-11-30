@@ -1480,7 +1480,7 @@ class YoutubeVideoIngestion:
         limit: int = 50,
         query: str = "",
         category: Utility_Category | None = None,
-        page_token: str| None == None,
+        page_token: str| None = None,
     )->dict:
         """
         Search YouTube for videos matching the supplied query.
