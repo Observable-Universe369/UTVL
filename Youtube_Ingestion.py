@@ -45,7 +45,7 @@ import streamlit as st
 # ------------------------------------------------------------
 
 st.set_page_config(
-    page_title="UT-VL | Videos",
+    page_title="IONEX | Videos",
     page_icon="▶",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -162,7 +162,7 @@ def search_youtube(query: str, api_key: str, limit: int = 12):
 
 st.markdown(
     """
-    <div class="brand">UT·VL — USE OF TIME FOR VALUE OF LIFE</div>
+    <div class="brand">IONEX — USE OF TIME FOR VALUE OF LIFE</div>
     <div class="hero">
         <h1>Think beyond. Build without limits.</h1>
         <p>Discover useful knowledge, explore ideas, and learn from videos worth your time.</p>
@@ -189,7 +189,7 @@ with st.form("utvl_video_search", clear_on_submit=False):
     )
     submitted = st.form_submit_button("Search videos", use_container_width=True)
 
-if "utvl_videos" not in st.session_state:
+if "ionex_videos" not in st.session_state:
     st.session_state.utvl_videos = []
     st.session_state.utvl_query = ""
 
@@ -199,18 +199,18 @@ if submitted:
     else:
         with st.spinner("Discovering videos..."):
             try:
-                st.session_state.utvl_videos = search_youtube(
+                st.session_state.ionex_videos = search_youtube(
                     query.strip(), api_key, limit=12
                 )
-                st.session_state.utvl_query = query.strip()
+                st.session_state.ionex_query = query.strip()
             except RuntimeError as exc:
                 st.error(str(exc))
                 st.session_state.utvl_videos = []
 
-if st.session_state.utvl_query:
-    st.markdown(f"### Results for: {st.session_state.utvl_query}")
+if st.session_state.ionex_query:
+    st.markdown(f"### Results for: {st.session_state.ionex_query}")
 
-videos = st.session_state.utvl_videos
+videos = st.session_state.ionex_videos
 
 if not videos:
     st.info("Search for a topic to load playable videos here.")
@@ -2013,7 +2013,7 @@ VIDEO_PAGES = [
 ]
 
 VIDEO_CATEGORIES = [
-    "All",
+    "Utility",
     "Education",
     "Skills & Projects",
     "Business & Finance",
@@ -2314,12 +2314,14 @@ def ionex_video_styles():
         """,
         unsafe_allow_html=True,
     )
+    
+ionex_video_styles()
 
 def ionex_video_init():
     defaults = {
         "ionex_video_page": "Discover",
         "ionex_video_query": "",
-        "ionex_video_category": "All",
+        "ionex_video_category": "Utility",
         "ionex_video_goal": "",
         "ionex_video_duration": "Any duration",
         "ionex_video_mood": "Curious",
