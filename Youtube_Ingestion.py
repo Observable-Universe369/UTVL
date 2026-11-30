@@ -192,7 +192,7 @@ with st.form("utvl_video_search", clear_on_submit=False):
     )
     submitted = st.form_submit_button("Search videos", use_container_width=True)
 
-if "ionex_videos" not in st.state:
+if "ionex_videos" not in st.session_state:
     st.session_state.ionex_videos = []
     st.session_state.ionex_query = ""
 
