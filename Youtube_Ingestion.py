@@ -2945,15 +2945,7 @@ components.html(
     height=100,
     scrolling=False,
 )
-save_notes = st.session_state[notes_key]
-st.textarea=(
-    "Learning notes",
-    placeholder=="✍️ Capture a thought or precious idea...",
-    width=="strech",
-    height=="content",
-    label_visibility=="collapsed",
-    key==notes_key
-)
+
 def ionex_page_history():
     """
     Render the IONEX video learning history page.
