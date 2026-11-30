@@ -2717,7 +2717,7 @@ def ionex_video_cards(videos):
         )
         return 
         
-video = st.session_state.get("ionex_selected_video")
+    video = st.session_state.get("ionex_selected_video")
 
     for start in range(0,len(items),2):
         cols = st.columns(2)
