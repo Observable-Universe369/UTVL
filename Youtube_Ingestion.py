@@ -2878,7 +2878,6 @@ def ionex_page_discover():
     if notes_key not in st.session_state:
         st.session_state[notes_key]=" "
         
-save_notes = st.session_state[notes_key]
 components.html(
     f"""
     <div class="ionex-composer">
@@ -2945,6 +2944,7 @@ components.html(
     height=100,
     scrolling=False,
 )
+save_notes = st.session_state[notes_key]
 st.textarea=(
     "Learning notes",
     placeholder=="✍️ Capture a thought or precious idea...",
@@ -3004,20 +3004,8 @@ if selected_page == "Discover":
 elif selected_page == "Video Workspace":
     ionex_page_workspace()
 
-elif selected_page == "Creator Studio":
-    ionex_page_creator_studio()
-
-elif selected_page == "Live & Community":
-    ionex_page_live_community()
-
 elif selected_page == "History":
     ionex_page_history()
-
-elif selected_page == "Saved & Playlists":
-    ionex_page_saved_playlists()
-
-elif selected_page == "IONEX Premium":
-    ionex_page_premium()
 
 def ionex_page_workspace():
     ionex_hero(
