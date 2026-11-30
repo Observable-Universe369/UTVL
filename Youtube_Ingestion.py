@@ -2856,12 +2856,12 @@ def ionex_page_discover():
         st.info("Open a video from the Homepage to load it in the Workspace.")
         return
 
-    st.markdown(f"###{video.get('title','selected video')}")
+    st.markdown(f"### {video.get('title','selected video')} ")
 
     url = (
-        video.get(url)
-        or video.get(source_url)
-        or video.get(video_url)
+        video.get("url")
+        or video.get("source_url")
+        or video.get("video_url")
     )
     if url:
         st.video(url)
@@ -2877,7 +2877,8 @@ def ionex_page_discover():
 
     if notes_key not in st.session_state:
         st.session_state[notes_key]=" "
-    save_notes = st.session_state[notes_key]
+        
+save_notes = st.session_state[notes_key]
 components.html(
     f"""
     <div class="ionex-composer">
