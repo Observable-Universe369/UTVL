@@ -2879,8 +2879,7 @@ def ionex_page_discover():
         st.session_state[notes_key]=" "
 
     save_notes = st.session_state[notes_key]       
-
-components.html(
+    components.html(
     f"""
     <div class="ionex-composer">
         <textarea
