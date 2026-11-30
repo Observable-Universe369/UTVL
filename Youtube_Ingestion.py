@@ -2717,7 +2717,7 @@ def ionex_video_cards(videos):
         )
         return 
 
-    for start in range(0,len(items),2):
+    for start in range(0,len(videos),2):
         cols = st.columns(2)
 
         for col,video in zip(cols,videos[start:start+2]):
@@ -2733,22 +2733,20 @@ def ionex_video_cards(videos):
                 channel=str(video.get("channel_title")or "untitled_channel")
                 
                 video = st.session_state.get("ionex_selected_video")
+                
                 views = video.get(
-                    "view_Count",
-                    video.get("views:")
+                    ("views_count")
                 )
 
                 published = video.get(
-                    "published_at",
-                    video.get("published_date")
+                    ("published_date")
                 )
                 thumbnail=video.get(
-                    "thumbnail_url",
-                    video.get("thumbnail_url")
+                    ("thumbnail_url")
                 )
-                video_url = video.get(
+                video_url = (
                     video.get("source_url")
-                    or video_get("url")
+                    or video.get("url")
                     or video.get("video_url")
                 )
 
