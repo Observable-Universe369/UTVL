@@ -2566,7 +2566,7 @@ _ionex_description_component = components.declare_component(
 def ionex_description(
     label="Description",
     placeholder=("Describe your video, idea, or content here..."),
-    value=""
+    value="",
     key="ionex_video_context",
     height=150,
     ):
