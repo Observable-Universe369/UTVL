@@ -2716,6 +2716,8 @@ def ionex_video_cards(videos):
             "Connect the existing discovery or ingestion function."
         )
         return 
+        
+video = st.session_state.get("ionex_selected_video")
 
     for start in range(0,len(items),2):
         cols = st.columns(2)
@@ -2732,7 +2734,7 @@ def ionex_video_cards(videos):
 
                 channel=str(video.get("channel_title")or "untitled_channel")
 
- # Support common field names from YouTube ingestion.
+# Support common field names from YouTube ingestion.
 
 views = video.get(
     "view_Count",
@@ -2847,7 +2849,6 @@ def ionex_page_discover():
         "Discover useful knowledge, develop valuable skills, "
         "and turn focused learning into meaningful progress.",
     )
-    video = st.session_state.get("ionex_selected_video")
 
     if not video:
         st.info("Open a video from the Homepage to load it in the Workspace.")
