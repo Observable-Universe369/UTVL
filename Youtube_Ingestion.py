@@ -2560,9 +2560,78 @@ with mood_col:
         ],
         key="ionex_mood_system",
     )
-_ionex_description_component = components.declare_component(
-    "ionex_description",
-)
+components.html("""
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: transparent;
+    font-family: Arial, sans-serif;
+}
+
+.editor {
+    width: 100%;
+    height: 190px;
+    padding: 15px;
+
+    background: linear-gradient(
+        135deg,
+        #0B1020,
+        #11182C,
+        #19152E
+    );
+
+    border: 1px solid #373052;
+    border-radius: 15px;
+
+    box-shadow: 0 8px 25px rgba(0,0,0,0.25);
+    transition: 0.25s ease;
+}
+
+.editor:focus-within {
+    border-color: #8069C9;
+    box-shadow: 0 0 16px rgba(139,92,246,0.15);
+}
+
+textarea {
+    width: 100%;
+    height: 155px;
+    resize: none;
+
+    background: transparent;
+    border: none;
+    outline: none;
+
+    color: #F1EEFF;
+    caret-color: #B9A1FF;
+
+    font-size: 15px;
+    line-height: 1.7;
+    font-family: Arial, sans-serif;
+}
+
+textarea::placeholder {
+    color: #85869A;
+}
+</style>
+</head>
+
+<body>
+    <div class="editor">
+        <textarea
+            placeholder="Describe your content, ideas and knowledge..."
+        ></textarea>
+    </div>
+</body>
+</html>
+""", height=170, scrolling=False)
+
 def ionex_description(
     label="Description",
     placeholder=("Describe your video, idea, or content here..."),
