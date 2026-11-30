@@ -2547,7 +2547,8 @@ with mood_col:
     st.selectbox(
         "How are you Today ?",
         [
-            "No Preference",
+            "Happy",
+            "Cool & Excited",
             "Curious",
             "Relaxed",
             "Low Energy",
@@ -2556,98 +2557,25 @@ with mood_col:
         ],
         key="ionex_mood_system",
     )
-st.markdown("""
-<style>
-
-/* ===== UT-VL CINEMATIC DESCRIPTION BOX ===== */
-
-/* Widget container */
-div[data-testid="stTextArea"] {
-    margin-top: 8px;
-    margin-bottom: 18px;
-}
-
-/* Description label */
-div[data-testid="stTextArea"] label {
-    color: #DCD6FF !important;
-    font-size: 14px !important;
-    font-weight: 600 !important;
-    letter-spacing: 0.6px;
-}
-
-/* Main textarea frame */
-div[data-testid="stTextArea"] [data-baseweb="textarea"] {
-    background: linear-gradient(
-        135deg,
-        #0C1020 0%,
-        #11152B 55%,
-        #17132B 100%
-    ) !important;
-
-    border: 1px solid #343052 !important;
-    border-radius: 14px !important;
-
-    box-shadow:
-        inset 0 0 20px rgba(111, 76, 255, 0.04),
-        0 5px 20px rgba(0, 0, 0, 0.20) !important;
-
-    transition: border-color 0.25s ease,
-                box-shadow 0.25s ease !important;
-}
-
-/* Remove default blue/red focus styling */
-div[data-testid="stTextArea"] [data-baseweb="textarea"]:focus-within {
-    border: 1px solid #8069C9 !important;
-    outline: none !important;
-
-    box-shadow:
-        0 0 12px rgba(139, 92, 246, 0.12),
-        inset 0 0 18px rgba(139, 92, 246, 0.04) !important;
-}
-
-/* Actual text area */
-div[data-testid="stTextArea"] textarea {
-    min-height: 150px !important;
-
-    background: transparent !important;
-    color: #F1EEFF !important;
-
-    padding: 15px !important;
-    font-size: 15px !important;
-    line-height: 1.7 !important;
-
-    border: none !important;
-    outline: none !important;
-    box-shadow: none !important;
-
-    caret-color: #B9A1FF !important;
-}
-
-/* Placeholder */
-div[data-testid="stTextArea"] textarea::placeholder {
-    color: #77758F !important;
-    opacity: 1 !important;
-}
-
-/* Remove browser focus outlines */
-div[data-testid="stTextArea"] textarea:focus,
-div[data-testid="stTextArea"] textarea:focus-visible,
-div[data-testid="stTextArea"] textarea:active {
-    outline: none !important;
-    border: none !important;
-    box-shadow: none !important;
-}
-
-</style>
-""", unsafe_allow_html=True)
-
-st.text_area(
-    "Description",
+_ionex_description_component = components.declare_component(
+    "ionex_description",
+    path=str(
+        Path(__file__).parent / "ionex_description_component"
+    )
+)
+def ionex_description(
+    label="Description",
     placeholder=("Describe your video, idea, or content here..."),
+    value=""
     key="ionex_video_context",
     height=150,
-    help="Describe a clear and informative description of your want ?",
+    ):
+    return _ionex_description_component(
+        height=height,
+        value=value,
+        label=label
     )
+
 st.markdown("### Explore IONEX")
 
 cols = st.columns(3)
