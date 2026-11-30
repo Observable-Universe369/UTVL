@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 import os
 import psycopg
-import streamlit.components.v1 as component
+import streamlit.components.v1 as components
 from psycopg_pool import ConnectionPool
 from contextlib import contextmanager
 import sqlite3
