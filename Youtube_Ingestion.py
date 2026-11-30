@@ -15,6 +15,7 @@ import json
 from pathlib import Path
 import os
 import psycopg
+import streamlit.components.v1 as component
 from psycopg_pool import ConnectionPool
 from contextlib import contextmanager
 import sqlite3
@@ -2559,9 +2560,6 @@ with mood_col:
     )
 _ionex_description_component = components.declare_component(
     "ionex_description",
-    path=str(
-        Path(__file__).parent / "ionex_description_component"
-    )
 )
 def ionex_description(
     label="Description",
