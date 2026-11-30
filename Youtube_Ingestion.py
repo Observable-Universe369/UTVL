@@ -1480,7 +1480,7 @@ class YoutubeVideoIngestion:
         limit: int = 50,
         query: str = "",
         category: Utility_Category | None = None,
-        page_token=str| None == None,
+        page_token: str| None == None,
     )->dict:
         """
         Search YouTube for videos matching the supplied query.
@@ -1530,7 +1530,7 @@ class YoutubeVideoIngestion:
                 video for video in videos
                 if video.get("embeddable", False)
             ],
-            "next_page_token": response.get("nextPageToken"),
+            "next_page_token": response.get("next_page_token"),
         }
 
     def discover_videos(
@@ -1624,7 +1624,7 @@ class YoutubeVideoIngestion:
         
         return{
             "items":result.get("items",[]),
-            "next_page_token":result.get("nextPageToken"),
+            "next_page_token":result.get("next_page_token"),
         }
 
     def normalise_video(
@@ -1687,7 +1687,7 @@ class YoutubeVideoIngestion:
             "published_at":snippet.get("publishedAt"),
             "duration":content.get("duration"),
             "title":snippet.get("title",""),
-            "channel":snippet.get("channel_title",""),
+            "channel":snippet.get("channelTitle",""),
             "description":snippet.get("description",""),
             "source_url":(
                 f"https://www.youtube.com/watch?v={video_id}"
@@ -1871,6 +1871,7 @@ class YoutubeVideoIngestion:
 
         if not records:
             raise ValueError("No Video records were orovided.")
+            
         inserted = 0
         skipped = 0
 
@@ -2712,9 +2713,7 @@ def ionex_video_cards(videos):
                 score=str(video.get("score"))
 
                 channel=str(video.get("channel_title")or "untitled_channel")
-                
-                video = st.session_state.get("ionex_selected_video")
-                
+             
                 views = video.get(
                     ("views_count")
                 )
@@ -2959,7 +2958,7 @@ def ionex_page_history():
     "History",
     "return to videos you have recently explored"
     )
-    history=st.session_state.get("ionex_video_history",[])
+    history = st.session_state.get("ionex_video_history",[])
 
     if not history:
         st.info(
