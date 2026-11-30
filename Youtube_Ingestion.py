@@ -2814,10 +2814,8 @@ def ionex_video_cards(videos):
                     """,
                     unsafe_allow_html=True,
                 )                   
-else:
-    st.warning("This video does not have a valid video ID.")
-
-st.markdown("### Your Learning Universe.")
+                else:
+                    st.warning("This video does not have a valid video ID.")
 
 def ionex_page_discover(): 
     """
