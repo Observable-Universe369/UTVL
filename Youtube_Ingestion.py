@@ -2560,8 +2560,6 @@ st.markdown("""
 <style>
 div[data-testid="stTextArea"] textarea {
     min-height: 150px;
-    border: 1px solid #343653;
-    border-radius: 12px;
     background-color: #101426;
     color: #F2F2FF;
     padding: 14px;
@@ -2575,6 +2573,24 @@ div[data-testid="stTextArea"] textarea:focus {
 }
 </style>
 """, unsafe_allow_html=True)    
+
+st.markdown("""
+<style>
+div[data-testid="stTextArea"] textarea,
+div[data-testid="stTextArea"] textarea:focus,
+div[data-testid="stTextArea"] textarea:active {
+    outline: none !important;
+    border: 1px solid #343653 !important;
+    box-shadow: none !important;
+}
+
+div[data-testid="stTextArea"] textarea:focus-visible {
+    outline: none !important;
+    border: 1px solid #A78BFA !important;
+    box-shadow: none !important;
+}
+</style>
+""", unsafe_allow_html=True)
 st.text_area(
     "Description",
     placeholder=("Describe your video, idea, or content here..."),
