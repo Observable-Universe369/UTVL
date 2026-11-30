@@ -1687,7 +1687,7 @@ class YoutubeVideoIngestion:
             "published_at":snippet.get("publishedAt"),
             "duration":content.get("duration"),
             "title":snippet.get("title",""),
-            "channel":snippet.get("channelTitle",""),
+            "channel":snippet.get("channel_title",""),
             "description":snippet.get("description",""),
             "source_url":(
                 f"https://www.youtube.com/watch?v={video_id}"
@@ -2307,8 +2307,6 @@ def ionex_video_styles():
         """,
         unsafe_allow_html=True,
     )
-    
-ionex_video_styles()
 
 def ionex_video_init():
     defaults = {
@@ -2376,17 +2374,7 @@ def ionex_service_notice(feature):
         f"{feature} interface is ready. Connect the existing "
         "IONEX service to make this action operational."
     )
-
-def ionex_tap(label, action, key):
-    return st.button(
-        label,
-        key=key,
-        use_container_width=True,
-        on_click=action,
-    )
-
-    return  ionex_video_cards
-
+    
 def format_views(value):
     if value is None:
         return None
@@ -2623,7 +2611,7 @@ textarea::placeholder {
     </div>
 </body>
 </html>
-""", height=170, scrolling=False)
+""", height=170, scrolling=True)
 
 def ionex_description(
     label="Description",
@@ -2652,8 +2640,10 @@ cards = [
         ("PROGRESS", "Build valuable skills",
          "Connect what you learn with practical goals."),
     ]
+
 st.write("Videos received:", len(videos))
 st.write("First video:", videos[0] if videos else "No videos found")
+
 def ionex_video_cards(videos):
     """
     Render supplied video records as IONEX interface cards.
@@ -2982,6 +2972,8 @@ def ionex_page_history():
 # IONEX VIDEO APP NAVIGATION
 
 selected_page = st.session_state.get("ionex_video_page", "Discover")
+    
+ionex_video_styles()
 
 if selected_page == "Discover":
     ionex_page_discover()
