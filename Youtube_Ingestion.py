@@ -1615,13 +1615,6 @@ class YoutubeVideoIngestion:
             query=query,
             page_token = page_token
         ) 
-        video_ids = [
-            item.get("id", {}).get("videoId")
-            for item in result.get("items", [])
-            if item.get("id", {}).get("videoId")
-        ]
-
-        detailed_videos=self.fetch_video_details(video_ids)
 
         embeddable_videos = [
             video
