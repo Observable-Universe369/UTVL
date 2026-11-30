@@ -140,6 +140,8 @@ def search_youtube(query: str, api_key: str, limit: int = 12):
             continue
 
         thumbnails = snippet.get("thumbnails", {})
+
+        
         thumbnail = (
             thumbnails.get("high")
             or thumbnails.get("medium")
@@ -190,7 +192,7 @@ with st.form("utvl_video_search", clear_on_submit=False):
     )
     submitted = st.form_submit_button("Search videos", use_container_width=True)
 
-if "ionex_videos" not in st.session_state:
+if "ionex_videos" not in st.state:
     st.session_state.ionex_videos = []
     st.session_state.ionex_query = ""
 
@@ -2750,51 +2752,52 @@ def ionex_video_cards(videos):
 
                     if thumbnail:
                         safe_thumbnail = html.escape(
-                            str(thumbnail), quote=True
+                            str(thumbnail),
+                            quote=True
                         )
-                    thumbnail_html = (
-                        f'<img src="{safe_thumbnail}" '
-                        'class="ionex-video-thumbnail" '
-                        'alt="Video thumbnail">'
-                    )
-                    st.markdown(
-                    f"""
-                    <a class="ionex-video-card"
-                       href="{safe_url}"
-                       target="_blank"
-                       rel="noopener noreferrer">
+                        thumbnail_html = (
+                            f'<img src="{safe_thumbnail}" '
+                            'class="ionex-video-thumbnail" '
+                            'alt="Video thumbnail">'
+                        )
+                        st.markdown(
+                        f"""
+                        <a class="ionex-video-card"
+                           href="{safe_url}"
+                           target="_blank"
+                           rel="noopener noreferrer">
 
-                        {thumbnail_html}
+                            {thumbnail_html}
 
-                        <div class="ionex-video-content">
+                            <div class="ionex-video-content">
 
-                            <div class="ionex-video-category">
-                                {safe_category}
+                                <div class="ionex-video-category">
+                                    {safe_category}
+                                </div>
+
+                                <div class="ionex-video-title">
+                                    {safe_title}
+                                </div>
+
+                                <div class="ionex-video-meta">
+                                    {safe_channel} · {safe_views} views
+                                </div>
+
+                                <div class="ionex-video-meta">
+                                    {safe_age}
+                                </div>
+
+                                <div class="ionex-video-description">
+                                    {safe_description}
+                                </div>
+
                             </div>
-
-                            <div class="ionex-video-title">
-                                {safe_title}
-                            </div>
-
-                            <div class="ionex-video-meta">
-                                {safe_channel} · {safe_views} views
-                            </div>
-
-                            <div class="ionex-video-meta">
-                                {safe_age}
-                            </div>
-
-                            <div class="ionex-video-description">
-                                {safe_description}
-                            </div>
-
-                        </div>
-                    </a>
-                    """,
-                    unsafe_allow_html=True,
-                )                   
-                else:
-                    st.warning("This video does not have a valid video ID.")
+                        </a>
+                        """,
+                        unsafe_allow_html=True,
+                    )                   
+                    else:
+                        st.warning("This video does not have a valid video ID.")
 
 def ionex_page_discover(): 
     """
