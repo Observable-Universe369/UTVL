@@ -2556,19 +2556,32 @@ with mood_col:
         ],
         key="ionex_mood_system",
     )
-    
-    st.text_area(
-        "Tell what you want ?",
-        placeholder=(
-            "Describe what you'd like to learn, "
-            "how much time you have or "
-            "what would help you today..."
-        ),
-        key="ionex_video_context",
-        height=120,
-        max_chars=3000,
-    )
+st.markdown("""
+<style>
+div[data-testid="stTextArea"] textarea {
+    min-height: 150px;
+    border: 1px solid #343653;
+    border-radius: 12px;
+    background-color: #101426;
+    color: #F2F2FF;
+    padding: 14px;
+    font-size: 15px;
+    line-height: 1.6;
+}
 
+div[data-testid="stTextArea"] textarea:focus {
+    border: 1px solid #A78BFA;
+    box-shadow: 0 0 0 2px rgba(167,139,250,0.15);
+}
+</style>
+""", unsafe_allow_html=True)    
+st.text_area(
+    "Description",
+    placeholder=("Describe your video, idea, or content here..."),
+    key="ionex_video_context",
+    height=150,
+    help="Describe a clear and informative description of your want ?",
+    )
 st.markdown("### Explore IONEX")
 
 cols = st.columns(3)
