@@ -2641,9 +2641,6 @@ cards = [
          "Connect what you learn with practical goals."),
     ]
 
-st.write("Videos received:", len(videos))
-st.write("First video:", videos[0] if videos else "No videos found")
-
 def ionex_video_cards(videos):
     """
     Render supplied video records as IONEX interface cards.
@@ -2833,7 +2830,10 @@ def ionex_page_discover():
         "Discover useful knowledge, develop valuable skills, "
         "and turn focused learning into meaningful progress.",
     )
-
+    
+    st.write("Videos received:", len(videos))
+    st.write("First video:", videos[0] if videos else "No videos found")
+    
     if not videos:
         st.info("Open a video from the Homepage to load it in the Workspace.")
         return
