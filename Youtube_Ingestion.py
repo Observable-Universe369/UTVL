@@ -2850,7 +2850,7 @@ def ionex_page_discover():
         "and turn focused learning into meaningful progress.",
     )
 
-    if not video:
+    if not videos:
         st.info("Open a video from the Homepage to load it in the Workspace.")
         return
 
