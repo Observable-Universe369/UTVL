@@ -1,0 +1,44 @@
+
+name: Bootstrap UT-VL Mobile
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  create-expo-project:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Generate Expo project
+        run: |
+          npx create-expo-app@latest utvl-mobile-generated \
+            --template default --yes --no-install
+
+      - name: Populate mobile directory
+        run: |
+          mkdir -p mobile
+          cp -R utvl-mobile-generated/. mobile/
+
+      - name: Install dependencies
+        run: npm install --prefix mobile
+
+      - name: Commit generated project
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mobile
+          if ! git diff --cached --quiet; then
+            git commit -m "Initialize UT-VL Expo mobile application"
+            git push
+          fi
