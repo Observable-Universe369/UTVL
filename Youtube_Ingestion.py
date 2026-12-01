@@ -2615,7 +2615,7 @@ textarea::placeholder {
     </div>
 </body>
 </html>
-""", height=150, scrolling=False)
+""", height=150)
 
 def ionex_description(
     label="Description",
