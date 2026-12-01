@@ -1,180 +1,533 @@
-import { Image } from 'expo-image';
-import { SymbolView } from 'expo-symbols';
-import { Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ExternalLink } from '@/components/external-link';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Collapsible } from '@/components/ui/collapsible';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import React, { useState } from 'react';
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+  StatusBar,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-export default function TabTwoScreen() {
-  const safeAreaInsets = useSafeAreaInsets();
-  const insets = {
-    ...safeAreaInsets,
-    bottom: safeAreaInsets.bottom + BottomTabInset + Spacing.three,
-  };
-  const theme = useTheme();
+const COLORS = {
+  background: '#070910',
+  surface: '#111426',
+  surfaceLight: '#191D35',
+  border: '#292D48',
+  white: '#F5F3FF',
+  muted: '#969CB5',
+  purple: '#B9A1FF',
+  cyan: '#67E8F9',
+  pink: '#E879F9',
+};
 
-  const contentPlatformStyle = Platform.select({
-    android: {
-      paddingTop: insets.top,
-      paddingLeft: insets.left,
-      paddingRight: insets.right,
-      paddingBottom: insets.bottom,
-    },
-    web: {
-      paddingTop: Spacing.six,
-      paddingBottom: Spacing.four,
-    },
+const topics = [
+  { name: 'All', icon: '✦' },
+  { name: 'Science', icon: '✧' },
+  { name: 'Technology', icon: '⌘' },
+  { name: 'AI & ML', icon: '◈' },
+  { name: 'Business', icon: '◇' },
+  { name: 'Engineering', icon: '⚙' },
+  { name: 'Innovation', icon: '✳' },
+];
+
+const discoveries = [
+  {
+    id: '1',
+    category: 'SCIENCE & COSMOLOGY',
+    title: 'Understanding the Universe',
+    description: 'Explore space, galaxies, black holes and the origins of our universe.',
+    icon: '✧',
+    color: '#A78BFA',
+    tag: 'SCIENCE',
+  },
+  {
+    id: '2',
+    category: 'ARTIFICIAL INTELLIGENCE',
+    title: 'The Next Era of AI',
+    description: 'Discover machine learning, neural networks and intelligent systems.',
+    icon: '⌘',
+    color: '#67E8F9',
+    tag: 'TECHNOLOGY',
+  },
+  {
+    id: '3',
+    category: 'COMPUTER SCIENCE',
+    title: 'Inside Modern Computing',
+    description: 'Understand the systems powering the digital world.',
+    icon: '◈',
+    color: '#E879F9',
+    tag: 'TECHNOLOGY',
+  },
+  {
+    id: '4',
+    category: 'BUSINESS & FINANCE',
+    title: 'Understanding Financial Markets',
+    description: 'Explore markets, economics, investing and financial systems.',
+    icon: '◇',
+    color: '#FBBF24',
+    tag: 'BUSINESS',
+  },
+  {
+    id: '5',
+    category: 'ENGINEERING & INNOVATION',
+    title: 'Engineering Tomorrow',
+    description: 'Discover emerging technologies and the future of engineering.',
+    icon: '⚙',
+    color: '#67E8F9',
+    tag: 'ENGINEERING',
+  },
+];
+
+export default function ExploreScreen() {
+  const [search, setSearch] = useState('');
+  const [selectedTopic, setSelectedTopic] = useState('All');
+
+  const filteredDiscoveries = discoveries.filter((item) => {
+    const matchesSearch =
+      item.title.toLowerCase().includes(search.toLowerCase()) ||
+      item.description.toLowerCase().includes(search.toLowerCase()) ||
+      item.category.toLowerCase().includes(search.toLowerCase());
+
+    const matchesTopic =
+      selectedTopic === 'All' ||
+      item.tag === selectedTopic.toUpperCase() ||
+      (selectedTopic === 'AI & ML' && item.category.includes('ARTIFICIAL INTELLIGENCE')) ||
+      (selectedTopic === 'Science' && item.category.includes('SCIENCE')) ||
+      (selectedTopic === 'Innovation' && item.category.includes('INNOVATION'));
+
+    return matchesSearch && matchesTopic;
   });
 
   return (
-    <ScrollView
-      style={[styles.scrollView, { backgroundColor: theme.background }]}
-      contentInset={insets}
-      contentContainerStyle={[styles.contentContainer, contentPlatformStyle]}>
-      <ThemedView style={styles.container}>
-        <ThemedView style={styles.titleContainer}>
-          <ThemedText type="subtitle">Explore</ThemedText>
-          <ThemedText style={styles.centerText} themeColor="textSecondary">
-            This starter app includes example{'\n'}code to help you get started.
-          </ThemedText>
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
 
-          <ExternalLink href="https://docs.expo.dev" asChild>
-            <Pressable style={({ pressed }) => pressed && styles.pressed}>
-              <ThemedView type="backgroundElement" style={styles.linkButton}>
-                <ThemedText type="link">Expo documentation</ThemedText>
-                <SymbolView
-                  tintColor={theme.text}
-                  name={{ ios: 'arrow.up.right.square', android: 'link', web: 'link' }}
-                  size={12}
-                />
-              </ThemedView>
-            </Pressable>
-          </ExternalLink>
-        </ThemedView>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* HEADER */}
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.brand}>UT<Text style={styles.brandAccent}>·</Text>VL</Text>
+            <Text style={styles.eyebrow}>EXPLORE YOUR UNIVERSE</Text>
+          </View>
 
-        <ThemedView style={styles.sectionsWrapper}>
-          <Collapsible title="File-based routing">
-            <ThemedText type="small">
-              This app has two screens: <ThemedText type="code">src/app/index.tsx</ThemedText> and{' '}
-              <ThemedText type="code">src/app/explore.tsx</ThemedText>
-            </ThemedText>
-            <ThemedText type="small">
-              The layout file in <ThemedText type="code">src/app/_layout.tsx</ThemedText> sets up
-              the tab navigator.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/router/introduction">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
+          <View style={styles.headerOrb}>
+            <Text style={styles.orbText}>✦</Text>
+          </View>
+        </View>
 
-          <Collapsible title="Android, iOS, and web support">
-            <ThemedView type="backgroundElement" style={styles.collapsibleContent}>
-              <ThemedText type="small">
-                You can open this project on Android, iOS, and the web. To open the web version,
-                press <ThemedText type="smallBold">w</ThemedText> in the terminal running this
-                project.
-              </ThemedText>
-              <Image
-                source={require('@/assets/images/tutorial-web.png')}
-                style={styles.imageTutorial}
-              />
-            </ThemedView>
-          </Collapsible>
+        {/* INTRODUCTION */}
+        <View style={styles.intro}>
+          <Text style={styles.kicker}>DISCOVER MORE. THINK DEEPER.</Text>
+          <Text style={styles.title}>
+            Explore the
+            {'\n'}
+            <Text style={styles.titleAccent}>unknown.</Text>
+          </Text>
+          <Text style={styles.subtitle}>
+            A universe of knowledge, ideas and opportunities awaits you.
+          </Text>
+        </View>
 
-          <Collapsible title="Images">
-            <ThemedText type="small">
-              For static images, you can use the <ThemedText type="code">@2x</ThemedText> and{' '}
-              <ThemedText type="code">@3x</ThemedText> suffixes to provide files for different
-              screen densities.
-            </ThemedText>
-            <Image source={require('@/assets/images/react-logo.png')} style={styles.imageReact} />
-            <ExternalLink href="https://reactnative.dev/docs/images">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
+        {/* SEARCH */}
+        <View style={styles.searchBox}>
+          <Text style={styles.searchIcon}>⌕</Text>
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Search topics, knowledge and ideas..."
+            placeholderTextColor="#858BA5"
+            style={styles.searchInput}
+            returnKeyType="search"
+          />
+          {search.length > 0 && (
+            <TouchableOpacity onPress={() => setSearch('')}>
+              <Text style={styles.clearButton}>✕</Text>
+            </TouchableOpacity>
+          )}
+        </View>
 
-          <Collapsible title="Light and dark mode components">
-            <ThemedText type="small">
-              This template has light and dark mode support. The{' '}
-              <ThemedText type="code">useColorScheme()</ThemedText> hook lets you inspect what the
-              user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
+        {/* TOPIC FILTERS */}
+        <Text style={styles.sectionTitle}>Explore dimensions</Text>
 
-          <Collapsible title="Animations">
-            <ThemedText type="small">
-              This template includes an example of an animated component. The{' '}
-              <ThemedText type="code">src/components/ui/collapsible.tsx</ThemedText> component uses
-              the powerful <ThemedText type="code">react-native-reanimated</ThemedText> library to
-              animate opening this hint.
-            </ThemedText>
-          </Collapsible>
-        </ThemedView>
-        {Platform.OS === 'web' && <WebBadge />}
-      </ThemedView>
-    </ScrollView>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.topicList}
+        >
+          {topics.map((topic) => {
+            const active = selectedTopic === topic.name;
+
+            return (
+              <TouchableOpacity
+                key={topic.name}
+                onPress={() => setSelectedTopic(topic.name)}
+                style={[styles.topicChip, active && styles.topicChipActive]}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.topicIcon, active && styles.activeText]}>
+                  {topic.icon}
+                </Text>
+                <Text style={[styles.topicText, active && styles.activeText]}>
+                  {topic.name}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+
+        {/* DISCOVERIES */}
+        <View style={styles.discoverHeading}>
+          <View>
+            <Text style={styles.sectionTitle}>Knowledge discoveries</Text>
+            <Text style={styles.sectionSubtitle}>
+              Explore ideas that expand your thinking.
+            </Text>
+          </View>
+          <Text style={styles.resultCount}>{filteredDiscoveries.length} results</Text>
+        </View>
+
+        {filteredDiscoveries.length > 0 ? (
+          filteredDiscoveries.map((item) => (
+            <TouchableOpacity
+              key={item.id}
+              style={styles.discoveryCard}
+              activeOpacity={0.85}
+            >
+              <View style={[styles.discoveryIconBox, { borderColor: item.color + '65' }]}>
+                <Text style={[styles.discoveryIcon, { color: item.color }]}>
+                  {item.icon}
+                </Text>
+              </View>
+
+              <View style={styles.discoveryContent}>
+                <Text style={[styles.discoveryCategory, { color: item.color }]}>
+                  {item.category}
+                </Text>
+                <Text style={styles.discoveryTitle}>{item.title}</Text>
+                <Text style={styles.discoveryDescription}>
+                  {item.description}
+                </Text>
+              </View>
+
+              <Text style={styles.arrow}>↗</Text>
+            </TouchableOpacity>
+          ))
+        ) : (
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyIcon}>⌕</Text>
+            <Text style={styles.emptyTitle}>No discoveries found</Text>
+            <Text style={styles.emptyDescription}>
+              Try another search or select a different topic.
+            </Text>
+          </View>
+        )}
+
+        {/* FUTURE SECTION */}
+        <View style={styles.futureCard}>
+          <Text style={styles.futureEyebrow}>THE POSSIBILITIES ARE ENDLESS</Text>
+          <Text style={styles.futureTitle}>Your curiosity has no limits.</Text>
+          <Text style={styles.futureDescription}>
+            Discover knowledge. Explore ideas. Build your future.
+          </Text>
+          <Text style={styles.futureSymbol}>✧</Text>
+        </View>
+
+        <View style={styles.footer}>
+          <Text style={styles.footerBrand}>UT·VL</Text>
+          <Text style={styles.footerCaption}>USE OF TIME FOR VALUE OF LIFE</Text>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  scrollView: {
+  safeArea: {
     flex: 1,
-  },
-  contentContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
+    backgroundColor: COLORS.background,
   },
   container: {
-    maxWidth: MaxContentWidth,
-    flexGrow: 1,
+    flex: 1,
+    backgroundColor: COLORS.background,
   },
-  titleContainer: {
-    gap: Spacing.three,
+  content: {
+    paddingHorizontal: 19,
+    paddingTop: 12,
+    paddingBottom: 45,
+  },
+  header: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.six,
+    justifyContent: 'space-between',
+    marginBottom: 34,
   },
-  centerText: {
+  brand: {
+    color: COLORS.white,
+    fontSize: 27,
+    fontWeight: '900',
+    letterSpacing: 1.5,
+  },
+  brandAccent: {
+    color: COLORS.cyan,
+  },
+  eyebrow: {
+    color: COLORS.muted,
+    fontSize: 8,
+    letterSpacing: 1.8,
+    marginTop: 2,
+  },
+  headerOrb: {
+    height: 42,
+    width: 42,
+    borderRadius: 21,
+    backgroundColor: COLORS.surfaceLight,
+    borderWidth: 1,
+    borderColor: '#494064',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  orbText: {
+    color: COLORS.purple,
+    fontSize: 22,
+  },
+  intro: {
+    marginBottom: 23,
+  },
+  kicker: {
+    color: COLORS.cyan,
+    fontSize: 9,
+    letterSpacing: 2,
+    fontWeight: '800',
+    marginBottom: 12,
+  },
+  title: {
+    color: COLORS.white,
+    fontSize: 39,
+    lineHeight: 45,
+    fontWeight: '900',
+    letterSpacing: -1.2,
+  },
+  titleAccent: {
+    color: COLORS.purple,
+  },
+  subtitle: {
+    color: COLORS.muted,
+    fontSize: 12,
+    lineHeight: 20,
+    marginTop: 12,
+    maxWidth: 290,
+  },
+  searchBox: {
+    height: 54,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: '#383451',
+    borderRadius: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    marginBottom: 31,
+  },
+  searchIcon: {
+    color: COLORS.cyan,
+    fontSize: 27,
+    marginRight: 10,
+  },
+  searchInput: {
+    flex: 1,
+    color: COLORS.white,
+    fontSize: 12,
+    paddingVertical: 0,
+  },
+  clearButton: {
+    color: COLORS.muted,
+    fontSize: 17,
+    padding: 5,
+  },
+  sectionTitle: {
+    color: COLORS.white,
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  topicList: {
+    gap: 9,
+    paddingVertical: 16,
+  },
+  topicChip: {
+    height: 39,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 13,
+    borderRadius: 11,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    gap: 6,
+  },
+  topicChipActive: {
+    backgroundColor: '#292343',
+    borderColor: COLORS.purple,
+  },
+  topicIcon: {
+    color: COLORS.muted,
+    fontSize: 13,
+  },
+  topicText: {
+    color: COLORS.muted,
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  activeText: {
+    color: COLORS.white,
+  },
+  discoverHeading: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 12,
+    marginBottom: 16,
+  },
+  sectionSubtitle: {
+    color: COLORS.muted,
+    fontSize: 10,
+    marginTop: 5,
+  },
+  resultCount: {
+    color: COLORS.cyan,
+    fontSize: 9,
+    fontWeight: '700',
+  },
+  discoveryCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 15,
+    padding: 13,
+    marginBottom: 11,
+    minHeight: 112,
+  },
+  discoveryIconBox: {
+    width: 47,
+    height: 47,
+    borderRadius: 13,
+    backgroundColor: COLORS.surfaceLight,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  discoveryIcon: {
+    fontSize: 23,
+  },
+  discoveryContent: {
+    flex: 1,
+  },
+  discoveryCategory: {
+    fontSize: 7,
+    letterSpacing: 1.1,
+    fontWeight: '800',
+    marginBottom: 6,
+  },
+  discoveryTitle: {
+    color: COLORS.white,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  discoveryDescription: {
+    color: COLORS.muted,
+    fontSize: 9,
+    lineHeight: 15,
+    marginTop: 5,
+  },
+  arrow: {
+    color: COLORS.cyan,
+    fontSize: 17,
+    marginLeft: 7,
+  },
+  emptyState: {
+    alignItems: 'center',
+    padding: 35,
+    backgroundColor: COLORS.surface,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  emptyIcon: {
+    color: COLORS.purple,
+    fontSize: 30,
+  },
+  emptyTitle: {
+    color: COLORS.white,
+    fontSize: 15,
+    fontWeight: '800',
+    marginTop: 10,
+  },
+  emptyDescription: {
+    color: COLORS.muted,
+    fontSize: 10,
+    marginTop: 7,
     textAlign: 'center',
   },
-  pressed: {
+  futureCard: {
+    backgroundColor: '#17152B',
+    borderWidth: 1,
+    borderColor: '#4A386A',
+    borderRadius: 18,
+    padding: 20,
+    marginTop: 23,
+    overflow: 'hidden',
+  },
+  futureEyebrow: {
+    color: COLORS.cyan,
+    fontSize: 8,
+    letterSpacing: 1.5,
+    fontWeight: '800',
+  },
+  futureTitle: {
+    color: COLORS.white,
+    fontSize: 20,
+    lineHeight: 27,
+    fontWeight: '900',
+    marginTop: 12,
+    maxWidth: 240,
+  },
+  futureDescription: {
+    color: COLORS.muted,
+    fontSize: 10,
+    marginTop: 8,
+    lineHeight: 17,
+  },
+  futureSymbol: {
+    position: 'absolute',
+    right: 15,
+    top: 18,
+    color: COLORS.purple,
+    fontSize: 48,
     opacity: 0.7,
   },
-  linkButton: {
-    flexDirection: 'row',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.two,
-    borderRadius: Spacing.five,
-    justifyContent: 'center',
-    gap: Spacing.one,
+  footer: {
     alignItems: 'center',
+    marginTop: 30,
   },
-  sectionsWrapper: {
-    gap: Spacing.five,
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
+  footerBrand: {
+    color: COLORS.white,
+    fontSize: 17,
+    fontWeight: '900',
+    letterSpacing: 2,
   },
-  collapsibleContent: {
-    alignItems: 'center',
-  },
-  imageTutorial: {
-    width: '100%',
-    aspectRatio: 296 / 171,
-    borderRadius: Spacing.three,
-    marginTop: Spacing.two,
-  },
-  imageReact: {
-    width: 100,
-    height: 100,
-    alignSelf: 'center',
+  footerCaption: {
+    color: COLORS.muted,
+    fontSize: 7,
+    letterSpacing: 1.5,
+    marginTop: 5,
   },
 });
