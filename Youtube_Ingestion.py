@@ -1149,7 +1149,7 @@ class YoutubeVideoIngestion:
     def __init__(
         self,
         database,
-        api_key=None,
+        api_key=get_api_key,
         timeout=15.0
     ):    
         """
@@ -2615,7 +2615,7 @@ textarea::placeholder {
     </div>
 </body>
 </html>
-""", height=170, scrolling=True)
+""", height=150, scrolling=False)
 
 def ionex_description(
     label="Description",
@@ -2800,33 +2800,7 @@ def ionex_video_cards(videos):
                         st.warning("This video does not have a valid video ID.")
 
 def ionex_page_discover(): 
-    """
-    Render the IONEX Discover page.
-
-    Displays the Discover page hero section and presents
-    useful learning videos retrieved from the IONEX content
-    discovery and database systems.
-
-    Allows users to explore available videos, inspect
-    their information and select a video for further
-    learning in the IONEX Video Workspace.
-
-    Returns:
-        None:
-            Renders the Discover page through Streamlit components.
-
-    Notes:
-        Retrieves approved video records from the IONEX database.
-
-        Video selection is maintained through Streamlit
-        session state using the appropriate video identifier.
-
-        Full video playback, learning notes and detailed
-        interaction belong to the IONEX Video Workspace.
-
-        Video discovery, database persistence and presentation
-        are handled by their respective application components.
-    """
+   
     ionex_hero(
         "YOUR LEARNING UNIVERSE",
         "Think beyond. Build without limits.",
@@ -2932,32 +2906,7 @@ def ionex_page_discover():
 )
 
 def ionex_page_history():
-    """
-    Render the IONEX video learning history page.
 
-    Displays the user's previously explored videos using
-    the shared IONEX video card component.
-
-    Retrieves video history from Streamlit session state.
-    If no history records are available, displays an
-    informational message instead of rendering video cards.
-
-    Returns:
-        None:
-            Renders the history page directly through
-            Streamlit components.
-
-    Notes:
-        Reads video records from the
-        "ionex_video_history" session-state key.
-
-        This function displays existing history records.
-        It does not retrieve videos from the database,
-        record new viewing activity or modify history.
-
-        Video history persistence across separate sessions
-        depends on the application's database integration.
-    """
     ionex_hero("YOU Learning Journey",
     "History",
     "return to videos you have recently explored"
