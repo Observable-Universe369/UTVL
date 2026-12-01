@@ -1149,7 +1149,7 @@ class YoutubeVideoIngestion:
     def __init__(
         self,
         database,
-        api_key=get_api_key,
+        api_key=get_api_key(),
         timeout=15.0
     ):    
         """
@@ -2622,7 +2622,7 @@ def ionex_description(
     placeholder=("Describe your video, idea, or content here..."),
     value="",
     key="ionex_video_context",
-    height=150,
+    height=150,scrolling=True
     ):
     return _ionex_description_component(
         height=height,
