@@ -50,8 +50,8 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease
-
+          ./gradlew --no-daemon assembleRelease --stacktrace
+  
       - name: Verify APK
         run: |
           echo "Searching for generated APK files..."
