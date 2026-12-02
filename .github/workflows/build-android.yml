@@ -53,9 +53,18 @@ jobs:
 
       - name: Verify APK
         run: |
-          echo "Checking generated APK..."
-          find android/app/build/outputs/apk -type f -name "*.apk"
-          test -f android/app/build/outputs/apk/release/app-release.apk
+          echo "Searching for generated APK files..."
+          find android/app/build/outputs/apk -type f -name "*.apk" -print
+
+          APK_PATH="android/app/build/outputs/apk/release/app-release.apk"
+
+          if [ ! -f "$APK_PATH" ]; then
+            echo "ERROR: Release APK was not generated."
+            exit 1
+          fi
+
+          echo "APK successfully generated."
+          ls -lh "$APK_PATH"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
