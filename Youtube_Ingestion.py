@@ -2827,7 +2827,9 @@ def ionex_page_discover():
                     category=category,
                     query=query,
                     max_results=12,
+                
                 )
+                st.write(result)
                 st.session_state["ionex_videos"] = result.get("items", [])
             except Exception as e:
                 st.error(f"Video discovery failed: {e}")
