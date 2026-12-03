@@ -2802,7 +2802,7 @@ def ionex_page_discover():
         "Discover useful knowledge, develop valuable skills, "
         "and turn focused learning into meaningful progress.",
     )
-        query = st.session_state.get("ionex_search_bar", "").strip()
+    query = st.session_state.get("ionex_search_bar", "").strip()
     selected_category = st.session_state.get("ionex_category", "Utility")
 
     if st.button("Discover videos"):
