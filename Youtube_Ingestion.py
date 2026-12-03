@@ -1532,7 +1532,7 @@ class YoutubeVideoIngestion:
         return {
             "items": [
                 video for video in videos
-                if video.get("embeddable", False)
+                if video.get("embeddable", True)
             ],
             "next_page_token": response.get("nextPageToken"),
         }
@@ -1697,7 +1697,7 @@ class YoutubeVideoIngestion:
                 f"https://www.youtube.com/watch?v={video_id}"
             if video_id else ""
             ),
-            "embeddable":status.get("embeddable",False),
+            "embeddable":status.get("embeddable",True),
             "source":"YOUTUBE",
         }
     # --------------------------------------------------------
