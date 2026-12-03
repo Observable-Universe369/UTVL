@@ -2899,7 +2899,7 @@ def ionex_page_discover():
     )
     database, ingestion = initialize_video_services()
     
-    category = "technology"
+    category = "career_growth"
     
     result = ingestion.discover_videos(
         query="artificial intelligence",
