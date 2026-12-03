@@ -1195,7 +1195,7 @@ class YoutubeVideoIngestion:
         self.api_key= (
             api_key 
             if api_key is not None
-            else get("YOUTUBE_API_KEY")
+            else get_api_key()
         )
 
         if not isinstance(self.api_key,str) or not self.api_key.strip():
@@ -2811,86 +2811,83 @@ def ionex_page_discover():
     
     st.write("Videos received:", len(videos))
     st.write("First video:", videos[0] if videos else "No videos found")
-    
-    if not videos:
-        st.info("Open a video from the Homepage to load it in the Workspace.")
-        return
 
     st.markdown(f"### {video.get('title','selected video')} ")
 
-    url = (
-        video.get("url")
-        or video.get("source_url")
-        or video.get("video_url")
-    )
-    if url:
-        st.video(url)
-    else:
-        st.warning("This record has no playback url connected.")
+    for video in videos:
+        url = (
+            video.get("url")
+            or video.get("source_url")
+            or video.get("video_url")
+        )
+        if url:
+            st.video(url)
+        else:
+            st.warning("This record has no playback url connected.")
 
-    video_id = str(
-        video.get("video_id")
-        or video.get("id")
-        or video.get('title','selected_video')
-    )
-    notes_key = f"Notes ~ {video_id}"
+        video_id = str(
+            video.get("video_id")
+            or video.get("id")
+            or video.get('title','selected_video')
+        )
+        notes_key = f"Notes ~ {video_id}"
 
-    if notes_key not in st.session_state:
-        st.session_state[notes_key]=" "
+        if notes_key not in st.session_state:
+            st.session_state[notes_key]=" "
 
-    save_notes = st.session_state[notes_key]       
-    components.html(
-    f"""
-    <div class="ionex-composer">
-        <textarea
-            id="ionex-notes"
-            placeholder="Capture a thought or key idea...✍️"
-            rows="1"
-        >{escape(save_notes)}</textarea>
-    </div>
+        save_notes = st.session_state[notes_key]       
+        components.html(
+        f"""
+        <div class="ionex-composer">
+            <textarea
+                id="ionex-notes"
+                placeholder="Capture a thought or key idea...✍️"
+                rows="1"
+            >{escape(save_notes)}</textarea>
+        </div>
 
-    <style>
-        * {{
-            box-sizing: border-box;
-        }}
+        <style>
+            * {{
+                box-sizing: border-box;
+            }}
 
-        .ionex-composer {{
-            width: 100%;
-            padding: 12px 16px;
-            background: #0D111C;
-            border: 1px solid #414653;
-            border-radius: 18px;
-            transition: border-color 0.2s ease;
-        }}
+            .ionex-composer {{
+                width: 100%;
+                padding: 12px 16px;
+                background: #0D111C;
+                border: 1px solid #414653;
+                border-radius: 18px;
+                transition: border-color 0.2s ease;
+            }}
 
-        .ionex-composer:focus-within {{
-            border-color: #8874FF;
-        }}
+            .ionex-composer:focus-within {{
+                border-color: #8874FF;
+            }}
 
-        #ionex-notes {{
-            display: block;
-            width: 100%;
-            min-height: 28px;
-            max-height: none;
-            padding: 0;
-            margin: 0;
-            border: none;
-            outline: none;
-            resize: none;
-            overflow: hidden;
-            background: transparent;
-            color: #FFFFFF;
-            font-family: Arial, sans-serif;
-            font-size: 15px;
-            line-height: 24px;
-        }}
+            #ionex-notes {{
+                display: block;
+                width: 100%;
+                min-height: 28px;
+                max-height: none;
+                padding: 0;
+                margin: 0;
+                border: none;
+                outline: none;
+                resize: none;
+                overflow: hidden;
+                background: transparent;
+                color: #FFFFFF;
+                 font-family: Arial, sans-serif;
+                font-size: 15px;
+                line-height: 24px;
+            }}
 
-        #ionex-notes::placeholder {{
-            color: #8991A3;
-        }}
-    </style>
+            #ionex-notes::placeholder {{
+                color: #8991A3;
+            }}
+        </style>
 
-    <script>
+        <script>
         const editor = document.getElementById("ionex-notes");
 
         function autoResize() {{
