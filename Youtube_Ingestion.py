@@ -1909,7 +1909,7 @@ def initialize_video_services():
         ingestion: YouTube ingestion service
     """
     if not DATABASE_URL:
-        raise RuntimeError("IONEX DATABASE_URL is not configured.")
+        raise RuntimeError("DATABASE_URL is not configured.")
 
     database=IONEXDatabase(
         database_url=DATABASE_URL,
