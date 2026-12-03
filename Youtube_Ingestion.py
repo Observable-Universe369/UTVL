@@ -2812,7 +2812,7 @@ def ionex_page_discover():
     st.write("Videos received:", len(videos))
     st.write("First video:", videos[0] if videos else "No videos found")
 
-    video = st.session_state("ionex_videos",[])
+    video = st.session_state.get("ionex_videos",[])
     
     for video in videos:
         url = (
