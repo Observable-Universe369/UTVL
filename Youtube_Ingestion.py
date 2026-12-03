@@ -2808,10 +2808,7 @@ def ionex_page_discover():
         "Discover useful knowledge, develop valuable skills, "
         "and turn focused learning into meaningful progress.",
     )
-    
     video = st.session_state.get("ionex_videos",[])
-
-    
     st.write("Videos received:", len(videos))
     st.write("First video:", videos[0] if videos else "No videos found")
     
@@ -2906,8 +2903,6 @@ def ionex_page_discover():
         height=100,
         scrolling=False,
     )
-    database,ingestion = initialize_video_services()
-
 
 def ionex_page_history():
 
