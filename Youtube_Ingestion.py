@@ -2716,7 +2716,7 @@ def ionex_video_cards(videos):
 
                 score=str(video.get("score"))
 
-                channel=str(video.get("channel_title")or "untitled_channel")
+                channel=str(video.get("channel_name") or "untitled_channel")
              
                 views = video.get(
                     ("views_count")
