@@ -458,7 +458,7 @@ class Utility_Video:
 
 #------------------------IONEX DataBase------------------------------------------
 
-DATABASE_URL=os.environ.get("IONEX_DATABASE_URL")
+DATABASE_URL=os.environ.get("DATABASE_URL")
 
 BEHAVIOUR_SCHEMA = """
 CREATE TABLE IF NOT EXISTS user_video_sessions (
