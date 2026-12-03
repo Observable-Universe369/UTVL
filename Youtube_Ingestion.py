@@ -2905,7 +2905,7 @@ def ionex_page_discover():
         height=100,
         scrolling=False,
     )
-    service=initialise_video_services()
+    service=initialize_video_services()
 
 
 def ionex_page_history():
