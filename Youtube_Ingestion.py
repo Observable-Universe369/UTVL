@@ -2900,11 +2900,13 @@ def ionex_page_discover():
 
         editor.addEventListener("input", autoResize);
         autoResize();
-    </script>
-    """,
-    height=100,
-    scrolling=False,
-)
+        </script>
+        """,
+        height=100,
+        scrolling=False,
+    )
+    service=initialise_video_services()
+
 
 def ionex_page_history():
 
