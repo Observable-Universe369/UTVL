@@ -94,6 +94,71 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
+def get_api_key():
+    """Read the API key from Streamlit secrets, then environment."""
+    try:
+        key = st.secrets.get("YOUTUBE_API_KEY", "")
+    except Exception:
+        key = ""
+    return (key or os.environ.get("YOUTUBE_API_KEY", "")).strip()
+
+
+def search_youtube(query: str, api_key: str, limit: int = 12):
+    """Return embeddable YouTube video metadata for a search query."""
+    params = {
+        "part": "snippet",
+        "type": "video",
+        "q": query,
+        "maxResults": limit,
+        "safeSearch": "strict",
+        "videoEmbeddable": "true",
+        "key": api_key,
+    }
+    url = "https://www.googleapis.com/youtube/v3/search?" + urlencode(params)
+    request = Request(url, headers={"Accept": "application/json"})
+
+    try:
+        with urlopen(request, timeout=15) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except HTTPError as exc:
+        try:
+            detail = json.loads(exc.read().decode("utf-8"))
+            message = detail.get("error", {}).get("message", str(exc))
+        except Exception:
+            message = str(exc)
+        raise RuntimeError(f"YouTube API error: {message}") from exc
+    except (URLError, TimeoutError, json.JSONDecodeError) as exc:
+        raise RuntimeError(f"Could not retrieve YouTube results: {exc}") from exc
+
+    videos = []
+    for item in payload.get("items", []):
+        video_id = item.get("id", {}).get("videoId")
+        snippet = item.get("snippet", {})
+        if not video_id:
+            continue
+
+        thumbnails = snippet.get("thumbnails", {})
+
+        
+        thumbnail = (
+            thumbnails.get("high")
+            or thumbnails.get("medium")
+            or thumbnails.get("default")
+            or {}
+        )
+
+        videos.append({
+            "video_id": video_id,
+            "title": snippet.get("title", "Untitled video"),
+            "channel": snippet.get("channelTitle", "Unknown channel"),
+            "description": snippet.get("description", ""),
+            "published_at": snippet.get("publishedAt", ""),
+            "thumbnail": thumbnail.get("url", ""),
+            "url": f"https://www.youtube.com/watch?v={video_id}",
+        })
+
+    return videos
+    
 st.markdown(
     """
     <div class="brand">IONEX — USE OF TIME FOR VALUE OF LIFE</div>
