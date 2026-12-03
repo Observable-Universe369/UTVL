@@ -1193,8 +1193,9 @@ class YoutubeVideoIngestion:
         self.database=database
 
         self.api_key= (
-            api_key if api_key is not None
-            else os.environ.get("YOUTUBE_API_KEY")
+            api_key 
+            if api_key is not None
+            else get("YOUTUBE_API_KEY")
         )
 
         if not isinstance(self.api_key,str) or not self.api_key.strip():
