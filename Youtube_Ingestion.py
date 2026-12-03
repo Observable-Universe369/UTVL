@@ -1190,7 +1190,7 @@ class YoutubeVideoIngestion:
             establish a database connection, make API requests,
             discover videos or start ingestion automatically.
         """
-        self.database=database
+        self.database=os.environ.get("DATABASE_URL")
 
         self.api_key= (
             api_key 
