@@ -2802,14 +2802,42 @@ def ionex_page_discover():
         "Discover useful knowledge, develop valuable skills, "
         "and turn focused learning into meaningful progress.",
     )
+        query = st.session_state.get("ionex_search_bar", "").strip()
+    selected_category = st.session_state.get("ionex_category", "Utility")
+
+    if st.button("Discover videos"):
+        category = {
+            "Utility": Utility_Category.UTILITY,
+            "Education": Utility_Category.EDUCATION,
+            "Skills & Projects": Utility_Category.SKILLS_PROJECTS,
+            "Business & Finance": Utility_Category.BUSINESS_FINANCE,
+            "Career Growth": Utility_Category.CAREER_GROWTH,
+            "Technology & Engineering": Utility_Category.TECHNOLOGY_ENGINEERING,
+            "Science & Research": Utility_Category.SCIENCE_RESEARCH,
+            "Innovation & Ideas": Utility_Category.INNOVATION_IDEAS,
+            "Knowledge Documentaries": Utility_Category.KNOWLEDGE_DOCUMENTARIES,
+            "Motivation": Utility_Category.MOTIVATION,
+            "University & Advanced Knowledge": Utility_Category.UNIVERSITY_ADVANCED_KNOWLEDGE,
+        }.get(selected_category)
+
+        if query and category:
+            try:
+                database, ingestion = initialize_video_services()
+                result = ingestion.discover_videos(
+                    category=category,
+                    query=query,
+                    max_results=12,
+                )
+                st.session_state["ionex_videos"] = result.get("items", [])
+            except Exception as e:
+                st.error(f"Video discovery failed: {e}")
+        else:
+            st.warning("Enter a search topic and select a valid category.")
+            
     videos = st.session_state.get("ionex_videos",[])
     st.write("Videos received:", len(videos))
     st.write("First video:", videos[0] if videos else "No videos found")
 
-    query=st.session_state.get("ionex_search_bar","").strip()
-
-    selected_category=st.session_state.get("ionex_category","Utility")
-    
     for video in videos:
         url = (
             video.get("url")
