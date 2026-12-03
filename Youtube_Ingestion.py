@@ -2812,8 +2812,6 @@ def ionex_page_discover():
     st.write("Videos received:", len(videos))
     st.write("First video:", videos[0] if videos else "No videos found")
 
-    st.markdown(f"### {video.get('title','selected video')} ")
-
     for video in videos:
         url = (
             video.get("url")
@@ -2830,6 +2828,8 @@ def ionex_page_discover():
             or video.get("id")
             or video.get('title','selected_video')
         )
+        st.markdown(f"### {video.get('title','selected video')} ")
+        
         notes_key = f"Notes ~ {video_id}"
 
         if notes_key not in st.session_state:
