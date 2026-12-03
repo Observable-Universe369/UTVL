@@ -1,4 +1,4 @@
- import channels_catelogue
+import channels_catelogue
 from dataclasses import dataclass,field
 import html
 from enum import Enum
