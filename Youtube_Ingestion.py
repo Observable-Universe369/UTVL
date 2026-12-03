@@ -2899,7 +2899,16 @@ def ionex_page_discover():
         height=100,
         scrolling=False,
     )
+    database, ingestion = initialize_video_services()
 
+    result = ingestion.discover_videos(
+        category=Utility_Category.UTILITY,
+        query="artificial intelligence",
+        max_results=12,
+    )
+
+    st.session_state["ionex_videos"] = result.get("items", [])
+    
 def ionex_page_history():
 
     ionex_hero("YOU Learning Journey",
