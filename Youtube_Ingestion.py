@@ -1400,10 +1400,11 @@ class YoutubeVideoIngestion:
 
                 retryable_codes=( 429 , 500 , 502 , 503 , 504 )
                 
-                if status_code not in retryable_codes:
-                    raise YoutubeIngestionError(
-                        f"Youtube API returned HTTP {status_code}"
-                    )from exc
+               if status_code not in retryable_codes:
+                   error_body = exc.read().decode("utf-8", errors="replace")
+                   raise YoutubeIngestionError(
+                       f"YouTube API HTTP {status_code}: {error_body[:1500]}"
+                   ) from exc 
                    
             except (URLError,TimeoutError,ConnectionError)as exc:
                 last_error=exc
