@@ -2900,7 +2900,6 @@ def ionex_page_discover():
     database, ingestion = initialize_video_services()
 
     result = ingestion.discover_videos(
-        category=Utility_Category.UTILITY,
         query="artificial intelligence",
         max_results=12,
     )
