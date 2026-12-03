@@ -2898,7 +2898,7 @@ def ionex_page_discover():
         scrolling=False,
     )
 
-    st.session_state["ionex_videos"] = result.get("items", [])
+    st.session_state["ionex_videos"] = videos.get("items", [])
     
 def ionex_page_history():
 
