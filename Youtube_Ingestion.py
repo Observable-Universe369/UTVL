@@ -2822,14 +2822,15 @@ def ionex_page_discover():
             st.video(url)
         else:
             st.warning("This record has no playback url connected.")
-
+        
+        st.markdown(f"### {video.get('title','selected video')} ")
+        
         video_id = str(
             video.get("video_id")
             or video.get("id")
             or video.get('title','selected_video')
         )
-        st.markdown(f"### {video.get('title','selected video')} ")
-        
+    
         notes_key = f"Notes ~ {video_id}"
 
         if notes_key not in st.session_state:
