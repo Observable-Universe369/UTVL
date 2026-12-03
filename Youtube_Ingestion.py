@@ -2897,15 +2897,6 @@ def ionex_page_discover():
         height=100,
         scrolling=False,
     )
-    database, ingestion = initialize_video_services()
-    
-    category = "career_growth"
-    
-    result = ingestion.discover_videos(
-        query="artificial intelligence",
-        category=category,
-        max_results=12,
-    )
 
     st.session_state["ionex_videos"] = result.get("items", [])
     
