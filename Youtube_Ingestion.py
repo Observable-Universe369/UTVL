@@ -1600,8 +1600,6 @@ class YoutubeVideoIngestion:
         YouTube API search and video-detail requests are
         separate operations and consume API quota.
         """
-        if not isinstance(category, Utility_Category):
-            raise TypeError("Invalid video category.")
 
         if not isinstance(query, str) or not query.strip():
             raise ValueError("Search query cannot be empty.")
