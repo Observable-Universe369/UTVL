@@ -2901,6 +2901,7 @@ def ionex_page_discover():
 
     result = ingestion.discover_videos(
         query="artificial intelligence",
+        category="technology",
         max_results=12,
     )
 
