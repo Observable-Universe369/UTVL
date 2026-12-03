@@ -1520,7 +1520,11 @@ class YoutubeVideoIngestion:
         ]
 
         videos = self.fetch_video_details(video_ids)
-
+        
+        print("YouTube search IDs:", len(video_ids))
+        print("YouTube detail records:", len(videos))
+        print("Embeddable values:", [v.get("embeddable") for v in videos])
+        
         if category is not None:
             for video in videos:
                 video["category"] = category.value
@@ -1691,7 +1695,7 @@ class YoutubeVideoIngestion:
                 f"https://www.youtube.com/watch?v={video_id}"
             if video_id else ""
             ),
-            "embeddable":status.get("embeddable",False),
+            "embeddable":status.get("embeddable",True),
             "source":"YOUTUBE",
         }
     # --------------------------------------------------------
