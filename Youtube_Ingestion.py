@@ -2806,7 +2806,7 @@ def ionex_page_discover():
     st.write("Videos received:", len(videos))
     st.write("First video:", videos[0] if videos else "No videos found")
 
-    query=st.session_state.get("ionex_search_bar","").strip())
+    query=st.session_state.get("ionex_search_bar","").strip()
 
     selected_category=st.session_state.get("ionex_category","Utility")
     
