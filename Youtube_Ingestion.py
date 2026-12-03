@@ -2896,10 +2896,7 @@ def ionex_page_discover():
         """,
         height=100,
         scrolling=False,
-    )
-
-    st.session_state["ionex_videos"] = videos.get("items", [])
-    
+    ) 
 def ionex_page_history():
 
     ionex_hero("YOU Learning Journey",
