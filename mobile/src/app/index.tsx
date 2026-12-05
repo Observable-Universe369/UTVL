@@ -1,4 +1,4 @@
-
+import { WebView } from 'react-native-webview';
 import React from 'react';
 import {
   ImageBackground,
@@ -12,6 +12,7 @@ import {
   StatusBar,
   Platform,
 } from 'react-native';
+
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const COLORS = {
@@ -49,6 +50,25 @@ const featured = [
       'https://images.unsplash.com/photo-1677442136019-21780ecad995?w=900',
   },
 ];
+// Existing imports
+
+function VideoPlayer({ videoId }: { videoId: string }) {
+  return (
+    <View style={{ height: 230, backgroundColor: '#000' }}>
+      <WebView
+        source={{
+          uri: `https://www.youtube.com/embed/${videoId}?playsinline=1`,
+        }}
+        javaScriptEnabled
+        domStorageEnabled
+        allowsFullscreenVideo
+        mediaPlaybackRequiresUserAction
+      />
+    </View>
+  );
+}
+
+// Existing function continues below
 
 function SectionHeading({
   title,
