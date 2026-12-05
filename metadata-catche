@@ -1,0 +1,49 @@
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    if (url.pathname !== "/channels") {
+      return new Response("Not found", { status: 404 });
+    }
+
+    const cache = caches.default;
+    const cacheKey = new Request(url.toString(), request);
+
+    let response = await cache.match(cacheKey);
+
+    if (response) {
+      return response;
+    }
+
+    const supabaseURL =
+      `${env.SUPABASE_URL}/rest/v1/utvl_channel_catalogue` +
+      `?select=channel_id,channel_name,channel_url,category,language,uploads_playlist_id` +
+      `&approval_status=eq.approved&is_active=eq.true`;
+
+    const result = await fetch(supabaseURL, {
+      headers: {
+        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+        Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
+      }
+    });
+
+    if (!result.ok) {
+      return new Response("Metadata service unavailable", {
+        status: 502
+      });
+    }
+
+    response = new Response(result.body, {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": "public, max-age=2592000"
+      }
+    });
+
+    await cache.put(cacheKey, response.clone());
+
+    return response;
+  }
+};
