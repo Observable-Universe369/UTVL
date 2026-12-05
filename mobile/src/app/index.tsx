@@ -67,7 +67,7 @@ function VideoPlayer({ videoId }: { videoId: string }) {
     </View>
   );
 }
-
+<VideoPlayer videoId="dQw4w9WgXcQ" />
 // Existing function continues below
 
 function SectionHeading({
