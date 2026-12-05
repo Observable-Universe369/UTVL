@@ -1928,7 +1928,16 @@ def initialize_video_services():
 import json
 from datetime import datetime , timedelta, timezone
 
+def sync_500_channels(ingestion,days=30):
+     cutoff = datetime.now(timezone.utc) - timedelta(days=30)
+     videos = []
 
+     for channel in CHANNEL_CATALOGUE[:500]:
+        data = ingestion._get_json("channels", {
+            "part": "contentDetails", "id": channel["id"]
+        })
+        items = data.get("items", [])
+     
 # --------------------------------------------------------
 # SEARCH YOUTUBE
 # --------------------------------------------------------
