@@ -8,3 +8,23 @@
   {"name":"3Blue1Brown","id":"UCYO_jab_esuFRV4b17AJtAw"},
   {"name":"Computerphile","id":"UC9-y-6csu5WGm29I7JiwpnA"}
 ]
+
+# UT-VL CHANNEL APPROVAL RULES
+
+APPROVED_CATEGORIES = {
+    "AI", "MACHINE_LEARNING", "MATHEMATICS",
+    "SCIENCE", "PHYSICS", "ENGINEERING",
+    "TECHNOLOGY", "COMPUTER_SCIENCE",
+    "BUSINESS", "FINANCE", "ENTREPRENEURSHIP",
+    "CAREER", "SKILLS", "PRODUCTIVITY",
+    "UNIVERSITY", "RESEARCH", "KNOWLEDGE",
+    "MOTIVATION"
+}
+
+APPROVED_CHANNEL_IDS = {
+    channel["id"] for channel in CHANNEL_CATALOGUE
+    if channel.get("approved", True)
+
+
+  
+}
