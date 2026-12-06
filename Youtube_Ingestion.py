@@ -1931,8 +1931,7 @@ from datetime import datetime , timedelta, timezone
 
 def sync_500_channels(ingestion,days=30):
     cutoff = (
-        datetime.now(timezone.utc) - timedelta(days=30).
-    )isoformat()
+        datetime.now(timezone.utc) - timedelta(days=30)isoformat()
     
     approved={
         channel["id"]
