@@ -1960,7 +1960,7 @@ def sync_500_channels(ingestion,days=30):
     videos=self.fetch_video_details(video_ids)
     videos={
         videos["video_id"]:video,
-        for video in videos:
+        for video in videos
         if video.get("embeddable")
         and video.get("channel_id") in approved
     }
