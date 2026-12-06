@@ -1,15 +1,29 @@
 
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type"
-};
+function getCorsHeaders(origin, env) {
+  const allowed = (env.ALLOWED_ORIGINS || "")
+    .split(",")
+    .map(value => value.trim())
+    .filter(Boolean);
 
-function json(data, status = 200, extra = {}) {
+  const headers = {
+    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Vary": "Origin"
+  };
+
+  // Native mobile requests may not send an Origin header.
+  if (origin && allowed.includes(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+  }
+
+  return headers;
+}
+
+function json(data, status, corsHeaders, extra = {}) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
-      ...CORS_HEADERS,
+      ...corsHeaders,
       "Content-Type": "application/json",
       ...extra
     }
@@ -17,52 +31,82 @@ function json(data, status = 200, extra = {}) {
 }
 
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request, env) {
     const url = new URL(request.url);
+    const origin = request.headers.get("Origin");
+    const cors = getCorsHeaders(origin, env);
+
+    // Enforce the configured website origin allowlist.
+    // Requests without Origin are permitted for native mobile clients.
+    if (
+      origin &&
+      !cors["Access-Control-Allow-Origin"]
+    ) {
+      return json(
+        { success: false, error: "Origin not allowed" },
+        403,
+        cors
+      );
+    }
 
     if (request.method === "OPTIONS") {
       return new Response(null, {
         status: 204,
-        headers: CORS_HEADERS
+        headers: cors
       });
     }
 
-    if (url.pathname === "/api/health" && request.method === "GET") {
+    if (url.pathname === "/api/health") {
+      if (request.method !== "GET") {
+        return json(
+          { success: false, error: "Method not allowed" },
+          405,
+          cors
+        );
+      }
+
       return json({
-        service: "UT-VL Feed API",
+        success: true,
+        service: "UT-VL Feed Worker",
         status: "operational"
-      });
+      }, 200, cors);
     }
 
-    if (url.pathname !== "/api/videos" || request.method !== "GET") {
-      return json({ error: "Not found" }, 404);
+    if (url.pathname !== "/api/videos") {
+      return json(
+        { success: false, error: "Not found" },
+        404,
+        cors
+      );
+    }
+
+    if (request.method !== "GET") {
+      return json(
+        { success: false, error: "Method not allowed" },
+        405,
+        cors
+      );
     }
 
     if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
-      return json({ error: "Server configuration incomplete" }, 500);
+      return json(
+        { success: false, error: "Server configuration incomplete" },
+        503,
+        cors
+      );
     }
+
+    const requestedLimit = Number.parseInt(
+      url.searchParams.get("limit") || "20",
+      10
+    );
 
     const limit = Math.min(
       50,
-      Math.max(1, Number.parseInt(url.searchParams.get("limit") || "20", 10) || 20)
+      Math.max(1, Number.isFinite(requestedLimit) ? requestedLimit : 20)
     );
 
-    const cacheUrl = new URL(request.url);
-    cacheUrl.search = `?limit=${limit}`;
-
-    const cacheKey = new Request(cacheUrl.toString(), {
-      method: "GET"
-    });
-
-    const cache = caches.default;
-
     try {
-      const cached = await cache.match(cacheKey);
-
-      if (cached) {
-        return cached;
-      }
-
       const supabaseUrl = env.SUPABASE_URL.replace(/\/+$/, "");
 
       const endpoint = new URL(
@@ -70,7 +114,9 @@ export default {
       );
 
       endpoint.searchParams.set("select", "*");
+      endpoint.searchParams.set("approved", "eq.true");
       endpoint.searchParams.set("limit", String(limit));
+      endpoint.searchParams.set("order", "updated_at.desc");
 
       const upstream = await fetch(endpoint.toString(), {
         method: "GET",
@@ -84,29 +130,35 @@ export default {
 
       if (!upstream.ok) {
         return json({
+          success: false,
           error: "Video catalogue request failed",
-          status: upstream.status
-        }, 502);
+          upstream_status: upstream.status
+        }, 502, cors);
       }
 
       const videos = await upstream.json();
 
-      const response = json({
+      if (!Array.isArray(videos)) {
+        return json({
+          success: false,
+          error: "Invalid video catalogue response"
+        }, 502, cors);
+      }
+
+      return json({
         success: true,
-        count: Array.isArray(videos) ? videos.length : 0,
+        service: "UT-VL Feed Worker",
+        count: videos.length,
         videos
-      }, 200, {
+      }, 200, cors, {
         "Cache-Control": "public, max-age=60"
       });
 
-      ctx.waitUntil(cache.put(cacheKey, response.clone()));
-
-      return response;
-
     } catch (error) {
       return json({
+        success: false,
         error: "Video feed temporarily unavailable"
-      }, 503);
+      }, 503, cors);
     }
   }
 };
