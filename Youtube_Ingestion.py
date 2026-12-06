@@ -1954,7 +1954,7 @@ def sync_500_channels(ingestion,days=30):
           "videoEmbeddable":"true",
         })
     video.extend(
-         items["id"["videoId"]
+         items["id"]["videoId"]
          for items in result.get("items", [])
          if item.get("id",{}).get("videoId")
     )
