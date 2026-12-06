@@ -1936,7 +1936,7 @@ def sync_500_channels(ingestion,days=30):
     approved={
         channel["id"]
         for channel in channels:
-        if channel.get("approved") is True and channel.get("id")
+            if channel.get("approved") is True and channel.get("id")
     }
     
     videos = []
