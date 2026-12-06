@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "utvl",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
 
     "ios": {
       "bundleIdentifier": "com.observableuniverse.utvl"
@@ -17,7 +17,7 @@
       "package": "com.observableuniverse.utvl",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#070910",
+        "backgroundColor": "#0B0D10",
         "foregroundImage": "./assets/images/icon.png"
       },
       "predictiveBackGestureEnabled": true
@@ -33,7 +33,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#070910",
+          "backgroundColor": "#0B0D10",
           "image": "./assets/images/icon.png",
           "imageWidth": 120
         }
