@@ -1,4 +1,4 @@
-CHANNEL_CATELOGUE = [
+CHANNEL_CATALOGUE = [
   {"name":"Sonu Sharma","id":"UCwrzhaGy4oAHu8clPCVol3g","approved":True},
   {"name":"Sandeep Maheshwari","id":"UCBqFKDipsnzvJdt6UT0lMIg","approved":True},
   {"name":"Vigyan Show","id":"UCbiWtizyCIzKEccZ2MGA2cA","approved":True},
