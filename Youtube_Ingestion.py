@@ -106,62 +106,75 @@ def get_api_key():
 
 
 def search_youtube(query: str, api_key: str, limit: int = 12):
-    """Return embeddable YouTube video metadata for a search query."""
-    params = {
-        "part": "snippet",
-        "type": "video",
-        "q": query,
-        "maxResults": limit,
-        "safeSearch": "strict",
-        "channelId": channel_id,
-        "videoEmbeddable": "true",
-        "key": api_key,
-    }
-    url = "https://www.googleapis.com/youtube/v3/search?" + urlencode(params)
-    request = Request(url, headers={"Accept": "application/json"})
+    """Search only approved UT-VL channels."""
 
-    try:
-        with urlopen(request, timeout=15) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-    except HTTPError as exc:
-        try:
-            detail = json.loads(exc.read().decode("utf-8"))
-            message = detail.get("error", {}).get("message", str(exc))
-        except Exception:
-            message = str(exc)
-        raise RuntimeError(f"YouTube API error: {message}") from exc
-    except (URLError, TimeoutError, json.JSONDecodeError) as exc:
-        raise RuntimeError(f"Could not retrieve YouTube results: {exc}") from exc
+    approved_channels = [
+        c["id"]
+        for c in channels_catelogue.CHANNEL_CATALOGUE
+        if c.get("approved") and c.get("id")
+    ]
 
     videos = []
-    for item in payload.get("items", []):
-        video_id = item.get("id", {}).get("videoId")
-        snippet = item.get("snippet", {})
-        if not video_id:
-            continue
+    seen_ids = set()
 
-        thumbnails = snippet.get("thumbnails", {})
+    for channel_id in approved_channels:
+        params = {
+            "part": "snippet",
+            "type": "video",
+            "q": query,
+            "channelId": channel_id,
+            "maxResults": min(limit, 50),
+            "safeSearch": "strict",
+            "videoEmbeddable": "true",
+            "key": api_key,
+        }
 
-        
-        thumbnail = (
-            thumbnails.get("high")
-            or thumbnails.get("medium")
-            or thumbnails.get("default")
-            or {}
-        )
+        url = "https://www.googleapis.com/youtube/v3/search?" + urlencode(params)
+        request = Request(url, headers={"Accept": "application/json"})
 
-        videos.append({
-            "video_id": video_id,
-            "title": snippet.get("title", "Untitled video"),
-            "channel": snippet.get("channelTitle", "Unknown channel"),
-            "description": snippet.get("description", ""),
-            "published_at": snippet.get("publishedAt", ""),
-            "thumbnail": thumbnail.get("url", ""),
-            "url": f"https://www.youtube.com/watch?v={video_id}",
-        })
+        try:
+            with urlopen(request, timeout=15) as response:
+                payload = json.loads(response.read().decode("utf-8"))
 
-    return videos
-    
+        except HTTPError as exc:
+            raise RuntimeError(f"YouTube API error: {exc}") from exc
+        except (URLError, TimeoutError, json.JSONDecodeError) as exc:
+            raise RuntimeError(f"Could not retrieve YouTube results: {exc}") from exc
+
+        for item in payload.get("items", []):
+            video_id = item.get("id", {}).get("videoId")
+            snippet = item.get("snippet", {})
+
+            if not video_id or video_id in seen_ids:
+                continue
+
+            if snippet.get("channelId") != channel_id:
+                continue
+
+            thumbnails = snippet.get("thumbnails", {})
+            thumbnail = (
+                thumbnails.get("high")
+                or thumbnails.get("medium")
+                or thumbnails.get("default")
+                or {}
+            )
+
+            videos.append({
+                "video_id": video_id,
+                "channel_id": channel_id,
+                "title": snippet.get("title", "Untitled video"),
+                "channel": snippet.get("channelTitle", "Unknown channel"),
+                "description": snippet.get("description", ""),
+                "published_at": snippet.get("publishedAt", ""),
+                "thumbnail": thumbnail.get("url", ""),
+                "url": f"https://www.youtube.com/watch?v={video_id}",
+            })
+
+            seen_ids.add(video_id)
+
+    return videos[:limit]
+
+
 st.markdown(
     """
     <div class="brand">IONEX — USE OF TIME FOR VALUE OF LIFE</div>
