@@ -1,56 +1,76 @@
-# Welcome to your Expo app 👋
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+# UT-VL
+### Use of Time for Value of Life
 
-## Get started
+**Discover knowledge. Explore ideas. Build your future.**
 
-1. Install dependencies
+UT-VL is a knowledge and productivity platform designed to help people discover valuable content, explore ideas, develop skills, and make better use of their time.
 
-   ```bash
-   npm install
-   ```
+## Project Overview
 
-2. Start the app
+UT-VL aims to bring knowledge discovery, meaningful content consumption, and personal development into one connected experience.
 
-   ```bash
-   npx expo start
-   ```
+## Core Platform
 
-In the output, you'll find options to open the app in a
+- **Discover** — Explore valuable knowledge and content.
+- **Video Workspace** — Access and engage with useful video content.
+- **Sparks** — Discover concise, meaningful content.
+- **Creator Studio** — Tools and opportunities for content creators.
+- **Library** — Organize saved content and resources.
+- **Live & Community** — Connect and participate in shared experiences.
+- **History** — Access previously viewed content.
+- **Account** — Manage your profile and preferences.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Technology Foundation
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+- React Native
+- Expo
+- Expo Router
+- TypeScript
+- Supabase (backend integration)
 
-## Get a fresh project
+## Mobile Application Structure
 
-When you're ready, run:
-
-```bash
-npm run reset-project
+```text
+mobile/
+├── src/
+│   ├── app/
+│   ├── components/
+│   ├── constants/
+│   ├── hooks/
+│   └── services/
+├── assets/
+├── app.json
+└── package.json
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Development
 
-### Other setup steps
+Install dependencies:
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```bash
+cd mobile
+npm install
+```
 
-## Learn more
+Start the development server:
 
-To learn more about developing your project with Expo, look at the following resources:
+```bash
+npx expo start
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Configuration
 
-## Join the community
+Keep credentials and environment-specific configuration outside source control.
 
-Join our community of developers creating universal apps.
+Never commit Supabase service-role keys, private API keys, or other secrets.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Project Identity
+
+**UT-VL — Use of Time for Value of Life**
+
+Think beyond. Build without limits.
+
+---
+
+This repository contains the source code for the UT-VL platform.
