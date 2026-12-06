@@ -27,3 +27,5 @@ APPROVED_CHANNEL_IDS = {
     if channel.get("approved", True)
   
 }
+if isinstance(channel,APPROVED_CATEGORY):
+  return None
