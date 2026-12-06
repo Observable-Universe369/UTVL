@@ -113,6 +113,7 @@ def search_youtube(query: str, api_key: str, limit: int = 12):
         "q": query,
         "maxResults": limit,
         "safeSearch": "strict",
+        "channel_id": snippet.get("channelId"),
         "videoEmbeddable": "true",
         "key": api_key,
     }
