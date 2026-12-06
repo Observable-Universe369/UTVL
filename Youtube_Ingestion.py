@@ -216,26 +216,6 @@ if submitted:
 if st.session_state.ionex_query:
     st.markdown(f"### Results for: {st.session_state.ionex_query}")
 
-videos = st.session_state.ionex_videos
-
-if not videos:
-    st.info("Search for a topic to load playable videos here.")
-else:
-    st.caption(f"{len(videos)} videos found · Select a video to start watching")
-    for start in range(0, len(videos), 2):
-        columns = st.columns(2, gap="large")
-        for column, video in zip(columns, videos[start:start + 2]):
-            with column:
-                st.video(video["url"])
-                st.markdown(
-                    f'<div class="video-title">{video["title"]}</div>'
-                    f'<div class="video-channel">{video["channel"]}</div>',
-                    unsafe_allow_html=True,
-                )
-                description = video["description"].strip()
-                if description:
-                    st.caption(description[:220] + ("…" if len(description) > 220 else ""))
-                st.write("")
 
 class ContentSource(Enum):
     """
@@ -1695,7 +1675,7 @@ class YoutubeVideoIngestion:
             "duration":content.get("duration"),
             "title":snippet.get("title",""),
             "channel":snippet.get("channelTitle",""),
-            "channel_id":snippet.get("chnnelId"),
+            "channel_id":snippet.get("channelId"),
             "description":snippet.get("description",""),
             "source_url":(
                 f"https://www.youtube.com/watch?v={video_id}"
