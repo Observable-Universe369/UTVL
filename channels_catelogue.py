@@ -1,6 +1,6 @@
-[
+CHANNEL_CATELOGUE = [
   {"name":"Sonu Sharma","id":"UCwrzhaGy4oAHu8clPCVol3g","approved":True},
-  {"name":"Sandeep Maheshwari","id":"UCBqFKDipsnzvJdt6UT0lMIg","apprived":True},
+  {"name":"Sandeep Maheshwari","id":"UCBqFKDipsnzvJdt6UT0lMIg","approved":True},
   {"name":"Vigyan Show","id":"UCbiWtizyCIzKEccZ2MGA2cA","approved":True},
   {"name":"MIT OpenCourseWare","id":"UCEBb1b_L6zDS3xTUrIALZOw","approved":True},
   {"name":"TED-Ed","id":"UCsooa4yRKGN_zEE8iknghZA","approved":True},
