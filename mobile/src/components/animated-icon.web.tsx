@@ -1,9 +1,12 @@
+
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Keyframe, Easing } from 'react-native-reanimated';
+import Animated, {
+  Keyframe,
+  Easing,
+} from 'react-native-reanimated';
 
-import classes from './animated-icon.module.css';
-const DURATION = 300;
+const DURATION = 600;
 
 export function AnimatedSplashOverlay() {
   return null;
@@ -12,97 +15,115 @@ export function AnimatedSplashOverlay() {
 const keyframe = new Keyframe({
   0: {
     transform: [{ scale: 0 }],
+    opacity: 0,
   },
   60: {
-    transform: [{ scale: 1.2 }],
-    easing: Easing.elastic(1.2),
+    transform: [{ scale: 1.15 }],
+    opacity: 1,
+    easing: Easing.elastic(0.8),
   },
   100: {
     transform: [{ scale: 1 }],
-    easing: Easing.elastic(1.2),
+    opacity: 1,
   },
 });
 
 const logoKeyframe = new Keyframe({
   0: {
     opacity: 0,
+    transform: [{ scale: 0.8 }],
   },
   60: {
-    transform: [{ scale: 1.2 }],
     opacity: 0,
-    easing: Easing.elastic(1.2),
+    transform: [{ scale: 1.2 }],
   },
   100: {
     transform: [{ scale: 1 }],
     opacity: 1,
-    easing: Easing.elastic(1.2),
+    easing: Easing.elastic(0.8),
   },
 });
 
 const glowKeyframe = new Keyframe({
   0: {
-    transform: [{ rotateZ: '-180deg' }, { scale: 0.8 }],
+    transform: [{ scale: 0.7 }],
     opacity: 0,
   },
-  [DURATION / 1000]: {
-    transform: [{ rotateZ: '0deg' }, { scale: 1 }],
-    opacity: 1,
-    easing: Easing.elastic(0.7),
-  },
   100: {
-    transform: [{ rotateZ: '7200deg' }],
+    transform: [{ scale: 1 }],
+    opacity: 1,
+    easing: Easing.out(Easing.cubic),
   },
 });
 
 export function AnimatedIcon() {
   return (
     <View style={styles.iconContainer}>
-      <Animated.View entering={glowKeyframe.duration(60 * 1000 * 4)} style={styles.glow}>
-        <Image style={styles.glow} source={require('@/assets/images/logo-glow.png')} />
-      </Animated.View>
+      <Animated.View
+        entering={glowKeyframe.duration(DURATION)}
+        style={styles.glow}
+      />
 
-      <Animated.View style={styles.background} entering={keyframe.duration(DURATION)}>
-        <div className={classes.expoLogoBackground} />
-      </Animated.View>
+      <Animated.View
+        style={styles.background}
+        entering={keyframe.duration(DURATION)}
+      />
 
-      <Animated.View style={styles.imageContainer} entering={logoKeyframe.duration(DURATION)}>
-        <Image style={styles.image} source={require('@/assets/images/expo-logo.png')} />
+      <Animated.View
+        style={styles.imageContainer}
+        entering={logoKeyframe.duration(DURATION)}
+      >
+        <Image
+          style={styles.image}
+          source={require('@/assets/images/icon.png')}
+          contentFit="contain"
+          accessibilityLabel="UT-VL official logo"
+        />
       </Animated.View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    alignItems: 'center',
-    width: '100%',
-    zIndex: 1000,
-    position: 'absolute',
-    top: 128 / 2 + 138,
-  },
   imageContainer: {
     justifyContent: 'center',
     alignItems: 'center',
+    zIndex: 2,
   },
+
   glow: {
-    width: 201,
-    height: 201,
+    width: 150,
+    height: 150,
     position: 'absolute',
+    borderRadius: 75,
+    backgroundColor: 'rgba(136, 116, 255, 0.15)',
+    shadowColor: '#8874FF',
+    shadowOpacity: 0.8,
+    shadowRadius: 30,
+    elevation: 12,
   },
+
   iconContainer: {
     justifyContent: 'center',
     alignItems: 'center',
     width: 128,
     height: 128,
+    zIndex: 100,
   },
+
   image: {
-    position: 'absolute',
-    width: 76,
-    height: 71,
+    width: 92,
+    height: 92,
   },
+
   background: {
     width: 128,
     height: 128,
     position: 'absolute',
+    borderRadius: 36,
+    backgroundColor: '#11152B',
+    borderWidth: 1,
+    borderColor: 'rgba(185, 161, 255, 0.35)',
   },
 });
+
