@@ -1,6 +1,8 @@
 import channels_catelogue
 from dataclasses import dataclass,field
 import html
+import json
+from datetime import datetime , timedelta, timezone
 from enum import Enum
 from typing import Optional
 import math
@@ -1967,9 +1969,6 @@ def initialize_video_services():
         timeout=15.0,
     )
     return database,ingestion
-    
-import json
-from datetime import datetime , timedelta, timezone
 
 # --------------------------------------------------------
 # SEARCH YOUTUBE
