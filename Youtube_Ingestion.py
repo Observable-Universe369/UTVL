@@ -2024,9 +2024,6 @@ class YoutubeVideoIngestion:
             "inserted": saved["inserted"],
             "skipped": saved["skipped"],
         }
-
-    
-@st.cache_resource
 def initialize_video_services():
     """
     Initialize and reuse IONEX video infrastructure.
