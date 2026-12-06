@@ -1397,9 +1397,6 @@ class YoutubeVideoIngestion:
                     exc.headers.get("Retry-After")
                     if exc.headers else None
                 )
-
-                exc.close()
-
                 retryable_codes=( 429 , 500 , 502 , 503 , 504 )
                 
                 if status_code not in retryable_codes:
@@ -1407,7 +1404,9 @@ class YoutubeVideoIngestion:
                     raise YoutubeIngestionError(
                         f"YouTube API HTTP {status_code}: {error_body[:1500]}"
                     ) from exc 
-                   
+                  
+                exc.close()
+ 
             except (URLError,TimeoutError,ConnectionError)as exc:
                 last_error=exc
 
