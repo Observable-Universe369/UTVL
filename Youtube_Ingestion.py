@@ -1404,8 +1404,6 @@ class YoutubeVideoIngestion:
                     raise YoutubeIngestionError(
                         f"YouTube API HTTP {status_code}: {error_body[:1500]}"
                     ) from exc 
-                  
-                exc.close()
  
             except (URLError,TimeoutError,ConnectionError)as exc:
                 last_error=exc
