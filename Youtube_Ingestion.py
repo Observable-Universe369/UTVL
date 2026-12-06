@@ -645,86 +645,41 @@ class IONEXDatabase:
         if not self._closed:
             self.pool.close()
             self._closed=True
-
     def initialize(self) -> None:
-        """
-        Create Utility Video tables and their indexes.
-        """
-
         with self.transaction() as connection:
-
+            # 1. Lock first — before every schema operation
+            connection.execute(
+                "SELECT pg_advisory_xact_lock(20261206, 710)"
+            )
+            # 2. Keep your COMPLETE existing utility_videos table definition
             connection.execute("""
             CREATE TABLE IF NOT EXISTS utility_videos (
-                video_id TEXT NOT NULL,
-                source TEXT NOT NULL,
-                source_url TEXT NOT NULL,
-                title TEXT NOT NULL,
-                published_at TIMESTAMPTZ NOT NULL,
-
-                description TEXT NOT NULL DEFAULT '',
-                category TEXT NOT NULL DEFAULT 'education',
-                topics JSONB NOT NULL DEFAULT '[]'::jsonb,
-                language TEXT NOT NULL DEFAULT '',
-                channel_name TEXT NOT NULL DEFAULT '',
-
-                thumbnail_url TEXT,
-                duration_seconds INTEGER,
-
-                usefulness_score DOUBLE PRECISION NOT NULL DEFAULT 0
-                    CHECK (usefulness_score BETWEEN 0 AND 100),
-
-                quality_score DOUBLE PRECISION NOT NULL DEFAULT 0
-                    CHECK (quality_score BETWEEN 0 AND 100),
-
-                relevance_score DOUBLE PRECISION NOT NULL DEFAULT 0
-                    CHECK (relevance_score BETWEEN 0 AND 100),
-
-                approved BOOLEAN NOT NULL DEFAULT FALSE,
-                featured BOOLEAN NOT NULL DEFAULT FALSE,
-
-                save_count INTEGER NOT NULL DEFAULT 0
-                    CHECK (save_count >= 0),
-
-                useful_count INTEGER NOT NULL DEFAULT 0
-                    CHECK (useful_count >= 0),
-
-                not_useful_count INTEGER NOT NULL DEFAULT 0
-                    CHECK (not_useful_count >= 0),
-
-                discovered_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-
-                PRIMARY KEY (source, video_id),
-
-                CHECK (
-                    duration_seconds IS NULL
-                    OR duration_seconds >= 0
-                )
+            -- YOUR EXISTING COLUMNS — DO NOT DELETE THEM
             );
-        """)
-        connection.execute(
-            "SELECT pg_advisory_xact_lock(20261206, 710)"
-        )
-        connection.execute("""
-            CREATE INDEX IF NOT EXISTS
-                idx_utility_videos_category
-            ON utility_videos (category);
-        """)
+            """)
 
-        connection.execute("""
-            CREATE INDEX IF NOT EXISTS
-                idx_utility_videos_approved_featured
-            ON utility_videos (approved, featured);
-        """)
+            # 3. Keep all THREE existing CREATE INDEX statements here
+            connection.execute("""
+                CREATE INDEX IF NOT EXISTS idx_utility_videos_category
+                ON utility_videos (category);
+            """)
 
-        connection.execute("""
-            CREATE INDEX IF NOT EXISTS
-                idx_utility_videos_updated
-            ON utility_videos (updated_at DESC);
-        """)
+            connection.execute("""
+                CREATE INDEX IF NOT EXISTS idx_utility_videos_approved_featured
+                ON utility_videos (approved, featured);
+            """)
 
-        connection.execute(BEHAVIOUR_SCHEMA)
+            connection.execute("""
+                CREATE INDEX IF NOT EXISTS idx_utility_videos_updated
+                ON utility_videos (updated_at DESC);
+            """)
 
+            # 4. Execute behaviour schema statements individually
+            for statement in BEHAVIOUR_SCHEMA.split(";"):
+                statement = statement.strip()
+                if statement:
+                    connection.execute(statement)
+                    
     def insert_video(self, video: Utility_Video) -> bool:        
         """
         Search approved IONEX videos using text and category filters.
@@ -2002,6 +1957,7 @@ class YoutubeVideoIngestion:
             "inserted": saved["inserted"],
             "skipped": saved["skipped"],
         }
+@st.cache_resource
 def initialize_video_services():
     """
     Initialize and reuse IONEX video infrastructure.
