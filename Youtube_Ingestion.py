@@ -181,6 +181,11 @@ if not api_key:
     )
     st.code('YOUTUBE_API_KEY = "YOUR_API_KEY"', language="toml")
     st.stop()
+key = st.secrets.get("YOUTUBE_API_KEY", "")
+
+print("API KEY EXISTS:", bool(key))
+print("API KEY LENGTH:", len(key))
+print("API KEY PREFIX:", key[:4] if key else "MISSING")
 
 with st.form("utvl_video_search", clear_on_submit=False):
     query = st.text_input(
