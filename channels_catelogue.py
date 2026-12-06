@@ -28,4 +28,4 @@ APPROVED_CHANNEL_IDS = {
   
 }
 if isinstance(channel,APPROVED_CATEGORY):
-  return None
+  print("Channel not proper.")
