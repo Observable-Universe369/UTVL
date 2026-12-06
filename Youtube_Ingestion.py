@@ -1461,6 +1461,9 @@ class YoutubeVideoIngestion:
 
         videos = self.fetch_video_details(video_ids)
         
+        approved = {c["id"] for c in channels_catelogue.CHANNEL_CATALOGUE if c.get("approved")}
+        videos = [v for v in videos if v.get("channel_id") in approved]
+        
         print("YouTube search IDs:", len(video_ids))
         print("YouTube detail records:", len(videos))
         print("Embeddable values:", [v.get("embeddable") for v in videos])
