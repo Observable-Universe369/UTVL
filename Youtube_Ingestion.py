@@ -1439,6 +1439,7 @@ class YoutubeVideoIngestion:
         parameters = {
             "part": "snippet",
             "type": "video",
+            "channelId": channels_catelogue.CHANNEL_CATALOGUE[0:]["id"],
             "maxResults": limit,
             "safeSearch": "strict",
             "videoEmbeddable": "true",
@@ -2888,12 +2889,8 @@ def ionex_page_discover():
         if query and category:
             try:
                 database, ingestion = initialize_video_services()
-                result = ingestion.discover_videos(
-                    category=category,
-                    query=query,
-                    max_results=12,
+                result = ingestion.sync_channels(channels_catelogue.CHANNEL_CATALOGUE, days=30)
                 
-                )
                 st.write(result)
                 st.session_state["ionex_videos"] = result.get("items", [])
             except Exception as e:
