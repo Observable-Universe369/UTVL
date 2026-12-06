@@ -2889,7 +2889,7 @@ def ionex_page_discover():
             st.warning("Enter a search topic and select a valid category.")
             
     database , ingestion= initialize_video_services()
-    result=ingestion.sync_channels(CHANNELS_CATELOGUE,days=30)
+    result=ingestion.sync_channels(CHANNEL_CATELOGUE,days=30)
     st.write(result)
                
     videos = st.session_state.get("ionex_videos",[])
