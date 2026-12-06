@@ -682,7 +682,8 @@ class IONEXDatabase:
                     
     def insert_video(self, video: Utility_Video) -> bool:        
         """
-        Search approved IONEX videos using text and category filters.
+        Search approved           
+        IONEX videos using text and category filters.
 
         Retrieves matching video records from the PostgreSQL
         utility_videos table. Searches video titles, descriptions
