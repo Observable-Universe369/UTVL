@@ -1900,48 +1900,129 @@ class YoutubeVideoIngestion:
             "inserted":inserted,
             "skipped":skipped,
         }
-    def sync_channels(ingestion,days=30):
-        cutoff = (
-            datetime.now(timezone.utc) - timedelta(days=30).isoformat()
-        )
-        approved={
-            channel["id"]
+    
+    def sync_channels(
+        self,
+        channels: list[dict],
+        days: int = 30,
+        max_pages_per_channel: int = 1,
+    ) -> dict:
+        """
+        Synchronize approved YouTube channels and persist
+        their recent video metadata into PostgreSQL.
+        """
+
+        if not isinstance(channels, list):
+            raise TypeError("channels must be a list.")
+
+        if isinstance(days, bool) or not isinstance(days, int) or days < 1:
+            raise ValueError("days must be a positive integer.")
+
+        if (
+            isinstance(max_pages_per_channel, bool)
+            or not isinstance(max_pages_per_channel, int)
+            or not 1 <= max_pages_per_channel <= 10
+        ):
+            raise ValueError("max_pages_per_channel must be between 1 and 10.")
+
+        approved_channels = {
+            channel["id"].strip()
             for channel in channels
-            if channel.get("approved") is True and channel.get("id")
+            if isinstance(channel, dict)
+            and channel.get("approved") is True
+            and isinstance(channel.get("id"), str)
+            and channel["id"].strip()
         }
-    
-        videos = []
-    
-        for channel_id in approved:
-            result = self._get_json("search", {
-              "part":"snippet",
-              "type":"video",
-              "publishedAfter":cutoff,
-              "channelId": channel_id,
-              "safesearch":"strict",
-              "max_results":50,
-              "order":"date",
-              "videoEmbeddable":"true",
-            })
-        video.extend(
-             items["id"]["videoId"]
-             for items in result.get("items", [])
-             if item.get("id",{}).get("videoId")
+
+        if not approved_channels:
+            return {
+                "channels_scanned": 0,
+                "videos_discovered": 0,
+                "inserted": 0,
+                "skipped": 0,
+            }
+
+        cutoff = (
+            datetime.now(timezone.utc) - timedelta(days=days)
+        ).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+        discovered_ids = set()
+
+        for channel_id in sorted(approved_channels):
+
+            page_token = None
+
+            for _ in range(max_pages_per_channel):
+
+                parameters = {
+                    "part": "snippet",
+                    "type": "video",
+                    "channelId": channel_id,
+                    "publishedAfter": cutoff,
+                    "safeSearch": "strict",
+                    "videoEmbeddable": "true",
+                    "order": "date",
+                    "maxResults": 50,
+                }
+
+                if page_token:
+                    parameters["pageToken"] = page_token
+
+                result = self._get_json("search", parameters)
+
+                for item in result.get("items", []):
+                    video_id = (
+                        item.get("id", {}).get("videoId")
+                    )
+
+                    if video_id:
+                        discovered_ids.add(video_id)
+
+                page_token = result.get("nextPageToken")
+
+                if not page_token:
+                    break
+
+        if not discovered_ids:
+            return {
+                "channels_scanned": len(approved_channels),
+                "videos_discovered": 0,
+                "inserted": 0,
+                "skipped": 0,
+            }
+
+        records = self.fetch_video_details(
+            list(discovered_ids)
         )
-        videos=self.fetch_video_details(video_ids)
-        videos={
-            videos["video_id"]:video
-            for video in videos
-            if video.get("embeddable")
-            and video.get("channel_id") in approved
-        }
-        if not videos:
-            return {"total":0,"inserted":0,"skipped":0}
-        
-        return self.saved_discovered_videos(
-            list(videos.values()),
+
+        approved_records = [
+            video
+            for video in records
+            if video.get("embeddable") is True
+            and video.get("channel_id") in approved_channels
+        ]
+
+        if not approved_records:
+            return {
+                "channels_scanned": len(approved_channels),
+                "videos_discovered": len(discovered_ids),
+                "inserted": 0,
+                "skipped": 0,
+            }
+
+        saved = self.save_discovered_videos(
+            approved_records,
             Utility_Category.UTILITY,
         )
+
+        return {
+            "channels_scanned": len(approved_channels),
+            "videos_discovered": len(discovered_ids),
+            "verified_videos": len(approved_records),
+            "inserted": saved["inserted"],
+            "skipped": saved["skipped"],
+        }
+
     
 @st.cache_resource
 def initialize_video_services():
