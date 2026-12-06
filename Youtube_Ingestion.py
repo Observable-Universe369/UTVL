@@ -2900,18 +2900,18 @@ def ionex_page_discover():
         else:
             st.warning("Enter a search topic and select a valid category.")
             
-   if st.button("Sync approved channels"):
+    if st.button("Sync approved channels"):
        try:
-            database, ingestion = initialize_video_services()
-            result = ingestion.sync_channels(
-                channels_catelogue.CHANNEL_CATALOGUE,
-                days=30,
-                max_pages_per_channel=1,
-            )
-            st.success("Channel synchronization completed.")
-            st.write(result)
-        except Exception as exc:
-            st.error(f"Synchronization failed: {exc}")
+           database, ingestion = initialize_video_services()
+           result = ingestion.sync_channels(
+               channels_catelogue.CHANNEL_CATALOGUE,
+               days=30,
+               max_pages_per_channel=1,
+           )
+           st.success("Channel synchronization completed.")
+           st.write(result)
+       except Exception as exc:
+           st.error(f"Synchronization failed: {exc}")
                
     videos = st.session_state.get("ionex_videos",[])
        
