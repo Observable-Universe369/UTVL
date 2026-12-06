@@ -2889,10 +2889,12 @@ def ionex_page_discover():
         else:
             st.warning("Enter a search topic and select a valid category.")
             
+    database , ingestion= initialize_video_services()
+    result=ingestion.sync_channels(CHANNELS_CATELOGUE,days=30)
+    st.write(result)
+               
     videos = st.session_state.get("ionex_videos",[])
-    st.write("Videos received:", len(videos))
-    st.write("First video:", videos[0] if videos else "No videos found")
-
+   
     for video in videos:
         url = (
             video.get("url")
@@ -2911,7 +2913,7 @@ def ionex_page_discover():
             or video.get("id")
             or video.get('title','selected_video')
         )
-    
+       
         notes_key = f"Notes ~ {video_id}"
 
         if notes_key not in st.session_state:
