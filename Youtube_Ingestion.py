@@ -1691,6 +1691,7 @@ class YoutubeVideoIngestion:
             "duration":content.get("duration"),
             "title":snippet.get("title",""),
             "channel":snippet.get("channelTitle",""),
+            "channel_id":snippet.get("chnnelId"),
             "description":snippet.get("description",""),
             "source_url":(
                 f"https://www.youtube.com/watch?v={video_id}"
@@ -1929,15 +1930,49 @@ import json
 from datetime import datetime , timedelta, timezone
 
 def sync_500_channels(ingestion,days=30):
-     cutoff = datetime.now(timezone.utc) - timedelta(days=30)
-     videos = []
-
-     for channel in CHANNEL_CATALOGUE[:500]:
-        data = ingestion._get_json("channels", {
-            "part": "contentDetails", "id": channel["id"]
+    cutoff = (
+        datetime.now(timezone.utc) - timedelta(days=30).
+    )isoformat()
+    
+    approved={
+        channel["id"]
+        for channel in channels:
+        if channel.get("approved") is True and channel.get("id")
+    }
+    
+    videos = []
+    
+    for channel_id in approved:
+        result = self._get_json("search", {
+          "part":"snippet",
+          "type":"video",
+          "publishedAfter":cutoff,
+          "channelId": channel_id,
+          "safesearch":"strict",
+          "max_results":50,
+          "order":"date",
+          "videoEmbeddable":"true",
         })
-        items = data.get("items", [])
-     
+    video.extend(
+         items["id"["videoId"]
+         for items in result.get("items", [])
+         if item.get("id",{}).get("videoId")
+    )
+    videos=self.fetch_video_details(video_ids)
+    videos={
+        videos["video_id"]:video,
+        for video in videos:
+        if video.get("embeddable")
+        and video.get("channel_id") in approved
+    }
+    if not videos:
+        return {"total":0,"inserted":0,"skipped":0}
+        
+    return self.saved_discovered_videos(
+        list(videos.values()),
+        Utility_Category.UTILITY,
+    )
+    
 # --------------------------------------------------------
 # SEARCH YOUTUBE
 # --------------------------------------------------------
