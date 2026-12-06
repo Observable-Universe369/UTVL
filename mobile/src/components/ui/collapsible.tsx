@@ -1,3 +1,4 @@
+
 import { SymbolView } from 'expo-symbols';
 import { PropsWithChildren, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
@@ -8,29 +9,48 @@ import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-export function Collapsible({ children, title }: PropsWithChildren & { title: string }) {
+export function Collapsible({
+  children,
+  title,
+}: PropsWithChildren & { title: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const theme = useTheme();
 
   return (
-    <ThemedView>
+    <ThemedView style={styles.container}>
       <Pressable
-        style={({ pressed }) => [styles.heading, pressed && styles.pressedHeading]}
-        onPress={() => setIsOpen((value) => !value)}>
-        <ThemedView type="backgroundElement" style={styles.button}>
+        accessibilityRole="button"
+        accessibilityLabel={title}
+        accessibilityState={{ expanded: isOpen }}
+        onPress={() => setIsOpen((value) => !value)}
+        style={({ pressed }) => [
+          styles.heading,
+          pressed && styles.pressedHeading,
+        ]}
+      >
+        <ThemedView type="backgroundElement" style={styles.iconContainer}>
           <SymbolView
-            name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
-            size={14}
+            name={{
+              ios: 'chevron.right',
+              android: 'chevron_right',
+              web: 'chevron_right',
+            }}
+            size={13}
             weight="bold"
-            tintColor={theme.text}
-            style={{ transform: [{ rotate: isOpen ? '-90deg' : '90deg' }] }}
+            tintColor="#B9A1FF"
+            style={{
+              transform: [{ rotate: isOpen ? '-90deg' : '90deg' }],
+            }}
           />
         </ThemedView>
 
-        <ThemedText type="small">{title}</ThemedText>
+        <ThemedText type="smallBold" style={styles.headingText}>
+          {title}
+        </ThemedText>
       </Pressable>
+
       {isOpen && (
-        <Animated.View entering={FadeIn.duration(200)}>
+        <Animated.View entering={FadeIn.duration(220)}>
           <ThemedView type="backgroundElement" style={styles.content}>
             {children}
           </ThemedView>
@@ -41,25 +61,47 @@ export function Collapsible({ children, title }: PropsWithChildren & { title: st
 }
 
 const styles = StyleSheet.create({
+  container: {
+    borderWidth: 1,
+    borderColor: 'rgba(185, 161, 255, 0.18)',
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+
   heading: {
+    minHeight: 54,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
+    gap: Spacing.three,
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.three,
   },
+
   pressedHeading: {
-    opacity: 0.7,
+    opacity: 0.75,
   },
-  button: {
-    width: Spacing.four,
-    height: Spacing.four,
-    borderRadius: 12,
+
+  iconContainer: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(185, 161, 255, 0.22)',
   },
+
+  headingText: {
+    flex: 1,
+    letterSpacing: 0.2,
+  },
+
   content: {
-    marginTop: Spacing.three,
-    borderRadius: Spacing.three,
-    marginLeft: Spacing.four,
+    marginHorizontal: Spacing.three,
+    marginBottom: Spacing.three,
+    borderRadius: 12,
     padding: Spacing.four,
+    borderWidth: 1,
+    borderColor: 'rgba(103, 232, 249, 0.12)',
   },
 });
