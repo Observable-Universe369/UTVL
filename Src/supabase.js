@@ -54,5 +54,60 @@ export async function fetchVideosFromSupabase(env, options = {}) {
   return data;
 }
 
+
+export default {
+  async fetch(request, env) {
+    const corsHeaders = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization"
+    };
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: corsHeaders
+      });
+    }
+
+    const url = new URL(request.url);
+
+    if (url.pathname !== "/api/videos" || request.method !== "GET") {
+      return Response.json(
+        { error: "Not found" },
+        { status: 404, headers: corsHeaders }
+      );
+    }
+
+    try {
+      const videos = await fetchVideosFromSupabase(env);
+
+      return Response.json(
+        {
+          success: true,
+          count: videos.length,
+          videos
+        },
+        {
+          headers: {
+            ...corsHeaders,
+            "Cache-Control": "public, max-age=60"
+          }
+        }
+      );
+    } catch (error) {
+      return Response.json(
+        {
+          success: false,
+          error: "Unable to retrieve videos"
+        },
+        {
+          status: 500,
+          headers: corsHeaders
+        }
+      );
+    }
+  }
+};
  
   
