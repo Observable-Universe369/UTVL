@@ -183,10 +183,6 @@ if not api_key:
     st.stop()
 key = st.secrets.get("YOUTUBE_API_KEY", "")
 
-print("API KEY EXISTS:", bool(key))
-print("API KEY LENGTH:", len(key))
-print("API KEY PREFIX:", key[:4] if key else "MISSING")
-
 with st.form("utvl_video_search", clear_on_submit=False):
     query = st.text_input(
         "Search the learning library",
@@ -706,7 +702,9 @@ class IONEXDatabase:
                 )
             );
         """)
-
+        connection.execute(
+            "SELECT pg_advisory_xact_lock(20261206, 710)"
+        )
         connection.execute("""
             CREATE INDEX IF NOT EXISTS
                 idx_utility_videos_category
