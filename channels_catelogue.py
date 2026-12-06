@@ -27,5 +27,3 @@ APPROVED_CHANNEL_IDS = {
     if channel.get("approved", True)
   
 }
-if isinstance(channel,APPROVED_CATEGORY):
-  print("Channel not proper.")
