@@ -27,3 +27,21 @@ APPROVED_CHANNEL_IDS = {
     if channel.get("approved", True)
   
 }
+def is_channel_approved(channel_id: str) -> bool:
+    return channel_id in APPROVED_CHANNEL_IDS
+
+
+def is_category_approved(category: str) -> bool:
+    return category.strip().upper().replace(" ", "_") in APPROVED_CATEGORIES
+
+
+def validate_catalogue_video(video: dict) -> bool:
+    snippet = video.get("snippet", {})
+
+    channel_id = snippet.get("channelId", "")
+    category = video.get("utvl_category", "")
+
+    return (
+        is_channel_approved(channel_id)
+        and is_category_approved(category)
+    )
