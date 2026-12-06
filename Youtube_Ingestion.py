@@ -1900,7 +1900,7 @@ class YoutubeVideoIngestion:
             "inserted":inserted,
             "skipped":skipped,
         }
-    def sync_500_channels(ingestion,days=30):
+    def sync_channels(ingestion,days=30):
         cutoff = (
             datetime.now(timezone.utc) - timedelta(days=30).isoformat()
         )
