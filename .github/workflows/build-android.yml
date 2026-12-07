@@ -11,7 +11,7 @@ jobs:
   build:
     name: Build UT-VL APK and AAB
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 70
 
     defaults:
       run:
