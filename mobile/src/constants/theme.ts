@@ -1,48 +1,105 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
- */
 
 import '@/global.css';
 
 import { Platform } from 'react-native';
 
+/**
+ * UT-VL Design System
+ *
+ * Visual direction:
+ * Premium, minimal, professional and accessible.
+ *
+ * Dark mode: Deep neutral surfaces and white typography.
+ * Light mode: Clean white surfaces and dark typography.
+ * Accent: Restrained professional blue.
+ */
+
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    // Main surfaces
+    background: '#FFFFFF',
+    backgroundElement: '#F8F9FA',
+    backgroundSelected: '#E8F0FE',
+    inputBackground: '#F8F9FA',
+
+    // Typography
+    text: '#202124',
+    textSecondary: '#5F6368',
+    textTertiary: '#80868B',
+
+    // Interactive elements
+    primary: '#1A73E8',
+    primaryPressed: '#1558B0',
+    onPrimary: '#FFFFFF',
+
+    // Structure
+    border: '#DADCE0',
+    divider: '#E8EAED',
+
+    // Status
+    success: '#188038',
+    warning: '#B06000',
+    danger: '#D93025',
+
+    // Utility
+    disabled: '#9AA0A6',
+    overlay: 'rgba(32, 33, 36, 0.48)',
   },
+
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    // Main surfaces
+    background: '#0B0D10',
+    backgroundElement: '#15181E',
+    backgroundSelected: '#202A3A',
+    inputBackground: '#15181E',
+
+    // Typography
+    text: '#FFFFFF',
+    textSecondary: '#BDC1C6',
+    textTertiary: '#9AA0A6',
+
+    // Interactive elements
+    primary: '#A8C7FA',
+    primaryPressed: '#8AB4F8',
+    onPrimary: '#062E6F',
+
+    // Structure
+    border: '#30343B',
+    divider: '#242830',
+
+    // Status
+    success: '#81C995',
+    warning: '#FDD663',
+    danger: '#F28B82',
+
+    // Utility
+    disabled: '#6F7782',
+    overlay: 'rgba(0, 0, 0, 0.68)',
   },
 } as const;
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+export type ThemeColor =
+  keyof typeof Colors.light &
+  keyof typeof Colors.dark;
 
+/**
+ * Platform typography
+ */
 export const Fonts = Platform.select({
   ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
     sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
     serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
     rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
     mono: 'ui-monospace',
   },
+
   default: {
     sans: 'normal',
     serif: 'serif',
     rounded: 'normal',
     mono: 'monospace',
   },
+
   web: {
     sans: 'var(--font-display)',
     serif: 'var(--font-serif)',
@@ -51,6 +108,10 @@ export const Fonts = Platform.select({
   },
 });
 
+/**
+ * Consistent spacing scale.
+ * Existing values are preserved for compatibility.
+ */
 export const Spacing = {
   half: 2,
   one: 4,
@@ -61,5 +122,15 @@ export const Spacing = {
   six: 64,
 } as const;
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
+/**
+ * Platform layout configuration.
+ */
+export const BottomTabInset = Platform.select({
+  ios: 50,
+  android: 80,
+}) ?? 0;
+
+/**
+ * Maximum content width for responsive layouts.
+ */
 export const MaxContentWidth = 800;
