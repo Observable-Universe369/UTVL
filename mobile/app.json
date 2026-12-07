@@ -1,15 +1,15 @@
 
 {
   "expo": {
-    "icon": "./assets/images/tabIcons/explore.png",
+    "icon": "./assets/images/explore.png",
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#0B0D10",
-        "foregroundImage": "./assets/images/tabIcons/explore.png"
+        "foregroundImage":"./assets/images/explore.png"
       }
     },
     "web": {
-      "favicon": "./assets/images/tabIcons/explore.png"
+      "favicon": "./assets/images/explore.png"
     },
     "plugins": [
       "expo-router",
@@ -17,7 +17,7 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#0B0D10",
-          "image": "./assets/images/tabIcons/explore.png",
+          "image": "./assets/images/explore.png",
           "imageWidth": 120
         }
       ]
