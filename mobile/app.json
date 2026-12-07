@@ -1,14 +1,15 @@
+
 {
   "expo": {
-    "icon": "./assets/expo.icon/UTVL-Logo.png",
+    "icon": "./assets/images/tabIcons/explore.png",
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#0B0D10",
-        "foregroundImage": "./assets/expo.icon/UTVL-Logo.png"
+        "foregroundImage": "./assets/images/tabIcons/explore.png"
       }
     },
     "web": {
-      "favicon": "./assets/expo.icon/UTVL-Logo.png"
+      "favicon": "./assets/images/tabIcons/explore.png"
     },
     "plugins": [
       "expo-router",
@@ -16,7 +17,7 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#0B0D10",
-          "image": "./assets/expo.icon/UTVL-Logo.png",
+          "image": "./assets/images/tabIcons/explore.png",
           "imageWidth": 120
         }
       ]
