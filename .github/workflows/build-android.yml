@@ -35,10 +35,14 @@ jobs:
         run: |
           npx expo install react-native-webview
           npx expo install react-native-svg 
-          
+
       - name: Setup Java
         uses: actions/setup-java@v5
         with:
+          distribution: temurin
+      java-version: "17"
+      cache: gradle
+      with:
           distribution: temurin
           java-version: "17"
 
