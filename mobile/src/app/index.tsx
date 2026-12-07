@@ -1,5 +1,3 @@
-npx expo install react-native-svg
-
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
