@@ -30,10 +30,12 @@ jobs:
 
       - name: Install Dependencies
         run: npm ci
-
-      - name: Install Expo-Compatible WebView
-        run: npx expo install react-native-webview
-
+        
+      - name: Install Expo-Compatible Native Dependencies
+        run: |
+          npx expo install react-native-webview
+          npx expo install react-native-svg 
+          
       - name: Setup Java
         uses: actions/setup-java@v5
         with:
