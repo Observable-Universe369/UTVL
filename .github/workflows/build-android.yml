@@ -1,3 +1,4 @@
+
 name: UT-VL Android Release Build
 
 on:
@@ -23,17 +24,9 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: "22.13.0"
           cache: npm
           cache-dependency-path: mobile/package-lock.json
-
-      - name: Install Dependencies
-        run: npm ci
-
-      - name: Install Expo-Compatible Native Dependencies
-        run: |
-          npx expo install react-native-webview
-          npx expo install react-native-svg
 
       - name: Setup Java
         uses: actions/setup-java@v5
@@ -43,9 +36,21 @@ jobs:
           cache: gradle
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          packages: 'platform-tools platforms;android-37 build-tools;37.0.0'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Validate Expo Dependencies
+        run: npm run check:expo
+
+      - name: Run Expo Doctor
+        run: npx expo-doctor
+
+      - name: Run TypeScript Checks
+        run: npm run typecheck
 
       - name: Generate Android Native Project
         run: npx expo prebuild --platform android --no-install
@@ -54,7 +59,7 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew --no-daemon --build-cache assembleRelease bundleRelease
+          ./gradlew --no-daemon --build-cache --stacktrace assembleRelease bundleRelease
 
       - name: Verify Release Files
         run: |
@@ -62,16 +67,16 @@ jobs:
           AAB="android/app/build/outputs/bundle/release/app-release.aab"
 
           test -f "$APK" || {
-            echo "APK missing"
+            echo "ERROR: APK missing"
             exit 1
           }
 
           test -f "$AAB" || {
-            echo "AAB missing"
+            echo "ERROR: AAB missing"
             exit 1
           }
 
-          echo "Both Android artifacts generated."
+          echo "Both Android artifacts generated successfully."
           ls -lh "$APK" "$AAB"
 
       - name: Upload APK and AAB
