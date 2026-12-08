@@ -23,7 +23,7 @@ export default function AppTabs() {
           Home
         </NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/home.png')}
+          sf="house"
           renderingMode="template"
         />
       </NativeTabs.Trigger>
@@ -32,12 +32,11 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Label>
           Discover
         </NativeTabs.Trigger.Label>
-       <NativeTabs.Trigger.Icon
-         sf="safari"
-         renderingMode="template"
+        <NativeTabs.Trigger.Icon
+          sf="safari"
+          renderingMode="template"
         />
       </NativeTabs.Trigger>
     </NativeTabs>
   );
 }
-
