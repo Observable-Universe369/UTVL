@@ -45,6 +45,7 @@ export default function AppTabs() {
 export function TabButton({
   children,
   isFocused,
+  ref: _tabTriggerRef,
   ...props
 }: TabTriggerSlotProps) {
   return (
