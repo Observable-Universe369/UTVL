@@ -50,7 +50,9 @@ export function TabButton({
   return (
     <Pressable
       {...props}
-      style={({ pressed }) => pressed ? styles.pressed : undefined}
+      style={({ pressed }) =>
+        pressed ? styles.pressed : undefined
+      }
     >
       <ThemedView
         type={isFocused ? 'backgroundSelected' : 'backgroundElement'}
@@ -72,7 +74,7 @@ export function TabButton({
 
 export function CustomTabList(props: TabListProps) {
   return (
-    <View {...props} style={styles.tabListContainer}>
+    <View style={styles.tabListContainer}>
       <ThemedView
         type="backgroundElement"
         style={styles.innerContainer}
@@ -131,4 +133,3 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(185, 161, 255, 0.35)',
   },
 });
-
