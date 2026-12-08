@@ -11,12 +11,12 @@ const UTVLTheme = {
   ...DarkTheme,
   colors: {
     ...DarkTheme.colors,
-    background: '#070910',
-    card: '#0A0D17',
-    text: '#F5F3FF',
-    border: '#252B46',
-    primary: '#B9A1FF',
-    notification: '#67E8F9',
+    background: '#000000',
+    card: '#000000',
+    text: '#FFFFFF',
+    border: '#1A1A1A',
+    primary: '#FFFFFF',
+    notification: '#FFFFFF',
   },
 };
 
