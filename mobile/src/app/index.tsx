@@ -636,7 +636,7 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor={C.background} />
+      <StatusBar barStyle="light-content"/>
 
       <View style={styles.app}>
 
