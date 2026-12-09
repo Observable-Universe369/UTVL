@@ -1,4 +1,7 @@
 
+
+import { neon } from "@neondatabase/serverless";
+
 function getCorsHeaders(origin, env) {
   const allowed = (env.ALLOWED_ORIGINS || "")
     .split(",")
@@ -30,18 +33,45 @@ function json(data, status, corsHeaders, extra = {}) {
   });
 }
 
+async function fetchVideosFromNeon(env, limit = 20) {
+  if (!env.DATABASE_URL) {
+    throw new Error("Neon database configuration is missing");
+  }
+
+  const sql = neon(env.DATABASE_URL);
+
+  const videos = await sql`
+    SELECT
+      video_id,
+      source,
+      title,
+      description,
+      thumbnail_url,
+      channel_name,
+      category,
+      duration_seconds
+    FROM public.utility_videos
+    WHERE approved = TRUE
+    ORDER BY updated_at DESC
+    LIMIT ${limit}
+  `;
+
+  if (!Array.isArray(videos)) {
+    throw new Error("Invalid Neon video catalogue response");
+  }
+
+  return videos;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin");
     const cors = getCorsHeaders(origin, env);
 
-    // Enforce the configured website origin allowlist.
-    // Requests without Origin are permitted for native mobile clients.
-    if (
-      origin &&
-      !cors["Access-Control-Allow-Origin"]
-    ) {
+    // Enforce configured website origins.
+    // Native mobile requests without Origin are permitted.
+    if (origin && !cors["Access-Control-Allow-Origin"]) {
       return json(
         { success: false, error: "Origin not allowed" },
         403,
@@ -88,14 +118,6 @@ export default {
       );
     }
 
-    if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
-      return json(
-        { success: false, error: "Server configuration incomplete" },
-        503,
-        cors
-      );
-    }
-
     const requestedLimit = Number.parseInt(
       url.searchParams.get("limit") || "20",
       10
@@ -103,47 +125,14 @@ export default {
 
     const limit = Math.min(
       50,
-      Math.max(1, Number.isFinite(requestedLimit) ? requestedLimit : 20)
+      Math.max(
+        1,
+        Number.isFinite(requestedLimit) ? requestedLimit : 20
+      )
     );
 
     try {
-      const supabaseUrl = env.SUPABASE_URL.replace(/\/+$/, "");
-
-      const endpoint = new URL(
-        `${supabaseUrl}/rest/v1/utility_videos`
-      );
-
-      endpoint.searchParams.set("select", "*");
-      endpoint.searchParams.set("approved", "eq.true");
-      endpoint.searchParams.set("limit", String(limit));
-      endpoint.searchParams.set("order", "updated_at.desc");
-
-      const upstream = await fetch(endpoint.toString(), {
-        method: "GET",
-        headers: {
-          "apikey": env.SUPABASE_ANON_KEY,
-          "Authorization": `Bearer ${env.SUPABASE_ANON_KEY}`,
-          "Accept": "application/json"
-        },
-        signal: AbortSignal.timeout(10000)
-      });
-
-      if (!upstream.ok) {
-        return json({
-          success: false,
-          error: "Video catalogue request failed",
-          upstream_status: upstream.status
-        }, 502, cors);
-      }
-
-      const videos = await upstream.json();
-
-      if (!Array.isArray(videos)) {
-        return json({
-          success: false,
-          error: "Invalid video catalogue response"
-        }, 502, cors);
-      }
+      const videos = await fetchVideosFromNeon(env, limit);
 
       return json({
         success: true,
@@ -155,6 +144,8 @@ export default {
       });
 
     } catch (error) {
+      console.error("UT-VL Neon feed error:", error);
+
       return json({
         success: false,
         error: "Video feed temporarily unavailable"
