@@ -1,59 +1,37 @@
 
-export async function fetchVideosFromSupabase(env, options = {}) {
-  if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
-    throw new Error("Supabase configuration is missing");
+import { neon } from "@neondatabase/serverless";
+
+export async function fetchVideosFromNeon(env, options = {}) {
+  if (!env.DATABASE_URL) {
+    throw new Error("Neon DATABASE_URL configuration is missing");
   }
-
-  const endpoint = new URL(
-    `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/utility_videos`
-  );
-
-  endpoint.searchParams.set(
-    "select",
-    options.select ||
-      "video_id,source,title,description,thumbnail_url,channel_name,category,duration_seconds"
-  );
-
-  endpoint.searchParams.set("approved", "eq.true");
 
   const limit = Number(options.limit ?? 20);
 
-  if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
     throw new Error("Invalid video limit");
   }
 
-  endpoint.searchParams.set("limit", String(limit));
-  endpoint.searchParams.set(
-    "order",
-    options.order || "updated_at.desc"
-  );
+  const sql = neon(env.DATABASE_URL);
 
-  const response = await fetch(endpoint.toString(), {
-    method: "GET",
-    headers: {
-      apikey: env.SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`,
-      Accept: "application/json"
-    },
-    signal: AbortSignal.timeout(10000)
-  });
+  const videos = await sql`
+    SELECT
+      video_id,
+      source,
+      title,
+      description,
+      thumbnail_url,
+      channel_name,
+      category,
+      duration_seconds
+    FROM public.utility_videos
+    WHERE approved = TRUE
+    ORDER BY updated_at DESC
+    LIMIT ${limit}
+  `;
 
-  if (!response.ok) {
-    const error = await response.text();
-    throw new Error(
-      `Supabase HTTP ${response.status}: ${error}`
-    );
-  }
-
-  const data = await response.json();
-
-  if (!Array.isArray(data)) {
-    throw new Error("Invalid Supabase response");
-  }
-
-  return data;
+  return videos;
 }
-
 
 export default {
   async fetch(request, env) {
@@ -72,42 +50,63 @@ export default {
 
     const url = new URL(request.url);
 
-    if (url.pathname !== "/api/videos" || request.method !== "GET") {
+    if (url.pathname !== "/api/videos") {
       return Response.json(
-        { error: "Not found" },
+        { success: false, error: "Not found" },
         { status: 404, headers: corsHeaders }
       );
     }
 
+    if (request.method !== "GET") {
+      return Response.json(
+        { success: false, error: "Method not allowed" },
+        { status: 405, headers: corsHeaders }
+      );
+    }
+
+    const requestedLimit = Number.parseInt(
+      url.searchParams.get("limit") || "20",
+      10
+    );
+
+    const limit = Math.min(
+      50,
+      Math.max(1, Number.isFinite(requestedLimit) ? requestedLimit : 20)
+    );
+
     try {
-      const videos = await fetchVideosFromSupabase(env);
+      const videos = await fetchVideosFromNeon(env, { limit });
 
       return Response.json(
         {
           success: true,
+          service: "UT-VL Feed Worker",
           count: videos.length,
           videos
         },
         {
           headers: {
             ...corsHeaders,
+            "Content-Type": "application/json",
             "Cache-Control": "public, max-age=60"
           }
         }
       );
     } catch (error) {
+      console.error("Neon feed error:", error);
+
       return Response.json(
         {
           success: false,
           error: "Unable to retrieve videos"
         },
         {
-          status: 500,
+          status: 503,
           headers: corsHeaders
         }
       );
     }
   }
 };
- 
+
   
