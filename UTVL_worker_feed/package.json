@@ -1,4 +1,4 @@
-"react-native-webview": "13.15.0"
+
 {
   "name": "utvl-feed-worker",
   "version": "1.0.0",
@@ -7,6 +7,9 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.2"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
