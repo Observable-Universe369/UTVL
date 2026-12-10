@@ -3,6 +3,11 @@
 # dependencies
 node_modules/
 
+#Supabase Secrets
+EXPO_PUBLIC_SUPABASE_URL=https://rltguiijorccrtovqpob.supabase.co
+EXPO_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_uKGYe9OAUDRD5kDDnG7VTw_Sz_8ZfW_
+
+
 # Expo
 .expo/
 dist/
@@ -37,7 +42,6 @@ yarn-error.*
 
 # typescript
 *.tsbuildinfo
-
 example
 
 # generated native folders
