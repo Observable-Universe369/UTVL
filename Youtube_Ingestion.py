@@ -6,7 +6,6 @@ from datetime import datetime , timedelta, timezone
 from enum import Enum
 from typing import Optional
 import math
-import streamlit as st
 import logging
 import socket   
 import random
@@ -38,64 +37,6 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
-import streamlit as st
-
-
-# ------------------------------------------------------------
-# UT-VL / YouTube video discovery UI
-# Run: streamlit run youtube_video_ui.py
-# Configure YOUTUBE_API_KEY in Streamlit secrets or environment.
-# ------------------------------------------------------------
-
-st.set_page_config(
-    page_title="IONEX | Videos",
-    page_icon="▶",
-    layout="wide",
-    initial_sidebar_state="collapsed",
-)
-
-st.markdown(
-    """
-    <style>
-    .stApp {
-        background:
-            radial-gradient(ellipse at 8% 0%, rgba(103,232,249,.09), transparent 32%),
-            radial-gradient(ellipse at 92% 4%, rgba(185,161,255,.10), transparent 34%),
-            #070910;
-        color: #F4F7FF;
-    }
-    .block-container { max-width: 1450px; padding-top: 2rem; }
-    .brand {
-        color: #67E8F9; font-size: 12px; font-weight: 800;
-        letter-spacing: 5px; margin-bottom: 8px;
-    }
-    .hero {
-        padding: 28px; border: 1px solid rgba(103,232,249,.24);
-        border-radius: 18px;
-        background: linear-gradient(115deg, rgba(103,232,249,.09),
-                    rgba(185,161,255,.10) 65%, rgba(119,152,255,.06));
-        margin: 12px 0 24px 0;
-    }
-    .hero h1 { margin: 0 0 8px 0; color: #F4F7FF; }
-    .hero p { color: #B8C4D8; margin: 0; }
-    div[data-testid="stTextInput"] input {
-        background: #101625; color: #F4F7FF;
-        border: 1px solid #34415B; border-radius: 10px;
-    }
-    div[data-testid="stButton"] button {
-        background: #172238; color: #EAFBFF;
-        border: 1px solid #3A5970; border-radius: 10px;
-        min-height: 42px;
-    }
-    div[data-testid="stButton"] button:hover {
-        border-color: #67E8F9; color: #67E8F9;
-    }
-    .video-title { font-size: 16px; font-weight: 700; color: #F4F7FF; }
-    .video-channel { font-size: 12px; color: #9AAAC2; }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
 def get_api_key():
     """Read the API key from Streamlit secrets, then environment."""
     try:
