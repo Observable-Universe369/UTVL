@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,15 @@ import {
   Pressable,
   StyleSheet,
 } from 'react-native';
+
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSequence,
+  withSpring,
+  withTiming,
+  Easing,
+} from 'react-native-reanimated';
 
 // --------------------------------------------------
 // DESIGN SYSTEM
@@ -231,6 +240,73 @@ export function CommunityCard({
 }
 
 // --------------------------------------------------
+// INSIGHT MOTION ANIMATION
+// --------------------------------------------------
+
+function InsightMotion({ trigger }: { trigger: number }) {
+  const scale = useSharedValue(0);
+  const rotate = useSharedValue(-25);
+  const opacity = useSharedValue(0);
+  const translateY = useSharedValue(5);
+
+  useEffect(() => {
+    if (trigger === 0) return;
+
+    scale.value = 0;
+    rotate.value = -25;
+    opacity.value = 1;
+    translateY.value = 5;
+
+    scale.value = withSequence(
+      withSpring(1.35, {
+        damping: 5,
+        stiffness: 220,
+      }),
+      withSpring(1, {
+        damping: 8,
+      })
+    );
+
+    rotate.value = withSequence(
+      withSpring(18),
+      withSpring(-12),
+      withSpring(0)
+    );
+
+    translateY.value = withSequence(
+      withSpring(-25),
+      withTiming(-42, { duration: 450 })
+    );
+
+    opacity.value = withSequence(
+      withTiming(1, { duration: 100 }),
+      withTiming(1, { duration: 450 }),
+      withTiming(0, { duration: 300 })
+    );
+  }, [trigger]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [
+      { translateY: translateY.value },
+      { scale: scale.value },
+      { rotate: `${rotate.value}deg` },
+    ],
+  }));
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[styles.insightMotion, animatedStyle]}
+    >
+      <Text style={styles.motionSpark}>✦</Text>
+      <Text style={styles.motionNote}>♫</Text>
+      <Text style={styles.motionSmallSpark}>✧</Text>
+    </Animated.View>
+  );
+}
+
+// --------------------------------------------------
 // DISCUSSION CARD
 // --------------------------------------------------
 
@@ -249,6 +325,19 @@ export function DiscussionCard({
   onReply,
   onSave,
 }: DiscussionCardProps) {
+  const previousLiked = useRef(discussion.isLiked ?? false);
+  const [animationTrigger, setAnimationTrigger] = React.useState(0);
+
+  useEffect(() => {
+    const currentlyLiked = discussion.isLiked ?? false;
+
+    if (currentlyLiked && !previousLiked.current) {
+      setAnimationTrigger((current) => current + 1);
+    }
+
+    previousLiked.current = currentlyLiked;
+  }, [discussion.isLiked]);
+
   return (
     <Pressable
       onPress={onPress}
@@ -306,14 +395,19 @@ export function DiscussionCard({
           }}
           style={styles.footerAction}
         >
-          <Text
-            style={[
-              styles.footerIcon,
-              discussion.isLiked && styles.activeIcon,
-            ]}
-          >
-            {discussion.isLiked ? '♥' : '♡'}
-          </Text>
+          <View style={styles.likeAnimationContainer}>
+            <Text
+              style={[
+                styles.footerIcon,
+                discussion.isLiked && styles.activeIcon,
+              ]}
+            >
+              {discussion.isLiked ? '👍' : '♡'}
+            </Text>
+
+            <InsightMotion trigger={animationTrigger} />
+          </View>
+
           <Text style={styles.footerText}>
             {discussion.reactions}
           </Text>
@@ -672,12 +766,55 @@ const styles = StyleSheet.create({
 
   footerIcon: {
     color: COLORS.secondary,
-    fontSize: 17,
+    fontSize: 20,
     marginRight: 6,
   },
 
   activeIcon: {
     color: COLORS.text,
+  },
+
+  likeAnimationContainer: {
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 29,
+    minHeight: 32,
+  },
+
+  insightMotion: {
+    position: 'absolute',
+    bottom: 0,
+    left: -6,
+    width: 43,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 10,
+  },
+
+  motionNote: {
+    color: '#FFFFFF',
+    fontSize: 25,
+    fontWeight: '700',
+    textShadowColor: '#FFFFFF',
+    textShadowRadius: 10,
+  },
+
+  motionSpark: {
+    position: 'absolute',
+    top: -3,
+    right: 1,
+    color: '#FFFFFF',
+    fontSize: 14,
+  },
+
+  motionSmallSpark: {
+    position: 'absolute',
+    bottom: 0,
+    left: 1,
+    color: '#FFFFFF',
+    fontSize: 12,
   },
 
   footerText: {
