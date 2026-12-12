@@ -1,10 +1,19 @@
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import {
+  ActivityIndicator,
   Animated,
   Image,
+  Linking,
   Pressable,
+  RefreshControl,
   SafeAreaView,
   ScrollView,
   StatusBar,
@@ -23,6 +32,9 @@ const COLORS = {
   border: '#202020',
 };
 
+const VIDEO_API =
+  'https://utvl-edge-api.irraakfinance.workers.dev/api/videos?limit=20';
+
 const CATEGORIES = [
   'For You',
   'Artificial Intelligence',
@@ -34,52 +46,36 @@ const CATEGORIES = [
   'Physics',
 ];
 
-const VIDEOS = [
-  {
-    id: '1',
-    title: 'Understanding the Future of Artificial Intelligence',
-    creator: 'Technology & Innovation',
-    duration: '18:42',
-    category: 'Artificial Intelligence',
-    views: '12K views',
-    thumbnail:
-      'https://images.unsplash.com/photo-1677442136019-21780ecad995?w=900',
-  },
-  {
-    id: '2',
-    title: 'The Science Behind Our Universe',
-    creator: 'Science Explained',
-    duration: '24:15',
-    category: 'Science',
-    views: '8.4K views',
-    thumbnail:
-      'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=900',
-  },
-  {
-    id: '3',
-    title: 'How Modern Technology Is Changing Everything',
-    creator: 'Future Knowledge',
-    duration: '16:30',
-    category: 'Technology',
-    views: '9.2K views',
-    thumbnail:
-      'https://images.unsplash.com/photo-1518770660439-4636190af475?w=900',
-  },
-  {
-    id: '4',
-    title: 'The Mathematics of Our Reality',
-    creator: 'Advanced Learning',
-    duration: '21:08',
-    category: 'Mathematics',
-    views: '5.7K views',
-    thumbnail:
-      'https://images.unsplash.com/photo-1635070041078-e363dbe005cb?w=900',
-  },
-];
+type Video = {
+  video_id?: string;
+  id?: string;
+  title: string;
+  description?: string;
+  channel_name?: string;
+  creator?: string;
+  category?: string;
+  thumbnail_url?: string;
+  thumbnail?: string;
+  source_url?: string;
+  video_url?: string;
+  url?: string;
+  duration?: string | number;
+  views?: string | number;
+};
+
+type FeedResponse = {
+  success: boolean;
+  videos: Video[];
+};
 
 export default function HomeScreen() {
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState('For You');
+
+  const [videos, setVideos] = useState<Video[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const scrollY = useRef(new Animated.Value(0)).current;
 
@@ -95,62 +91,153 @@ export default function HomeScreen() {
     extrapolate: 'clamp',
   });
 
+  const loadVideos = useCallback(async (isRefresh = false) => {
+    try {
+      if (isRefresh) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
+
+      setError(null);
+
+      const response = await fetch(VIDEO_API);
+
+      if (!response.ok) {
+        throw new Error(`Feed request failed: ${response.status}`);
+      }
+
+      const data: FeedResponse = await response.json();
+
+      if (!data.success || !Array.isArray(data.videos)) {
+        throw new Error('Invalid video feed response.');
+      }
+
+      setVideos(data.videos);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to load videos.'
+      );
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadVideos();
+  }, [loadVideos]);
+
   const filteredVideos = useMemo(() => {
-    return VIDEOS.filter((video) => {
+    return videos.filter((video) => {
+      const title = (video.title || '').toLowerCase();
+      const creator = (
+        video.channel_name || video.creator || ''
+      ).toLowerCase();
+
+      const category = (video.category || '').toLowerCase();
+
       const matchesSearch =
-        video.title.toLowerCase().includes(search.toLowerCase()) ||
-        video.creator.toLowerCase().includes(search.toLowerCase());
+        title.includes(search.toLowerCase()) ||
+        creator.includes(search.toLowerCase());
+
+      const selected = activeCategory.toLowerCase();
 
       const matchesCategory =
         activeCategory === 'For You' ||
-        video.category === activeCategory;
+        category.includes(selected) ||
+        (selected === 'artificial intelligence' &&
+          category.includes('ai'));
 
       return matchesSearch && matchesCategory;
     });
-  }, [search, activeCategory]);
+  }, [videos, search, activeCategory]);
 
-  const renderVideo = (video: (typeof VIDEOS)[number]) => (
-    <Pressable
-      key={video.id}
-      style={styles.videoCard}
-      onPress={() => {
-        // Connect your existing video-player navigation here.
-      }}
-    >
-      <View style={styles.thumbnailContainer}>
-        <Image
-          source={{ uri: video.thumbnail }}
-          style={styles.thumbnail}
-          resizeMode="cover"
-        />
+  const openVideo = async (video: Video) => {
+    const videoUrl =
+      video.source_url ||
+      video.video_url ||
+      video.url;
 
-        <View style={styles.duration}>
-          <Text style={styles.durationText}>
-            {video.duration}
-          </Text>
+    if (!videoUrl) {
+      setError('This video does not have a playback URL.');
+      return;
+    }
+
+    try {
+      const supported = await Linking.canOpenURL(videoUrl);
+
+      if (supported) {
+        await Linking.openURL(videoUrl);
+      } else {
+        setError('Unable to open this video URL.');
+      }
+    } catch {
+      setError('Video playback could not be opened.');
+    }
+  };
+
+  const renderVideo = (video: Video, index: number) => {
+    const thumbnail =
+      video.thumbnail_url || video.thumbnail;
+
+    const creator =
+      video.channel_name || video.creator || 'UT-VL Creator';
+
+    const id =
+      video.video_id || video.id || String(index);
+
+    return (
+      <Pressable
+        key={id}
+        style={styles.videoCard}
+        onPress={() => openVideo(video)}
+      >
+        <View style={styles.thumbnailContainer}>
+          {thumbnail ? (
+            <Image
+              source={{ uri: thumbnail }}
+              style={styles.thumbnail}
+              resizeMode="cover"
+            />
+          ) : (
+            <View style={styles.thumbnailFallback}>
+              <Text style={styles.fallbackText}>UT·VL</Text>
+            </View>
+          )}
+
+          <View style={styles.playOverlay}>
+            <Text style={styles.playSymbol}>▶</Text>
+          </View>
+
+          {video.duration != null && (
+            <View style={styles.duration}>
+              <Text style={styles.durationText}>
+                {video.duration}
+              </Text>
+            </View>
+          )}
         </View>
-      </View>
 
-      <View style={styles.videoInformation}>
-        <View style={styles.videoText}>
-          <Text style={styles.videoTitle} numberOfLines={2}>
-            {video.title}
-          </Text>
+        <View style={styles.videoInformation}>
+          <View style={styles.videoText}>
+            <Text style={styles.videoTitle} numberOfLines={2}>
+              {video.title}
+            </Text>
 
-          <Text style={styles.creator}>
-            {video.creator} · {video.views}
-          </Text>
+            <Text style={styles.creator} numberOfLines={1}>
+              {creator}
+              {video.views ? ` · ${video.views}` : ''}
+            </Text>
+          </View>
+
+          <Text style={styles.moreText}>▶</Text>
         </View>
-
-        <Pressable
-          style={styles.moreButton}
-          hitSlop={10}
-        >
-          <Text style={styles.moreText}>⋮</Text>
-        </Pressable>
-      </View>
-    </Pressable>
-  );
+      </Pressable>
+    );
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -168,8 +255,6 @@ export default function HomeScreen() {
           },
         ]}
       >
-        {/* APP HEADER */}
-
         <View style={styles.topBar}>
           <View>
             <Text style={styles.logo}>UT·VL</Text>
@@ -178,12 +263,10 @@ export default function HomeScreen() {
             </Text>
           </View>
 
-          <Pressable style={styles.profileButton}>
+          <View style={styles.profileButton}>
             <Text style={styles.profileText}>U</Text>
-          </Pressable>
+          </View>
         </View>
-
-        {/* SEARCH */}
 
         <View style={styles.searchContainer}>
           <Text style={styles.searchIcon}>⌕</Text>
@@ -204,8 +287,6 @@ export default function HomeScreen() {
             </Pressable>
           )}
         </View>
-
-        {/* CATEGORIES */}
 
         <ScrollView
           horizontal
@@ -238,12 +319,17 @@ export default function HomeScreen() {
         </ScrollView>
       </Animated.View>
 
-      {/* VIDEO FEED */}
-
       <Animated.ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.feed}
         scrollEventThrottle={16}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => loadVideos(true)}
+            tintColor="#FFFFFF"
+          />
+        }
         onScroll={Animated.event(
           [{ nativeEvent: { contentOffset: { y: scrollY } } }],
           { useNativeDriver: false }
@@ -259,17 +345,49 @@ export default function HomeScreen() {
           </Text>
         </View>
 
-        {filteredVideos.length > 0 ? (
+        {loading ? (
+          <View style={styles.stateContainer}>
+            <ActivityIndicator size="large" color="#FFFFFF" />
+            <Text style={styles.stateText}>
+              Loading your knowledge feed...
+            </Text>
+          </View>
+        ) : error && videos.length === 0 ? (
+          <View style={styles.stateContainer}>
+            <Text style={styles.emptyTitle}>
+              Unable to load videos
+            </Text>
+            <Text style={styles.emptySubtitle}>
+              {error}
+            </Text>
+
+            <Pressable
+              style={styles.retryButton}
+              onPress={() => loadVideos()}
+            >
+              <Text style={styles.retryText}>Try again</Text>
+            </Pressable>
+          </View>
+        ) : filteredVideos.length > 0 ? (
           filteredVideos.map(renderVideo)
         ) : (
           <View style={styles.emptyState}>
             <Text style={styles.emptyTitle}>
-              No videos found
+              {videos.length === 0
+                ? 'No videos available'
+                : 'No videos found'}
             </Text>
+
             <Text style={styles.emptySubtitle}>
-              Try another search or category.
+              {videos.length === 0
+                ? 'Approved videos will appear here when available.'
+                : 'Try another search or category.'}
             </Text>
           </View>
+        )}
+
+        {error && videos.length > 0 && (
+          <Text style={styles.errorText}>{error}</Text>
         )}
 
         <View style={styles.endOfFeed}>
@@ -434,6 +552,35 @@ const styles = StyleSheet.create({
     height: '100%',
   },
 
+  thumbnailFallback: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  fallbackText: {
+    color: COLORS.text,
+    fontSize: 20,
+    fontWeight: '900',
+  },
+
+  playOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  playSymbol: {
+    color: '#FFFFFF',
+    fontSize: 27,
+    textShadowColor: '#000000',
+    textShadowRadius: 8,
+  },
+
   duration: {
     position: 'absolute',
     right: 10,
@@ -474,19 +621,50 @@ const styles = StyleSheet.create({
     marginTop: 7,
   },
 
-  moreButton: {
-    paddingHorizontal: 8,
-    paddingVertical: 1,
-  },
-
   moreText: {
     color: COLORS.text,
-    fontSize: 23,
+    fontSize: 15,
+    paddingHorizontal: 8,
+  },
+
+  stateContainer: {
+    paddingVertical: 75,
+    paddingHorizontal: 25,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  stateText: {
+    color: COLORS.secondary,
+    fontSize: 12,
+    marginTop: 15,
+  },
+
+  retryButton: {
+    marginTop: 20,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 22,
+    paddingVertical: 11,
+    borderRadius: 8,
+  },
+
+  retryText: {
+    color: '#000000',
+    fontWeight: '700',
+    fontSize: 12,
+  },
+
+  errorText: {
+    color: '#FF7777',
+    fontSize: 11,
+    textAlign: 'center',
+    padding: 12,
   },
 
   emptyState: {
     paddingVertical: 80,
     alignItems: 'center',
+    paddingHorizontal: 20,
   },
 
   emptyTitle: {
@@ -499,6 +677,7 @@ const styles = StyleSheet.create({
     color: COLORS.secondary,
     fontSize: 12,
     marginTop: 8,
+    textAlign: 'center',
   },
 
   endOfFeed: {
