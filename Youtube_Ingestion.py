@@ -115,18 +115,6 @@ def search_youtube(query: str, api_key: str, limit: int = 12):
 
     return videos[:limit]
 
-
-st.markdown(
-    """
-    <div class="brand">IONEX — USE OF TIME FOR VALUE OF LIFE</div>
-    <div class="hero">
-        <h1>Think beyond. Build without limits.</h1>
-        <p>Discover useful knowledge, explore ideas, and learn from videos worth your time.</p>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-
 api_key = get_api_key()
 
 if not api_key:
