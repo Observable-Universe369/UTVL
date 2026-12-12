@@ -32,7 +32,6 @@ export default function AuthScreen() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
 
-
 async function handleAuth() {
   const cleanEmail = email.trim().toLowerCase();
 
