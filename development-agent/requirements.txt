@@ -1,0 +1,3 @@
+
+# UT-VL Development Agent Dependencies
+# Antigravity SDK integration — pending eligibility
