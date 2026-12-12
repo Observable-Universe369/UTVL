@@ -11,7 +11,10 @@ import {
   View,
 } from 'react-native';
 
-import { supabase } from '@/lib/supabase';
+import {
+  utvlSignIn,
+  utvlSignUp,
+} from '@/lib/auth';
 
 const COLORS = {
   background: '#000000',
