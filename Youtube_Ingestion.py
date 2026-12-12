@@ -39,13 +39,14 @@ from urllib.error import HTTPError, URLError
 
 def get_api_key():
     """Read the API key from Streamlit secrets, then environment."""
-    try:
-        key = st.secrets.get("YOUTUBE_API_KEY", "")
-    except Exception:
-        key = ""
-    return (key or os.environ.get("YOUTUBE_API_KEY", "")).strip()
-
-
+    
+    key = os.environ.get("YOUTUBE_API_KEY", "").strip()
+    
+    if not key:
+        raise RuntimeError(""YOUTUBE_API_KEY is not configured on the backend."
+        )
+    return key
+    
 def search_youtube(query: str, api_key: str, limit: int = 12):
     """Search only approved UT-VL channels."""
 
@@ -118,7 +119,7 @@ def search_youtube(query: str, api_key: str, limit: int = 12):
 api_key = get_api_key()
 
 if not api_key:
-    st.error(
+    raise RuntimeError(
         "YouTube API key not found. Add YOUTUBE_API_KEY to Streamlit secrets "
         "or your environment variables before searching."
     )
