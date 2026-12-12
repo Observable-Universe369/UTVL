@@ -1,0 +1,32 @@
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+
+app = FastAPI(
+    title="UT-VL API",
+    description="UT-VL Video Discovery Backend",
+    version="1.0.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Restrict to production origins before launch
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "Authorization"],
+)
+
+
+@app.get("/health")
+async def health_check():
+    return {
+        "status": "healthy",
+        "service": "UT-VL API",
+    }
+
+
+@app.get("/")
+async def root():
+    return {
+        "message": "UT-VL Backend is running",
+    }
