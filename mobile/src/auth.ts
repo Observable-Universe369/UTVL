@@ -11,7 +11,8 @@
  *
  * Original architecture and requirements are retained.
  */
-import { supabase } from './supabase';
+
+import { supabase } from '@/lib/supabase';
 
 // --------------------------------------------------
 // UT-VL AUTHENTICATION SERVICE
