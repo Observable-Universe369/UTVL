@@ -47,23 +47,28 @@ def get_api_key():
         )
     return key
     
-def search_learning_videos(query:str,limit:12):
+def search_learning_videos(query:str,limit:int=12):
     """
     Backend entry point for UT-VL video discovery.
     Uses the existing YouTube search engine.
     """
     
-    if not isinstance(query,str) or not query.strip()):
+    if not isinstance(query,str) or not query.strip():
         raise ValueError("Query must be a non-empty properly presented string.")
     
     api_key = get_api_key()
-    
+
     if not api_key:
         raise RuntimeError(
             "YouTube API key not found. Add YOUTUBE_API_KEY to Streamlit secrets "
             "or your environment variables before searching."
         )
-    return None
+    videos=search_youtube(
+        query.strip(),
+        api_key,
+        limit=limit
+    )
+    return videos
     
 def search_youtube(query: str, api_key: str, limit: int = 12):
     """Search only approved UT-VL channels."""
