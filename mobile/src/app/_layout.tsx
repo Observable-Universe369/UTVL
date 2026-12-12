@@ -1,34 +1,4 @@
 
-import { DarkTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
-
-SplashScreen.preventAutoHideAsync();
-
-const UTVLTheme = {
-  ...DarkTheme,
-  colors: {
-    ...DarkTheme.colors,
-    background: '#000000',
-    card: '#000000',
-    text: '#FFFFFF',
-    border: '#1A1A1A',
-    primary: '#FFFFFF',
-    notification: '#FFFFFF',
-  },
-};
-
-export default function RootLayout() {
-  return (
-    <ThemeProvider value={UTVLTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
-  );
-}
-
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -36,13 +6,19 @@ import {
   View,
 } from 'react-native';
 
-import { DarkTheme, ThemeProvider } from 'expo-router';
+import {
+  DarkTheme,
+  ThemeProvider,
+} from 'expo-router';
+
 import type { Session } from '@supabase/supabase-js';
+
 import * as SplashScreen from 'expo-splash-screen';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AuthScreen from '@/components/auth-screen';
 import AppTabs from '@/components/app-tabs';
+
 import { supabase } from '@/lib/supabase';
 
 SplashScreen.preventAutoHideAsync();
@@ -76,16 +52,27 @@ export default function RootLayout() {
       }
     });
 
-    supabase.auth.getSession().then(({ data, error }) => {
-      if (!mounted) return;
+    async function initializeAuth() {
+      try {
+        const { data, error } = await supabase.auth.getSession();
 
-      if (error) {
-        console.error('Session retrieval failed:', error.message);
+        if (error) {
+          throw error;
+        }
+
+        if (mounted) {
+          setSession(data.session);
+        }
+      } catch (error) {
+        console.error('UT-VL session initialization failed:', error);
+      } finally {
+        if (mounted) {
+          setCheckingSession(false);
+        }
       }
+    }
 
-      setSession(data.session);
-      setCheckingSession(false);
-    });
+    initializeAuth();
 
     return () => {
       mounted = false;
@@ -97,7 +84,10 @@ export default function RootLayout() {
     <ThemeProvider value={UTVLTheme}>
       {checkingSession ? (
         <View style={styles.loading}>
-          <ActivityIndicator size="large" color="#9B7BFF" />
+          <ActivityIndicator
+            size="large"
+            color="#9B7BFF"
+          />
         </View>
       ) : session ? (
         <AppTabs />
@@ -118,3 +108,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 });
+
