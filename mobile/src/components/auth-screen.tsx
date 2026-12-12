@@ -32,51 +32,57 @@ export default function AuthScreen() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
 
-  async function handleAuth() {
-    const cleanEmail = email.trim().toLowerCase();
 
-    if (!cleanEmail || !password) {
-      setMessage('Please enter your email and password.');
-      return;
-    }
+async function handleAuth() {
+  const cleanEmail = email.trim().toLowerCase();
 
-    if (password.length < 6) {
-      setMessage('Password must contain at least 6 characters.');
-      return;
-    }
-
-    setLoading(true);
-    setMessage('');
-
-    try {
-      if (isLogin) {
-        const { error } = await supabase.auth.signInWithPassword({
-          email: cleanEmail,
-          password,
-        });
-
-        if (error) throw error;
-      } else {
-        const { data, error } = await supabase.auth.signUp({
-          email: cleanEmail,
-          password,
-        });
-
-        if (error) throw error;
-
-        if (!data.session) {
-          setMessage(
-            'Account created. Please verify your email before signing in.'
-          );
-        }
-      }
-    } catch (error: any) {
-      setMessage(error.message || 'Authentication failed.');
-    } finally {
-      setLoading(false);
-    }
+  if (!cleanEmail || !password) {
+    setMessage('Please enter your email and password.');
+    return;
   }
 
+  if (!isLogin && !confirmPassword) {
+    setMessage('Please confirm your password.');
+    return;
+  }
+
+  if (!isLogin && password !== confirmPassword) {
+    setMessage('Your passwords do not match.');
+    return;
+  }
+
+  if (password.length < 6) {
+    setMessage('Password must contain at least 6 characters.');
+    return;
+  }
+
+  setLoading(true);
+  setMessage('');
+
+  try {
+    if (isLogin) {
+      await utvlSignIn(cleanEmail, password);
+    } else {
+      const result = await utvlSignUp(cleanEmail, password);
+
+      if (result.requiresEmailConfirmation) {
+        setMessage(
+          'Account created. Please verify your email before signing in.'
+        );
+      } else {
+        setMessage('Your account has been created successfully.');
+      }
+    }
+  } catch (error: unknown) {
+    setMessage(
+      error instanceof Error
+        ? error.message
+        : 'Authentication failed. Please try again.'
+    );
+  } finally {
+    setLoading(false);
+  }
+}
   return (
     <KeyboardAvoidingView
       style={styles.container}
@@ -114,8 +120,7 @@ export default function AuthScreen() {
             value={email}
             onChangeText={setEmail}
             editable={!loading}
-          />
-
+          />          
           <Text style={styles.label}>PASSWORD</Text>
 
           <TextInput
@@ -127,6 +132,23 @@ export default function AuthScreen() {
             onChangeText={setPassword}
             editable={!loading}
           />
+
+          {!isLogin && (
+            <>
+              <Text style={styles.label}>CONFIRM PASSWORD</Text>
+
+              <TextInput
+                style={styles.input}
+                placeholder="Confirm your password"
+                placeholderTextColor="#666666"
+                secureTextEntry
+                value={confirmPassword}
+                onChangeText={setConfirmPassword}
+                editable={!loading}
+              />
+            </>
+          )}
+
 
           {!!message && (
             <Text style={styles.message}>{message}</Text>
@@ -154,9 +176,10 @@ export default function AuthScreen() {
             </Text>
 
             <Pressable
-              onPress={() => {
-                setIsLogin(!isLogin);
-                setMessage('');
+              onPress={() => 
+                {setIsLogin(!isLogin);
+                 setMessage('');
+                 setConfirmPassword('');
               }}
               disabled={loading}
             >
