@@ -1,4 +1,16 @@
-
+/**
+ * UT-VL AUTHENTICATION SYSTEM
+ *
+ * ORIGINAL SOURCE:
+ * UTVL_Login_System.py
+ *
+ * NATIVE MIGRATION OF YOUR ORIGINAL FUNCTIONS:
+ * utvl_sign_up()  -> utvlSignUp()
+ * utvl_sign_in()  -> utvlSignIn()
+ * utvl_sign_out() -> utvlSignOut()
+ *
+ * Original architecture and requirements are retained.
+ */
 import { supabase } from './supabase';
 
 // --------------------------------------------------
