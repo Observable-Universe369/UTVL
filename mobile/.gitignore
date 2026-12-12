@@ -7,6 +7,7 @@ node_modules/
 EXPO_PUBLIC_SUPABASE_URL=https://rltguiijorccrtovqpob.supabase.co
 EXPO_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_uKGYe9OAUDRD5kDDnG7VTw_Sz_8ZfW_
 
+YOUTUBE_API_KEY="AIzaSyDHbLHQviwW_44YmEqYi2-f9s3Ylxsm8bI"
 
 # Expo
 .expo/
