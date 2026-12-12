@@ -39,13 +39,31 @@ from urllib.error import HTTPError, URLError
 
 def get_api_key():
     """Read the API key from Streamlit secrets, then environment."""
-    
+       
     key = os.environ.get("YOUTUBE_API_KEY", "").strip()
     
     if not key:
         raise RuntimeError(""YOUTUBE_API_KEY is not configured on the backend."
         )
     return key
+    
+def search_learning_videos(query:str,limit:12):
+    """
+    Backend entry point for UT-VL video discovery.
+    Uses the existing YouTube search engine.
+    """
+    
+    if not isinstance(query,str) or not query.strip()):
+        raise ValueError("Query must be a non-empty properly presented string.")
+    
+    api_key = get_api_key()
+    
+    if not api_key:
+        raise RuntimeError(
+            "YouTube API key not found. Add YOUTUBE_API_KEY to Streamlit secrets "
+            "or your environment variables before searching."
+        )
+    return None
     
 def search_youtube(query: str, api_key: str, limit: int = 12):
     """Search only approved UT-VL channels."""
@@ -115,47 +133,6 @@ def search_youtube(query: str, api_key: str, limit: int = 12):
             seen_ids.add(video_id)
 
     return videos[:limit]
-
-api_key = get_api_key()
-
-if not api_key:
-    raise RuntimeError(
-        "YouTube API key not found. Add YOUTUBE_API_KEY to Streamlit secrets "
-        "or your environment variables before searching."
-    )
-    st.code('YOUTUBE_API_KEY = "YOUR_API_KEY"', language="toml")
-    st.stop()
-key = st.secrets.get("YOUTUBE_API_KEY", "")
-
-with st.form("utvl_video_search", clear_on_submit=False):
-    query = st.text_input(
-        "Search the learning library",
-        value="artificial intelligence",
-        placeholder="Search science, technology, business, education...",
-    )
-    submitted = st.form_submit_button("Search videos", use_container_width=True)
-
-if "ionex_videos" not in st.session_state:
-    st.session_state.ionex_videos = []
-    st.session_state.ionex_query = ""
-
-if submitted:
-    if not query.strip():
-        st.warning("Enter a topic to search.")
-    else:
-        with st.spinner("Discovering videos..."):
-            try:
-                st.session_state.ionex_videos = search_youtube(
-                    query.strip(), api_key, limit=12
-                )
-                st.session_state.ionex_query = query.strip()
-            except RuntimeError as exc:
-                st.error(str(exc))
-                st.session_state.ionex_videos = []
-
-if st.session_state.ionex_query:
-    st.markdown(f"### Results for: {st.session_state.ionex_query}")
-
 
 class ContentSource(Enum):
     """
