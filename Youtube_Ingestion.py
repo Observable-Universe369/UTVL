@@ -43,7 +43,7 @@ def get_api_key():
     key = os.environ.get("YOUTUBE_API_KEY", "").strip()
     
     if not key:
-        raise RuntimeError(""YOUTUBE_API_KEY is not configured on the backend."
+        raise RuntimeError("YOUTUBE_API_KEY is not configured on the backend."
         )
     return key
     
@@ -1007,7 +1007,7 @@ class YoutubeVideoIngestion:
         self,
         database,
         appi_key:str|None=None
-        timeout=15.0
+        timeout:float=15.0
     ):    
         """
         Initialize the IONEX YouTube video ingestion service.
@@ -1642,7 +1642,7 @@ class YoutubeVideoIngestion:
         for field_name in required_fields:
             value = record.get(field_name)
             
-            if not isinstance(value,str) or not value.strip():
+            if not isinstance(value,str) or not value[field].strip():
                 raise ValueError(f"Missing or Invalid video field:{field_name}")
         
         published_value = record.get("published_at")
@@ -1894,11 +1894,6 @@ def initialize_video_services():
     if not DATABASE_URL:
         raise RuntimeError("DATABASE_URL is not configured.")
     
-    ingestion=YoutubeVideoIngestion(
-        database,
-        timeout=15.0,
-    )
-    
     database=IONEXDatabase(
         database_url=DATABASE_URL,
         min_pool_size=2,
@@ -1908,8 +1903,12 @@ def initialize_video_services():
     database.open()
     try:
         database.initialize()
-        ingestion.database=database
+        ingestion=YoutubeVideoIngestion(
+            database,
+            timeout=15.0,
+        )
         return database,ingestion
+        
     except Exception:
         database.close()
 # --------------------------------------------------------
