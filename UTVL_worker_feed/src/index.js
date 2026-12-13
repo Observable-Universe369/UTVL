@@ -6,31 +6,6 @@ const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 50;
 const CACHE_TTL = 60;
 
-const VIDEO_COLUMNS = `
-  video_id,
-  source,
-  source_url,
-  title,
-  published_at,
-  description,
-  category,
-  topics,
-  language,
-  channel_name,
-  thumbnail_url,
-  duration_seconds,
-  usefulness_score,
-  quality_score,
-  relevance_score,
-  approved,
-  featured,
-  save_count,
-  useful_count,
-  not_useful_count,
-  discovered_at,
-  updated_at
-`;
-
 export function parseLimit(value) {
   if (value === null) return DEFAULT_LIMIT;
 
@@ -38,82 +13,105 @@ export function parseLimit(value) {
 
   const limit = Number(value);
 
-  if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_LIMIT) {
-    return null;
-  }
-
-  return limit;
+  return Number.isSafeInteger(limit) &&
+    limit >= 1 &&
+    limit <= MAX_LIMIT
+    ? limit
+    : null;
 }
 
-function allowedOrigins(env) {
+function getAllowedOrigins(env) {
   return (env.ALLOWED_ORIGINS || "")
     .split(",")
-    .map((origin) => origin.trim())
+    .map((value) => value.trim())
     .filter(Boolean);
 }
 
-function isOriginAllowed(origin, env) {
-  if (!origin) return true;
-
-  return allowedOrigins(env).includes(origin);
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "X-Content-Type-Options": "nosniff",
+      ...headers
+    }
+  });
 }
 
-function jsonResponse(data, status, origin, env) {
+function responseHeaders(origin, env) {
   const headers = {
-    "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff",
     "Vary": "Origin"
   };
 
-  if (origin && isOriginAllowed(origin, env)) {
+  if (origin && getAllowedOrigins(env).includes(origin)) {
     headers["Access-Control-Allow-Origin"] = origin;
   }
 
-  return new Response(JSON.stringify(data), {
-    status,
-    headers
-  });
+  return headers;
 }
 
-function cacheKeyFor(request, origin) {
+async function health(env, origin) {
+  if (!env.DATABASE_URL) {
+    return json({
+      success: false,
+      service: SERVICE_NAME,
+      database: "not_configured"
+    }, 503, responseHeaders(origin, env));
+  }
+
+  try {
+    const sql = neon(env.DATABASE_URL);
+    await sql`SELECT 1`;
+
+    return json({
+      success: true,
+      service: SERVICE_NAME,
+      status: "operational",
+      database: "connected"
+    }, 200, responseHeaders(origin, env));
+  } catch {
+    return json({
+      success: false,
+      service: SERVICE_NAME,
+      database: "unavailable"
+    }, 503, responseHeaders(origin, env));
+  }
+}
+
+function createCacheKey(request, origin) {
   const url = new URL(request.url);
 
-  // Keep cached responses separate for different browser origins.
-  url.searchParams.set("__utvl_origin", origin || "native");
+  url.searchParams.set(
+    "__utvl_origin",
+    origin || "native"
+  );
 
-  return new Request(url.toString(), {
-    method: "GET"
-  });
+  return new Request(url.toString());
 }
 
-async function getVideoFeed(request, env, ctx, origin) {
+async function getVideos(request, env, ctx, origin) {
   const url = new URL(request.url);
   const limit = parseLimit(url.searchParams.get("limit"));
 
   if (limit === null) {
-    return jsonResponse(
-      {
-        success: false,
-        error: "Invalid limit. Use a number between 1 and 50."
-      },
-      400,
-      origin,
-      env
-    );
+    return json({
+      success: false,
+      error: "Invalid limit. Use a number between 1 and 50."
+    }, 400, responseHeaders(origin, env));
   }
 
   if (!env.DATABASE_URL) {
-    return jsonResponse(
-      { success: false, error: "Service configuration error." },
-      503,
-      origin,
-      env
-    );
+    return json({
+      success: false,
+      error: "Service configuration error."
+    }, 503, responseHeaders(origin, env));
   }
 
   const cache = globalThis.caches?.default;
-  const cacheKey = cache ? cacheKeyFor(request, origin) : null;
+  const cacheKey = cache
+    ? createCacheKey(request, origin)
+    : null;
 
   if (cache && cacheKey) {
     try {
@@ -123,7 +121,7 @@ async function getVideoFeed(request, env, ctx, origin) {
         return cached;
       }
     } catch {
-      // Continue to Neon if cache lookup fails.
+      // Cache failure must not interrupt feed delivery.
     }
   }
 
@@ -131,7 +129,29 @@ async function getVideoFeed(request, env, ctx, origin) {
     const sql = neon(env.DATABASE_URL);
 
     const videos = await sql`
-      SELECT ${sql.unsafe(VIDEO_COLUMNS)}
+      SELECT
+        video_id,
+        source,
+        source_url,
+        title,
+        published_at,
+        description,
+        category,
+        topics,
+        language,
+        channel_name,
+        thumbnail_url,
+        duration_seconds,
+        usefulness_score,
+        quality_score,
+        relevance_score,
+        approved,
+        featured,
+        save_count,
+        useful_count,
+        not_useful_count,
+        discovered_at,
+        updated_at
       FROM utility_videos
       WHERE approved = TRUE
       ORDER BY
@@ -143,85 +163,30 @@ async function getVideoFeed(request, env, ctx, origin) {
       LIMIT ${limit}
     `;
 
-    const response = jsonResponse(
-      {
-        success: true,
-        service: SERVICE_NAME,
-        count: videos.length,
-        videos
-      },
-      200,
-      origin,
-      env
-    );
+    const headers = {
+      ...responseHeaders(origin, env),
+      "Cache-Control": `public, max-age=${CACHE_TTL}`
+    };
+
+    const response = json({
+      success: true,
+      service: SERVICE_NAME,
+      count: videos.length,
+      videos
+    }, 200, headers);
 
     if (cache && cacheKey) {
-      const cacheableResponse = new Response(response.clone().body, {
-        status: response.status,
-        headers: {
-          ...Object.fromEntries(response.headers),
-          "Cache-Control": `public, max-age=${CACHE_TTL}`
-        }
-      });
-
       ctx.waitUntil(
-        cache.put(cacheKey, cacheableResponse).catch(() => {})
+        cache.put(cacheKey, response.clone()).catch(() => {})
       );
     }
 
     return response;
   } catch {
-    return jsonResponse(
-      {
-        success: false,
-        error: "Unable to retrieve the video feed."
-      },
-      500,
-      origin,
-      env
-    );
-  }
-}
-
-async function checkHealth(env, origin) {
-  if (!env.DATABASE_URL) {
-    return jsonResponse(
-      {
-        success: false,
-        service: SERVICE_NAME,
-        database: "not_configured"
-      },
-      503,
-      origin,
-      env
-    );
-  }
-
-  try {
-    const sql = neon(env.DATABASE_URL);
-    await sql`SELECT 1`;
-
-    return jsonResponse(
-      {
-        success: true,
-        service: SERVICE_NAME,
-        database: "connected"
-      },
-      200,
-      origin,
-      env
-    );
-  } catch {
-    return jsonResponse(
-      {
-        success: false,
-        service: SERVICE_NAME,
-        database: "unavailable"
-      },
-      503,
-      origin,
-      env
-    );
+    return json({
+      success: false,
+      error: "Unable to retrieve the video feed."
+    }, 500, responseHeaders(origin, env));
   }
 }
 
@@ -230,52 +195,51 @@ export default {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
 
-    if (!isOriginAllowed(origin, env)) {
-      return jsonResponse(
-        { success: false, error: "Origin not allowed." },
-        403,
-        "",
-        env
-      );
+    const allowedOrigins = getAllowedOrigins(env);
+
+    if (
+      origin &&
+      allowedOrigins.length > 0 &&
+      !allowedOrigins.includes(origin)
+    ) {
+      return json({
+        success: false,
+        error: "Origin not allowed."
+      }, 403);
     }
 
+    const cors = responseHeaders(origin, env);
+
     if (request.method === "OPTIONS") {
-      const headers = {
-        "Access-Control-Allow-Methods": "GET, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type, Authorization",
-        "Access-Control-Max-Age": "86400",
-        "Vary": "Origin"
-      };
-
-      if (origin) {
-        headers["Access-Control-Allow-Origin"] = origin;
-      }
-
-      return new Response(null, { status: 204, headers });
+      return new Response(null, {
+        status: 204,
+        headers: {
+          ...cors,
+          "Access-Control-Allow-Methods": "GET, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type, Authorization",
+          "Access-Control-Max-Age": "86400"
+        }
+      });
     }
 
     if (request.method !== "GET") {
-      return jsonResponse(
-        { success: false, error: "Method not allowed." },
-        405,
-        origin,
-        env
-      );
+      return json({
+        success: false,
+        error: "Method not allowed."
+      }, 405, cors);
     }
 
     if (url.pathname === "/api/health") {
-      return checkHealth(env, origin);
+      return health(env, origin);
     }
 
     if (url.pathname === "/api/videos") {
-      return getVideoFeed(request, env, ctx, origin);
+      return getVideos(request, env, ctx, origin);
     }
 
-    return jsonResponse(
-      { success: false, error: "Route not found." },
-      404,
-      origin,
-      env
-    );
+    return json({
+      success: false,
+      error: "Route not found."
+    }, 404, cors);
   }
 };
