@@ -9,9 +9,7 @@ import React, {
 
 import {
   ActivityIndicator,
-  Animated,
   Image,
-  Linking,
   Pressable,
   RefreshControl,
   SafeAreaView,
@@ -21,15 +19,18 @@ import {
   Text,
   TextInput,
   View,
+  BackHandler,
 } from 'react-native';
+
+import { WebView } from 'react-native-webview';
 
 const COLORS = {
   background: '#000000',
-  surface: '#080808',
+  surface: '#101010',
   text: '#FFFFFF',
   secondary: '#A1A1A1',
   muted: '#666666',
-  border: '#202020',
+  border: '#252525',
 };
 
 const VIDEO_API =
@@ -77,19 +78,9 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const scrollY = useRef(new Animated.Value(0)).current;
+  const [selectedVideo, setSelectedVideo] = useState<Video | null>(null);
 
-  const headerHeight = scrollY.interpolate({
-    inputRange: [0, 130],
-    outputRange: [190, 0],
-    extrapolate: 'clamp',
-  });
-
-  const headerOpacity = scrollY.interpolate({
-    inputRange: [0, 90, 130],
-    outputRange: [1, 0.2, 0],
-    extrapolate: 'clamp',
-  });
+  const webViewRef = useRef<WebView>(null);
 
   const loadVideos = useCallback(async (isRefresh = false) => {
     try {
@@ -130,6 +121,20 @@ export default function HomeScreen() {
     loadVideos();
   }, [loadVideos]);
 
+  useEffect(() => {
+    if (!selectedVideo) return;
+
+    const subscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      () => {
+        setSelectedVideo(null);
+        return true;
+      }
+    );
+
+    return () => subscription.remove();
+  }, [selectedVideo]);
+
   const filteredVideos = useMemo(() => {
     return videos.filter((video) => {
       const title = (video.title || '').toLowerCase();
@@ -138,10 +143,10 @@ export default function HomeScreen() {
       ).toLowerCase();
 
       const category = (video.category || '').toLowerCase();
+      const query = search.toLowerCase();
 
       const matchesSearch =
-        title.includes(search.toLowerCase()) ||
-        creator.includes(search.toLowerCase());
+        title.includes(query) || creator.includes(query);
 
       const selected = activeCategory.toLowerCase();
 
@@ -155,28 +160,20 @@ export default function HomeScreen() {
     });
   }, [videos, search, activeCategory]);
 
-  const openVideo = async (video: Video) => {
-    const videoUrl =
-      video.source_url ||
-      video.video_url ||
-      video.url;
+  const getVideoId = (video: Video) => {
+    if (video.video_id) return video.video_id;
 
-    if (!videoUrl) {
-      setError('This video does not have a playback URL.');
-      return;
-    }
+    if (video.id) return video.id;
 
-    try {
-      const supported = await Linking.canOpenURL(videoUrl);
+    const url = video.source_url || video.video_url || video.url;
 
-      if (supported) {
-        await Linking.openURL(videoUrl);
-      } else {
-        setError('Unable to open this video URL.');
-      }
-    } catch {
-      setError('Video playback could not be opened.');
-    }
+    if (!url) return null;
+
+    const match = url.match(
+      /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/
+    );
+
+    return match?.[1] ?? null;
   };
 
   const renderVideo = (video: Video, index: number) => {
@@ -193,7 +190,17 @@ export default function HomeScreen() {
       <Pressable
         key={id}
         style={styles.videoCard}
-        onPress={() => openVideo(video)}
+        onPress={() => {
+          const videoId = getVideoId(video);
+
+          if (!videoId) {
+            setError('This video does not have a valid YouTube video ID.');
+            return;
+          }
+
+          setError(null);
+          setSelectedVideo(video);
+        }}
       >
         <View style={styles.thumbnailContainer}>
           {thumbnail ? (
@@ -239,162 +246,250 @@ export default function HomeScreen() {
     );
   };
 
+  const selectedVideoId = selectedVideo
+    ? getVideoId(selectedVideo)
+    : null;
+
+  const playerHTML = selectedVideoId
+    ? `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+          <style>
+            * { margin: 0; padding: 0; }
+            html, body {
+              width: 100%;
+              height: 100%;
+              background: #000;
+              overflow: hidden;
+            }
+            #player {
+              width: 100%;
+              height: 100%;
+            }
+          </style>
+        </head>
+        <body>
+          <div id="player"></div>
+          <script>
+            var tag = document.createElement('script');
+            tag.src = "https://www.youtube.com/iframe_api";
+            document.head.appendChild(tag);
+
+            var player;
+
+            function onYouTubeIframeAPIReady() {
+              player = new YT.Player('player', {
+                width: '100%',
+                height: '100%',
+                videoId: '${selectedVideoId}',
+                playerVars: {
+                  playsinline: 1,
+                  autoplay: 1,
+                  controls: 1,
+                  rel: 0,
+                  enablejsapi: 1,
+                  origin: 'https://utvl.app'
+                }
+              });
+            }
+          </script>
+        </body>
+      </html>
+    `
+    : '';
+
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar
-        barStyle="light-content"
-      />
+      <StatusBar barStyle="light-content" />
 
-      <Animated.View
-        style={[
-          styles.collapsibleHeader,
-          {
-            height: headerHeight,
-            opacity: headerOpacity,
-          },
-        ]}
-      >
-        <View style={styles.topBar}>
-          <View>
-            <Text style={styles.logo}>UT·VL</Text>
-            <Text style={styles.tagline}>
-              USE OF TIME FOR VALUE OF LIFE
-            </Text>
-          </View>
-
-          <View style={styles.profileButton}>
-            <Text style={styles.profileText}>U</Text>
-          </View>
-        </View>
-
-        <View style={styles.searchContainer}>
-          <Text style={styles.searchIcon}>⌕</Text>
-
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            placeholder="Discover something valuable..."
-            placeholderTextColor="#777777"
-            style={styles.searchInput}
-            returnKeyType="search"
-            autoCorrect={false}
-          />
-
-          {search.length > 0 && (
-            <Pressable onPress={() => setSearch('')}>
-              <Text style={styles.clearSearch}>✕</Text>
-            </Pressable>
-          )}
-        </View>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.categoryContainer}
-        >
-          {CATEGORIES.map((category) => {
-            const active = activeCategory === category;
-
-            return (
-              <Pressable
-                key={category}
-                onPress={() => setActiveCategory(category)}
-                style={[
-                  styles.category,
-                  active && styles.activeCategory,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.categoryText,
-                    active && styles.activeCategoryText,
-                  ]}
-                >
-                  {category}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      </Animated.View>
-
-      <Animated.ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.feed}
-        scrollEventThrottle={16}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => loadVideos(true)}
-            tintColor="#FFFFFF"
-          />
-        }
-        onScroll={Animated.event(
-          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-          { useNativeDriver: false }
-        )}
-      >
-        <View style={styles.feedHeading}>
-          <Text style={styles.sectionTitle}>
-            {search.length > 0 ? 'Search Results' : 'Discover'}
-          </Text>
-
-          <Text style={styles.sectionSubtitle}>
-            Knowledge worth your time.
-          </Text>
-        </View>
-
-        {loading ? (
-          <View style={styles.stateContainer}>
-            <ActivityIndicator size="large" color="#FFFFFF" />
-            <Text style={styles.stateText}>
-              Loading your knowledge feed...
-            </Text>
-          </View>
-        ) : error && videos.length === 0 ? (
-          <View style={styles.stateContainer}>
-            <Text style={styles.emptyTitle}>
-              Unable to load videos
-            </Text>
-            <Text style={styles.emptySubtitle}>
-              {error}
-            </Text>
-
+      {selectedVideo ? (
+        <View style={styles.playerScreen}>
+          <View style={styles.playerHeader}>
             <Pressable
-              style={styles.retryButton}
-              onPress={() => loadVideos()}
+              onPress={() => setSelectedVideo(null)}
+              style={styles.backButton}
             >
-              <Text style={styles.retryText}>Try again</Text>
+              <Text style={styles.backText}>‹  Back</Text>
             </Pressable>
+
+            <Text style={styles.playerBrand}>UT·VL</Text>
           </View>
-        ) : filteredVideos.length > 0 ? (
-          filteredVideos.map(renderVideo)
-        ) : (
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyTitle}>
-              {videos.length === 0
-                ? 'No videos available'
-                : 'No videos found'}
+
+          <View style={styles.playerContainer}>
+            {selectedVideoId ? (
+              <WebView
+                ref={webViewRef}
+                source={{ html: playerHTML }}
+                style={styles.webView}
+                javaScriptEnabled
+                domStorageEnabled
+                allowsInlineMediaPlayback
+                mediaPlaybackRequiresUserAction={false}
+                allowsFullscreenVideo
+                originWhitelist={['*']}
+                setSupportMultipleWindows={false}
+              />
+            ) : (
+              <Text style={styles.playerError}>
+                Unable to identify this video.
+              </Text>
+            )}
+          </View>
+
+          <View style={styles.playerDetails}>
+            <Text style={styles.playerTitle}>
+              {selectedVideo.title}
             </Text>
 
-            <Text style={styles.emptySubtitle}>
-              {videos.length === 0
-                ? 'Approved videos will appear here when available.'
-                : 'Try another search or category.'}
+            <Text style={styles.playerCreator}>
+              {selectedVideo.channel_name ||
+                selectedVideo.creator ||
+                'UT-VL Creator'}
+            </Text>
+
+            <Text style={styles.playerDescription}>
+              {selectedVideo.description ||
+                'Discover knowledge. Explore ideas. Build your future.'}
             </Text>
           </View>
-        )}
-
-        {error && videos.length > 0 && (
-          <Text style={styles.errorText}>{error}</Text>
-        )}
-
-        <View style={styles.endOfFeed}>
-          <View style={styles.endLine} />
-          <Text style={styles.endText}>UT·VL</Text>
-          <View style={styles.endLine} />
         </View>
-      </Animated.ScrollView>
+      ) : (
+        <>
+          <View style={styles.header}>
+            <View style={styles.topBar}>
+              <View>
+                <Text style={styles.logo}>UT·VL</Text>
+                <Text style={styles.tagline}>
+                  USE OF TIME FOR VALUE OF LIFE
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.searchContainer}>
+              <Text style={styles.searchIcon}>⌕</Text>
+
+              <TextInput
+                value={search}
+                onChangeText={setSearch}
+                placeholder="Discover something valuable..."
+                placeholderTextColor="#777777"
+                style={styles.searchInput}
+                returnKeyType="search"
+                autoCorrect={false}
+              />
+
+              {search.length > 0 && (
+                <Pressable onPress={() => setSearch('')}>
+                  <Text style={styles.clearSearch}>✕</Text>
+                </Pressable>
+              )}
+            </View>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.categoryContainer}
+            >
+              {CATEGORIES.map((category) => {
+                const active = activeCategory === category;
+
+                return (
+                  <Pressable
+                    key={category}
+                    onPress={() => setActiveCategory(category)}
+                    style={[
+                      styles.category,
+                      active && styles.activeCategory,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.categoryText,
+                        active && styles.activeCategoryText,
+                      ]}
+                    >
+                      {category}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.feed}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={() => loadVideos(true)}
+                tintColor="#FFFFFF"
+              />
+            }
+          >
+            <View style={styles.feedHeading}>
+              <Text style={styles.sectionTitle}>
+                {search.length > 0 ? 'Search Results' : 'Discover'}
+              </Text>
+
+              <Text style={styles.sectionSubtitle}>
+                Knowledge worth your time.
+              </Text>
+            </View>
+
+            {loading ? (
+              <View style={styles.stateContainer}>
+                <ActivityIndicator size="large" color="#FFFFFF" />
+                <Text style={styles.stateText}>
+                  Loading your knowledge feed...
+                </Text>
+              </View>
+            ) : error && videos.length === 0 ? (
+              <View style={styles.stateContainer}>
+                <Text style={styles.emptyTitle}>
+                  Unable to load videos
+                </Text>
+                <Text style={styles.emptySubtitle}>{error}</Text>
+
+                <Pressable
+                  style={styles.retryButton}
+                  onPress={() => loadVideos()}
+                >
+                  <Text style={styles.retryText}>Try again</Text>
+                </Pressable>
+              </View>
+            ) : filteredVideos.length > 0 ? (
+              filteredVideos.map(renderVideo)
+            ) : (
+              <View style={styles.emptyState}>
+                <Text style={styles.emptyTitle}>
+                  {videos.length === 0
+                    ? 'No videos available'
+                    : 'No videos found'}
+                </Text>
+
+                <Text style={styles.emptySubtitle}>
+                  {videos.length === 0
+                    ? 'Approved videos will appear here when available.'
+                    : 'Try another search or category.'}
+                </Text>
+              </View>
+            )}
+
+            {error && videos.length > 0 && (
+              <Text style={styles.errorText}>{error}</Text>
+            )}
+
+            <View style={styles.endOfFeed}>
+              <View style={styles.endLine} />
+              <Text style={styles.endText}>UT·VL</Text>
+              <View style={styles.endLine} />
+            </View>
+          </ScrollView>
+        </>
+      )}
     </SafeAreaView>
   );
 }
@@ -404,12 +499,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-
-  collapsibleHeader: {
-    overflow: 'hidden',
+  header: {
     backgroundColor: COLORS.background,
   },
-
   topBar: {
     height: 65,
     paddingHorizontal: 20,
@@ -417,37 +509,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-
   logo: {
     color: COLORS.text,
     fontSize: 25,
     fontWeight: '900',
     letterSpacing: -1,
   },
-
   tagline: {
     color: COLORS.muted,
     fontSize: 8,
     letterSpacing: 1.1,
     marginTop: 2,
   },
-
-  profileButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  profileText: {
-    color: COLORS.text,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-
   searchContainer: {
     height: 47,
     marginHorizontal: 16,
@@ -461,32 +534,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 13,
   },
-
   searchIcon: {
     color: COLORS.text,
     fontSize: 25,
     marginRight: 10,
   },
-
   searchInput: {
     flex: 1,
     color: COLORS.text,
     fontSize: 14,
     height: '100%',
   },
-
   clearSearch: {
     color: COLORS.secondary,
     fontSize: 17,
     padding: 5,
   },
-
   categoryContainer: {
     paddingHorizontal: 16,
     paddingBottom: 12,
     gap: 8,
   },
-
   category: {
     paddingHorizontal: 15,
     paddingVertical: 9,
@@ -495,74 +563,60 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
   },
-
   activeCategory: {
     backgroundColor: COLORS.text,
     borderColor: COLORS.text,
   },
-
   categoryText: {
     color: COLORS.secondary,
     fontSize: 12,
     fontWeight: '500',
   },
-
   activeCategoryText: {
     color: COLORS.background,
     fontWeight: '700',
   },
-
   feed: {
     paddingBottom: 30,
   },
-
   feedHeading: {
     paddingHorizontal: 17,
     paddingTop: 13,
     paddingBottom: 16,
   },
-
   sectionTitle: {
     color: COLORS.text,
     fontSize: 23,
     fontWeight: '800',
-    letterSpacing: -0.5,
   },
-
   sectionSubtitle: {
     color: COLORS.secondary,
     fontSize: 12,
     marginTop: 5,
   },
-
   videoCard: {
     marginBottom: 25,
   },
-
   thumbnailContainer: {
     width: '100%',
     aspectRatio: 16 / 9,
     backgroundColor: COLORS.surface,
     position: 'relative',
   },
-
   thumbnail: {
     width: '100%',
     height: '100%',
   },
-
   thumbnailFallback: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-
   fallbackText: {
     color: COLORS.text,
     fontSize: 20,
     fontWeight: '900',
   },
-
   playOverlay: {
     position: 'absolute',
     top: 0,
@@ -572,14 +626,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-
   playSymbol: {
     color: '#FFFFFF',
     fontSize: 27,
     textShadowColor: '#000000',
     textShadowRadius: 8,
   },
-
   duration: {
     position: 'absolute',
     right: 10,
@@ -589,56 +641,47 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 4,
   },
-
   durationText: {
     color: '#FFFFFF',
     fontSize: 11,
     fontWeight: '600',
   },
-
   videoInformation: {
     paddingHorizontal: 14,
     paddingTop: 12,
     flexDirection: 'row',
     alignItems: 'flex-start',
   },
-
   videoText: {
     flex: 1,
   },
-
   videoTitle: {
     color: COLORS.text,
     fontSize: 15,
     fontWeight: '700',
     lineHeight: 21,
   },
-
   creator: {
     color: COLORS.secondary,
     fontSize: 11,
     marginTop: 7,
   },
-
   moreText: {
     color: COLORS.text,
     fontSize: 15,
     paddingHorizontal: 8,
   },
-
   stateContainer: {
     paddingVertical: 75,
     paddingHorizontal: 25,
     alignItems: 'center',
     justifyContent: 'center',
   },
-
   stateText: {
     color: COLORS.secondary,
     fontSize: 12,
     marginTop: 15,
   },
-
   retryButton: {
     marginTop: 20,
     backgroundColor: '#FFFFFF',
@@ -646,39 +689,33 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     borderRadius: 8,
   },
-
   retryText: {
     color: '#000000',
     fontWeight: '700',
     fontSize: 12,
   },
-
   errorText: {
     color: '#FF7777',
     fontSize: 11,
     textAlign: 'center',
     padding: 12,
   },
-
   emptyState: {
     paddingVertical: 80,
     alignItems: 'center',
     paddingHorizontal: 20,
   },
-
   emptyTitle: {
     color: COLORS.text,
     fontSize: 17,
     fontWeight: '700',
   },
-
   emptySubtitle: {
     color: COLORS.secondary,
     fontSize: 12,
     marginTop: 8,
     textAlign: 'center',
   },
-
   endOfFeed: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -687,17 +724,73 @@ const styles = StyleSheet.create({
     gap: 15,
     paddingVertical: 25,
   },
-
   endLine: {
     height: 1,
     backgroundColor: COLORS.border,
     flex: 1,
   },
-
   endText: {
     color: COLORS.muted,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 2,
+  },
+  playerScreen: {
+    flex: 1,
+    backgroundColor: '#000000',
+  },
+  playerHeader: {
+    height: 55,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  backButton: {
+    paddingVertical: 10,
+    paddingRight: 15,
+  },
+  backText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  playerBrand: {
+    color: '#FFFFFF',
+    fontWeight: '900',
+    fontSize: 18,
+  },
+  playerContainer: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    backgroundColor: '#000000',
+  },
+  webView: {
+    flex: 1,
+    backgroundColor: '#000000',
+  },
+  playerError: {
+    color: '#FFFFFF',
+    padding: 20,
+  },
+  playerDetails: {
+    padding: 18,
+  },
+  playerTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '800',
+    lineHeight: 25,
+  },
+  playerCreator: {
+    color: '#A1A1A1',
+    fontSize: 12,
+    marginTop: 9,
+  },
+  playerDescription: {
+    color: '#929292',
+    fontSize: 12,
+    lineHeight: 19,
+    marginTop: 15,
   },
 });
