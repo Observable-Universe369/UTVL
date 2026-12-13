@@ -1,28 +1,42 @@
 
 # UT-VL Feed Worker
 
-Cloudflare Worker responsible for serving UT-VL video-feed data.
+Cloudflare Worker serving video-feed data for the UT-VL Android application.
 
 ## Architecture
 
 - Cloudflare Workers: API execution
-- Supabase PostgreSQL: video metadata source
+- Neon PostgreSQL: video metadata storage
 - Cloudflare Cache API: feed response caching
-- UT-VL application: consumes the API
+- Expo / React Native: application frontend
 
 ## API Endpoints
 
 ### Health
 GET /api/health
 
-Checks whether the Worker is responding.
+Checks Worker availability and Neon database connectivity.
 
 ### Video Feed
 GET /api/videos?limit=20
 
-Retrieves video records from Supabase.
+Returns approved video records from `utility_videos`.
 
-The limit parameter is restricted to 1–50.
+The limit must be between 1 and 50. Default: 20.
+
+## Database
+
+The Worker connects to Neon PostgreSQL using the Cloudflare secret:
+
+- `DATABASE_URL`
+
+Never commit database credentials to GitHub.
+
+## Optional Configuration
+
+- `ALLOWED_ORIGINS`: comma-separated trusted browser origins.
+
+Native Android requests without an Origin header are supported.
 
 ## Local Development
 
@@ -32,7 +46,7 @@ Install dependencies:
 npm install
 ```
 
-Start the local Worker:
+Run locally:
 
 ```bash
 npm run dev
@@ -44,36 +58,14 @@ Run tests:
 npm test
 ```
 
-## Environment Configuration
-
-Configure these values through Cloudflare:
-
-- SUPABASE_URL
-- SUPABASE_ANON_KEY
-- ALLOWED_ORIGINS
-
-Never commit credentials or secret keys to GitHub.
-
 ## Deployment
 
-After configuration and successful tests:
+Deploy through the configured Cloudflare Git integration after tests pass.
 
-```bash
-npm run deploy
-```
+## Security
 
-## Security Requirements
-
-- Use Supabase Row Level Security.
-- Never expose the Supabase service-role key.
-- Restrict allowed origins to trusted UT-VL application domains.
+- Keep `DATABASE_URL` private.
+- Return only approved video records from the public feed.
 - Validate API inputs.
-- Do not expose database errors or credentials in public responses.
-
-## Important
-
-Before production deployment, verify that the selected columns in
-the `utility_videos` table match the actual Supabase schema.
-
-The Worker must pass its tests before deployment.
-
+- Do not expose database errors or credentials.
+- Keep user-specific activity endpoints separately authenticated.
