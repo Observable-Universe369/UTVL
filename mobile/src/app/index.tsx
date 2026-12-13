@@ -243,7 +243,6 @@ export default function HomeScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar
         barStyle="light-content"
-        backgroundColor="#000000"
       />
 
       <Animated.View
