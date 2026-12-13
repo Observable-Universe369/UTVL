@@ -6,6 +6,24 @@ const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 50;
 const CACHE_TTL = 60;
 
+const VALID_GOALS = [
+  "Explore",
+  "Understand a concept",
+  "Build a Project",
+  "Learn a new Skill",
+  "Career Development",
+  "Research a Topic"
+];
+
+const GOAL_KEYWORDS = {
+  "Explore": "knowledge",
+  "Understand a concept": "explain",
+  "Build a Project": "project",
+  "Learn a new Skill": "tutorial",
+  "Career Development": "career",
+  "Research a Topic": "research"
+};
+
 export function parseLimit(value) {
   if (value === null) return DEFAULT_LIMIT;
 
@@ -19,28 +37,11 @@ export function parseLimit(value) {
     ? limit
     : null;
 }
-function parseOptionalDuration(value) {
-  if (value === null || value.trim() === "") {
-    return null;
-  }
-
-  if (!/^\d+$/.test(value)) {
-    return undefined;
-  }
-
-  const duration = Number(value);
-
-  return Number.isSafeInteger(duration) &&
-    duration >= 0 &&
-    duration <= 86400
-    ? duration
-    : undefined;
-}
 
 function getAllowedOrigins(env) {
   return (env.ALLOWED_ORIGINS || "")
     .split(",")
-    .map((value) => value.trim())
+    .map(value => value.trim())
     .filter(Boolean);
 }
 
@@ -68,6 +69,34 @@ function responseHeaders(origin, env) {
   return headers;
 }
 
+function parseDuration(value) {
+  const filters = {
+    under_5: [null, 299],
+    "5_15": [300, 899],
+    "15_30": [900, 1799],
+    "30_60": [1800, 3599],
+    over_60: [3600, null],
+    any: [null, null]
+  };
+
+  return filters[value] || null;
+}
+
+function normalizeGoal(value) {
+  return VALID_GOALS.includes(value) ? value : "";
+}
+
+function createCacheKey(request, origin) {
+  const url = new URL(request.url);
+
+  url.searchParams.set(
+    "__utvl_origin",
+    origin || "native"
+  );
+
+  return new Request(url.toString());
+}
+
 async function health(env, origin) {
   if (!env.DATABASE_URL) {
     return json({
@@ -87,6 +116,7 @@ async function health(env, origin) {
       status: "operational",
       database: "connected"
     }, 200, responseHeaders(origin, env));
+
   } catch {
     return json({
       success: false,
@@ -96,19 +126,9 @@ async function health(env, origin) {
   }
 }
 
-function createCacheKey(request, origin) {
-  const url = new URL(request.url);
-
-  url.searchParams.set(
-    "__utvl_origin",
-    origin || "native"
-  );
-
-  return new Request(url.toString());
-}
-
 async function getVideos(request, env, ctx, origin) {
   const url = new URL(request.url);
+
   const limit = parseLimit(url.searchParams.get("limit"));
 
   if (limit === null) {
@@ -125,6 +145,39 @@ async function getVideos(request, env, ctx, origin) {
     }, 503, responseHeaders(origin, env));
   }
 
+  const search = (
+    url.searchParams.get("q") ||
+    url.searchParams.get("search") ||
+    ""
+  ).trim().slice(0, 150);
+
+  const category = (
+    url.searchParams.get("category") || ""
+  ).trim().slice(0, 100);
+
+  const goal = normalizeGoal(
+    url.searchParams.get("goal") ||
+    url.searchParams.get("learning_objective") ||
+    ""
+  );
+
+  const durationValue = (
+    url.searchParams.get("duration") || "any"
+  ).toLowerCase();
+
+  const duration = parseDuration(durationValue);
+
+  if (!duration) {
+    return json({
+      success: false,
+      error: "Invalid duration filter."
+    }, 400, responseHeaders(origin, env));
+  }
+
+  const [minDuration, maxDuration] = duration;
+
+  const goalKeyword = GOAL_KEYWORDS[goal] || "";
+
   const cache = globalThis.caches?.default;
   const cacheKey = cache
     ? createCacheKey(request, origin)
@@ -134,11 +187,10 @@ async function getVideos(request, env, ctx, origin) {
     try {
       const cached = await cache.match(cacheKey);
 
-      if (cached) {
-        return cached;
-      }
+      if (cached) return cached;
+
     } catch {
-      // Cache failure must not interrupt feed delivery.
+      // Cache failures must not interrupt feed delivery.
     }
   }
 
@@ -169,28 +221,72 @@ async function getVideos(request, env, ctx, origin) {
         not_useful_count,
         discovered_at,
         updated_at
+
       FROM utility_videos
+
       WHERE approved = TRUE
+
+        AND (
+          ${search} = ''
+          OR title ILIKE ${'%' + search + '%'}
+          OR description ILIKE ${'%' + search + '%'}
+          OR channel_name ILIKE ${'%' + search + '%'}
+          OR category ILIKE ${'%' + search + '%'}
+          OR topics::text ILIKE ${'%' + search + '%'}
+        )
+
+        AND (
+          ${category} = ''
+          OR LOWER(category) = LOWER(${category})
+        )
+
+        AND (
+          ${minDuration}::integer IS NULL
+          OR duration_seconds >= ${minDuration}
+        )
+
+        AND (
+          ${maxDuration}::integer IS NULL
+          OR duration_seconds <= ${maxDuration}
+        )
+
       ORDER BY
+
+        CASE
+          WHEN ${goalKeyword} != ''
+          AND (
+            title ILIKE ${'%' + goalKeyword + '%'}
+            OR description ILIKE ${'%' + goalKeyword + '%'}
+            OR topics::text ILIKE ${'%' + goalKeyword + '%'}
+          )
+          THEN 1
+          ELSE 0
+        END DESC,
+
         featured DESC,
         usefulness_score DESC,
         relevance_score DESC,
         quality_score DESC,
         published_at DESC
+
       LIMIT ${limit}
     `;
-
-    const headers = {
-      ...responseHeaders(origin, env),
-      "Cache-Control": `public, max-age=${CACHE_TTL}`
-    };
 
     const response = json({
       success: true,
       service: SERVICE_NAME,
       count: videos.length,
+      filters: {
+        search,
+        category,
+        goal,
+        duration: durationValue
+      },
       videos
-    }, 200, headers);
+    }, 200, {
+      ...responseHeaders(origin, env),
+      "Cache-Control": `public, max-age=${CACHE_TTL}`
+    });
 
     if (cache && cacheKey) {
       ctx.waitUntil(
@@ -199,6 +295,7 @@ async function getVideos(request, env, ctx, origin) {
     }
 
     return response;
+
   } catch {
     return json({
       success: false,
@@ -233,7 +330,8 @@ export default {
         headers: {
           ...cors,
           "Access-Control-Allow-Methods": "GET, OPTIONS",
-          "Access-Control-Allow-Headers": "Content-Type, Authorization",
+          "Access-Control-Allow-Headers":
+            "Content-Type, Authorization",
           "Access-Control-Max-Age": "86400"
         }
       });
