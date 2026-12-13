@@ -2,7 +2,7 @@
 {
   "name": "utvl-edge-api",
   "version": "1.0.0",
-  "private": true,
+  "private": true,    
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
