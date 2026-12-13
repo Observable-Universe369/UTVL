@@ -19,6 +19,23 @@ export function parseLimit(value) {
     ? limit
     : null;
 }
+function parseOptionalDuration(value) {
+  if (value === null || value.trim() === "") {
+    return null;
+  }
+
+  if (!/^\d+$/.test(value)) {
+    return undefined;
+  }
+
+  const duration = Number(value);
+
+  return Number.isSafeInteger(duration) &&
+    duration >= 0 &&
+    duration <= 86400
+    ? duration
+    : undefined;
+}
 
 function getAllowedOrigins(env) {
   return (env.ALLOWED_ORIGINS || "")
