@@ -577,12 +577,6 @@ class IONEXDatabase:
             connection.execute(
                 "SELECT pg_advisory_xact_lock(20261206, 710)"
             )
-            # 2. Keep your COMPLETE existing utility_videos table definition
-            connection.execute("""
-            CREATE TABLE IF NOT EXISTS utility_videos (
-            -- YOUR EXISTING COLUMNS — DO NOT DELETE THEM
-            );
-            """)
 
             # 3. Keep all THREE existing CREATE INDEX statements here
             connection.execute("""
@@ -1012,7 +1006,7 @@ class YoutubeVideoIngestion:
     def __init__(
         self,
         database,
-        api_key=get_api_key(),
+        appi_key:str|None=None
         timeout=15.0
     ):    
         """
@@ -1365,7 +1359,6 @@ class YoutubeVideoIngestion:
         parameters = {
             "part": "snippet",
             "type": "video",
-            "channelId": channels_catelogue.CHANNEL_CATALOGUE[0:]["id"],
             "maxResults": limit,
             "safeSearch": "strict",
             "videoEmbeddable": "true",
@@ -1401,7 +1394,7 @@ class YoutubeVideoIngestion:
         return {
             "items": [
                 video for video in videos
-                if video.get("embeddable",False)
+                if video.get("embeddable")is True
             ],
             "next_page_token": response.get("nextPageToken"),
         }
@@ -1565,7 +1558,7 @@ class YoutubeVideoIngestion:
                 f"https://www.youtube.com/watch?v={video_id}"
             if video_id else ""
             ),
-            "embeddable":status.get("embeddable",True),
+            "embeddable":status.get("embeddable")is True,
             "source":"YOUTUBE",
         }
     # --------------------------------------------------------
@@ -1704,6 +1697,7 @@ class YoutubeVideoIngestion:
             category=category,
             thumbnail_url=record.get("thumbnail_url") or None,
             duration_seconds=duration_seconds,
+            approved=False,
         )
 
         # 4. Validate the completed object
@@ -1899,7 +1893,12 @@ def initialize_video_services():
     """
     if not DATABASE_URL:
         raise RuntimeError("DATABASE_URL is not configured.")
-
+    
+    ingestion=YoutubeVideoIngestion(
+        database,
+        timeout=15.0,
+    )
+    
     database=IONEXDatabase(
         database_url=DATABASE_URL,
         min_pool_size=2,
@@ -1907,14 +1906,12 @@ def initialize_video_services():
         acquire_timeout=10.0,
     )
     database.open()
-    database.initialize()
-
-    ingestion=YoutubeVideoIngestion(
-        database,
-        timeout=15.0,
-    )
-    return database,ingestion
-
+    try:
+        database.initialize()
+        ingestion.database=database
+        return database,ingestion
+    except Exception:
+        database.close()
 # --------------------------------------------------------
 # SEARCH YOUTUBE
 # --------------------------------------------------------
