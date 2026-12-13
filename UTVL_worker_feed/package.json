@@ -1,12 +1,13 @@
 
 {
-  "name": "utvl-feed-worker",
+  "name": "utvl-feed-worker-staging",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "test": "node --test"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2"
