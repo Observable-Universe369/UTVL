@@ -13,6 +13,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 160
 
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+
     defaults:
       run:
         working-directory: mobile
@@ -41,6 +46,18 @@ jobs:
 
       - name: Install Dependencies
         run: npm ci
+
+      - name: Validate Supabase Configuration
+        run: |
+          test -n "$EXPO_PUBLIC_SUPABASE_URL" || {
+            echo "ERROR: Supabase URL secret is missing."
+            exit 1
+          }
+          test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" || {
+            echo "ERROR: Supabase publishable key secret is missing."
+            exit 1
+          }
+          echo "Supabase configuration is available."
 
       - name: Validate Expo Dependencies
         run: npm run check:expo
