@@ -1,161 +1,154 @@
-UT-VL
 
-Use of Time for Value of Life
+<div align="center">
 
-Think beyond. Build without limits.
+<img src="mobile/assets/images/explore.png" alt="UT-VL Official Logo" width="180" />
 
-UT-VL is an AI-powered knowledge discovery and learning platform designed to help people discover valuable knowledge, explore ideas, develop practical skills, and turn their time into meaningful progress.
+# UT-VL
+### Use of Time for Value of Life
 
-Our vision is to make learning more intentional, accessible, relevant, and useful through intelligent technology.
+**Think beyond. Build without limits.**
 
----
+*Discover knowledge. Explore ideas. Build your future.*
 
-Our Vision
+![Development](https://img.shields.io/badge/Development-Active-blue)
+![Platform](https://img.shields.io/badge/Platform-Android-black)
+![Backend](https://img.shields.io/badge/Backend-Cloudflare-orange)
+![Database](https://img.shields.io/badge/Database-Neon_PostgreSQL-green)
 
-Time is one of the most valuable resources a person has. Yet finding genuinely useful knowledge in an overwhelming digital world is becoming increasingly difficult.
-
-UT-VL aims to change that.
-
-We are building a platform where knowledge discovery goes beyond endless scrolling. Instead of simply consuming content, users should be able to explore subjects, understand concepts, develop skills, discover opportunities, and build their future.
-
-The principle behind UT-VL is simple: Make every moment of learning more valuable.
+</div>
 
 ---
 
-What We Are Building
+## About UT-VL
 
-UT-VL is being developed around a connected ecosystem of knowledge and learning experiences.
+**UT-VL (Use of Time for Value of Life)** is an AI-powered knowledge discovery and learning platform designed to help people discover valuable knowledge, explore ideas, develop practical skills, and turn their time into meaningful progress.
 
-1. Intelligent Knowledge Discovery
+We are building an ecosystem where knowledge, technology, and innovation come together to make learning more intentional, accessible, and useful.
 
-Discover educational and informative content across technology, science, engineering, business, finance, creativity, and other fields.
+> Make every moment of learning more valuable.
 
-2. Personalized Learning
+## Our Vision
 
-Explore content based on search queries, categories, learning objectives, and available time.
+Our vision is to develop an intelligent platform that goes beyond conventional content consumption.
 
-3. Video Learning
+UT-VL aims to help people:
 
-Access a curated video discovery experience focused on educational value, relevance, and quality.
+- Discover meaningful knowledge.
+- Explore different fields of study.
+- Develop practical and professional skills.
+- Transform ideas into real projects.
+- Connect with creators and communities.
+- Use their time more productively.
 
-4. Video Workspace
+## Platform Ecosystem
 
-A dedicated environment for organizing and engaging with learning content.
+### 1. Home
+A personalized starting point for discovering content and accessing the platform.
 
-5. Sparks
+### 2. Discover
+Explore educational and informative content across science, technology, engineering, business, finance, and other disciplines.
 
-A space for discovering ideas, exploring possibilities, and developing new perspectives.
+### 3. Video Workspace
+A dedicated environment for watching and organizing educational video content.
 
-6. Creator Studio
+### 4. Sparks
+An idea-discovery experience designed to encourage curiosity and creative thinking.
 
-Tools and experiences intended to support knowledge creators and educational content development.
+### 5. Creator Studio
+A developing environment for educational creators and knowledge-based content development.
 
-7. Library
+### 6. Library
+A centralized place for saving and revisiting valuable learning resources.
 
-A centralized place for organizing and revisiting valuable learning resources.
+### 7. Live & Community
+A space for discussions around innovation, technology, science, business, and careers.
 
-8. Live & Community
+### 8. Account
+Personal account management, preferences, and settings.
 
-A community-oriented environment for discussions around innovation, technology, business, careers, and useful ideas.
-
----
-
-Technology & Architecture
-
-UT-VL is being developed with a modern application architecture designed for scalability, maintainability, and future expansion.
-
-Layer| Technology
-Mobile application| React Native
-Application framework| Expo
-Navigation| Expo Router
-Backend API| Cloudflare Workers
-Database| Neon PostgreSQL
-Authentication| Supabase
-Application language| TypeScript / JavaScript
-Backend runtime| Cloudflare Workers
-
-The architecture separates the mobile experience, backend services, authentication, and data storage to support independent development and future scaling.
+*Feature availability depends on the development stage.*
 
 ---
 
-Video Discovery Architecture
+## Intelligent Video Discovery
 
-The video discovery system is designed to retrieve approved video metadata from a centralized database through a dedicated backend API.
+UT-VL is developing an educational video discovery system focused on relevance, usefulness, and quality.
 
-Current data flow:
+### Discovery capabilities
 
-UT-VL Mobile Application
-          |
-          v
-Cloudflare Feed Worker
-          |
-          v
-Neon PostgreSQL
-          |
-          v
-Approved Video Metadata
-          |
-          v
-Video Discovery Experience
+- Search-based filtering.
+- Category-based discovery.
+- Learning-objective-based ranking.
+- Available-duration filtering.
+- Featured content prioritization.
+- Usefulness and quality scoring.
+- Approved-content retrieval.
 
-The feed API supports:
+### Video System Architecture
 
-- Search-based filtering
-- Category filtering
-- Learning-objective-based ranking
-- Available-duration filtering
-- Featured content prioritization
-- Quality and usefulness scoring
+```text
+        UT-VL Mobile Application
+                   |
+                   v
+          Cloudflare Feed Worker
+                   |
+                   v
+             Neon PostgreSQL
+                   |
+                   v
+          Approved Video Metadata
+                   |
+                   v
+           Relevant Video Results
+                   |
+                   v
+               Playback
+```
 
-UT-VL is designed to work with video source URLs rather than requiring its own infrastructure to host every video.
-
----
-
-Design Philosophy
-
-UT-VL follows a clean, focused, and practical design direction.
-
-Our design principles include:
-
-- Minimal and purposeful interfaces.
-- Clear information hierarchy.
-- Fast access to useful content.
-- Consistent navigation.
-- A distraction-conscious learning experience.
-- Scalable and maintainable application design.
-
-The objective is to make technology feel powerful without making the experience unnecessarily complicated.
+UT-VL retrieves video metadata and playback links from supported sources instead of requiring its own infrastructure to host every video.
 
 ---
 
-Development Status
+## Technology Stack
 
-UT-VL is actively under development.
+| Component | Technology |
+|---|---|
+| Mobile application | React Native |
+| Application framework | Expo |
+| Navigation | Expo Router |
+| Programming languages | TypeScript / JavaScript |
+| Backend API | Cloudflare Workers |
+| Database | Neon PostgreSQL |
+| Authentication | Supabase |
+| Source control | GitHub |
 
-The current engineering focus includes:
+### Engineering Principles
 
-- Mobile application development.
-- Backend feed infrastructure.
-- Database integration.
-- Authentication and session management.
-- Video discovery and filtering.
-- Android application build and release preparation.
-- Expansion of learning and community experiences.
-
-Features described in this README represent the product vision and development direction. Availability may vary as implementation progresses.
+- Modular application architecture.
+- Separation of frontend and backend services.
+- Secure configuration management.
+- Centralized database operations.
+- Validated API requests.
+- Maintainable and scalable infrastructure.
 
 ---
 
-Project Structure
+## Repository Structure
 
+```text
 UTVL/
 │
 ├── mobile/
-│   └── src/
-│       ├── app/
-│       ├── components/
-│       ├── services/
-│       └── ...
+│   ├── src/
+│   │   ├── app/
+│   │   ├── components/
+│   │   └── services/
+│   │
+│   ├── assets/
+│   │   └── images/
+│   │
+│   ├── package.json
+│   └── app.json
 │
 ├── UTVL_worker_feed/
 │   ├── src/
@@ -165,43 +158,144 @@ UTVL/
 │   └── wrangler.jsonc
 │
 └── README.md
+```
 
 ---
 
-Security & Responsible Development
+## Backend Infrastructure
 
-Security and responsible engineering are important parts of UT-VL's development.
+UT-VL's video feed backend uses Cloudflare Workers and Neon PostgreSQL.
 
-Our development priorities include:
+### API Base URL
 
-- Keeping private credentials out of public source code.
-- Managing backend secrets through environment configuration.
-- Validating API requests.
-- Restricting video-feed queries to approved content.
-- Separating public application configuration from private backend credentials.
-- Building maintainable services with clear responsibilities.
+`https://utvl-edge-api.irraakfinance.workers.dev`
 
----
+### Available Endpoints
 
-Our Long-Term Direction
+| Endpoint | Description |
+|---|---|
+| `/api/health` | Backend health check |
+| `/api/videos` | Retrieve approved videos |
 
-UT-VL is intended to grow beyond conventional content discovery.
+### Example Requests
 
-Our long-term direction includes deeper AI integration, more intelligent knowledge discovery, personalized learning experiences, creator tools, and a connected ecosystem for people who want to learn, create, and build.
+General video feed:
 
-We believe technology should help people use their time more meaningfully.
+```http
+GET /api/videos?limit=20
+```
 
----
+Filtered video discovery:
 
-Connect With UT-VL
-
-Project: UT-VL
-Full Name: Use of Time for Value of Life
-GitHub: "Observable-Universe369/UTVL" (https://github.com/Observable-Universe369/UTVL)
-Email: utvlofficial@gmail.com
+```http
+GET /api/videos?q=artificial%20intelligence&goal=Learn%20a%20new%20Skill&duration=15_30
+```
 
 ---
 
-Discover knowledge. Explore ideas. Build your future.
+## Design Philosophy
 
-UT-VL — Think beyond. Build without limits.
+UT-VL follows a clean, modern, and practical design philosophy.
+
+Our priorities include:
+
+- Minimal and purposeful interfaces.
+- Clear information hierarchy.
+- Intuitive navigation.
+- Efficient interactions.
+- Consistent visual identity.
+- Distraction-conscious learning.
+
+We believe powerful technology should remain straightforward to use.
+
+---
+
+## Security & Responsible Engineering
+
+Security is an important part of UT-VL's development.
+
+Our engineering priorities include:
+
+- Protecting private API credentials.
+- Managing secrets through environment configuration.
+- Validating incoming API requests.
+- Restricting video retrieval to approved content.
+- Separating public configuration from private credentials.
+- Maintaining clear service boundaries.
+
+---
+
+## Development Status
+
+UT-VL is actively under development.
+
+Current development priorities include:
+
+- Mobile application development.
+- Authentication and session management.
+- Backend infrastructure.
+- Database integration.
+- Educational video discovery.
+- Android release preparation.
+- Learning and community experiences.
+
+The platform roadmap includes additional AI-powered capabilities and more personalized learning experiences.
+
+---
+
+## Long-Term Direction
+
+UT-VL aims to evolve into a connected knowledge and learning ecosystem.
+
+Future development directions include:
+
+- AI-powered knowledge discovery.
+- Semantic search and contextual recommendations.
+- Personalized learning experiences.
+- Intelligent learning assistance.
+- Expanded creator tools.
+- Community-driven knowledge sharing.
+- Educational technology integrations.
+
+Our objective is to help people transform curiosity into knowledge, and knowledge into capability.
+
+---
+
+## Contributing
+
+UT-VL is an actively developing project.
+
+Potential areas of collaboration include:
+
+- Artificial intelligence and machine learning.
+- Mobile application engineering.
+- Backend development.
+- Database architecture.
+- UI/UX design.
+- Educational technology.
+- Quality assurance.
+
+For project-related enquiries, please contact us.
+
+---
+
+## Contact
+
+**Project:** UT-VL  
+**Full Name:** Use of Time for Value of Life  
+**GitHub:** [Observable-Universe369/UTVL](https://github.com/Observable-Universe369/UTVL)  
+**Email:** utvlofficial@gmail.com
+
+---
+
+<div align="center">
+
+## Discover knowledge. Explore ideas. Build your future.
+
+### UT-VL
+
+**Think beyond. Build without limits.**
+
+*Building a future where knowledge and technology create meaningful value.*
+
+</div>
