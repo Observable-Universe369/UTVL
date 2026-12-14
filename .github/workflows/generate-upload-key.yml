@@ -1,1 +1,69 @@
+name: UT-VL Upload Key Generation
 
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    env:
+      STORE_PASSWORD: ${{ secrets.UTVL_UPLOAD_STORE_PASSWORD }}
+      ENCRYPTION_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
+
+    steps:
+      - name: Generate Android Upload Keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+
+          test -n "$STORE_PASSWORD"
+          test -n "$ENCRYPTION_PASSWORD"
+
+          keytool -genkeypair \
+            -v \
+            -keystore utvl-upload.p12 \
+            -storetype PKCS12 \
+            -alias utvl-upload \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass "$STORE_PASSWORD" \
+            -keypass "$STORE_PASSWORD" \
+            -dname "CN=UT-VL, OU=Android, O=UT-VL, L=Unknown, ST=Unknown, C=IN"
+
+          keytool -exportcert \
+            -rfc \
+            -keystore utvl-upload.p12 \
+            -storetype PKCS12 \
+            -alias utvl-upload \
+            -storepass "$STORE_PASSWORD" \
+            -file utvl-upload-cert.pem
+
+          openssl enc -aes-256-cbc \
+            -salt \
+            -pbkdf2 \
+            -iter 600000 \
+            -in utvl-upload.p12 \
+            -out utvl-upload.p12.enc \
+            -pass env:ENCRYPTION_PASSWORD
+
+          rm -f utvl-upload.p12
+
+          echo "Encrypted upload keystore generated."
+          keytool -printcert -file utvl-upload-cert.pem
+
+      - name: Upload Encrypted Keystore
+        uses: actions/upload-artifact@v4
+        with:
+          name: UT-VL-Encrypted-Upload-Key
+          path: |
+            utvl-upload.p12.enc
+            utvl-upload-cert.pem
+          if-no-files-found: error
+          retention-days: 90
