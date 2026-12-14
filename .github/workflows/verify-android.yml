@@ -1,0 +1,75 @@
+
+name: UT-VL Android Artifact Verification
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Successful Android build run ID"
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  verify:
+    name: Verify Android Release Artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Download Android Build Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: UT-VL-Android-Release
+          path: artifacts
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.run_id }}
+
+      - name: Set Up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set Up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools build-tools;35.0.0'
+
+      - name: Verify APK Signature
+        shell: bash
+        run: |
+          set -e
+          APK=$(find artifacts -name "*.apk" -print -quit)
+
+          if [ -z "$APK" ]; then
+            echo "ERROR: APK not found."
+            exit 1
+          fi
+
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" \
+            verify --verbose --print-certs "$APK"
+
+      - name: Verify AAB Signature
+        shell: bash
+        run: |
+          set -e
+          AAB=$(find artifacts -name "*.aab" -print -quit)
+
+          if [ -z "$AAB" ]; then
+            echo "ERROR: AAB not found."
+            exit 1
+          fi
+
+          jarsigner -verify -verbose -certs "$AAB"
+          keytool -printcert -jarfile "$AAB"
+
+      - name: Generate SHA-256 Checksums
+        run: |
+          find artifacts -type f \
+            \( -name "*.apk" -o -name "*.aab" \) \
+            -exec sha256sum {} \;
