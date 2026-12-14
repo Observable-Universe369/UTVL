@@ -31,26 +31,48 @@ export default function VideoScreen() {
     description?: string;
   }>();
 
-  const videoId = typeof params.id === 'string' ? params.id : '';
-  const title = typeof params.title === 'string'
-    ? params.title
-    : 'Untitled video';
-  const channel = typeof params.channel === 'string'
-    ? params.channel
-    : 'Unknown creator';
-  const description = typeof params.description === 'string'
-    ? params.description
-    : '';
+  const videoId =
+    typeof params.id === 'string' ? params.id : '';
+
+  const title =
+    typeof params.title === 'string'
+      ? params.title
+      : 'Untitled video';
+
+  const channel =
+    typeof params.channel === 'string'
+      ? params.channel
+      : 'Unknown creator';
+
+  const description =
+    typeof params.description === 'string'
+      ? params.description
+      : '';
 
   const [playerReady, setPlayerReady] = useState(false);
   const [playerError, setPlayerError] = useState('');
 
+  const goBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/(tabs)');
+    }
+  };
+
   return (
     <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="light-content" backgroundColor={C.bg} />
+      <StatusBar
+        barStyle="light-content"
+        backgroundColor={C.bg}
+      />
 
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.back}>
+        <Pressable
+          onPress={goBack}
+          style={styles.back}
+          hitSlop={10}
+        >
           <Text style={styles.backText}>‹</Text>
         </Pressable>
 
@@ -72,12 +94,15 @@ export default function VideoScreen() {
                 setPlayerReady(true);
                 setPlayerError('');
               }}
-              onError={setPlayerError}
+              onError={(message) => {
+                setPlayerError(message);
+                setPlayerReady(true);
+              }}
             />
           ) : (
             <View style={styles.playerPlaceholder}>
               <Text style={styles.errorText}>
-                No video was selected.
+                No valid YouTube video was selected.
               </Text>
             </View>
           )}
@@ -86,13 +111,18 @@ export default function VideoScreen() {
         {!playerReady && !playerError && videoId ? (
           <View style={styles.loadingRow}>
             <ActivityIndicator color={C.white} />
-            <Text style={styles.muted}>Connecting to YouTube...</Text>
+            <Text style={styles.muted}>
+              Connecting to YouTube...
+            </Text>
           </View>
         ) : null}
 
         {playerError ? (
           <View style={styles.errorBox}>
-            <Text style={styles.errorText}>{playerError}</Text>
+            <Text style={styles.errorText}>
+              {playerError}
+            </Text>
+
             <Text style={styles.errorHint}>
               This video may not permit embedded playback.
             </Text>
@@ -106,10 +136,13 @@ export default function VideoScreen() {
 
           <View style={styles.divider} />
 
-          <Text style={styles.sectionLabel}>ABOUT THIS VIDEO</Text>
+          <Text style={styles.sectionLabel}>
+            ABOUT THIS VIDEO
+          </Text>
 
           <Text style={styles.description}>
-            {description || 'No description is available for this video.'}
+            {description ||
+              'No description is available for this video.'}
           </Text>
         </View>
 
@@ -164,13 +197,15 @@ const styles = StyleSheet.create({
   },
   playerContainer: {
     width: '100%',
+    aspectRatio: 16 / 9,
     backgroundColor: '#000000',
   },
   playerPlaceholder: {
-    aspectRatio: 16 / 9,
+    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: C.surface,
+    padding: 20,
   },
   loadingRow: {
     flexDirection: 'row',
@@ -194,6 +229,7 @@ const styles = StyleSheet.create({
   errorText: {
     color: C.error,
     fontSize: 13,
+    textAlign: 'center',
   },
   errorHint: {
     color: C.muted,
