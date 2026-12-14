@@ -12,7 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 
-import YouTubePlayer from '@/components/youtube-player';
+import YouTubePlayer from '.youtube_player';
 
 const C = {
   bg: '#000000',
