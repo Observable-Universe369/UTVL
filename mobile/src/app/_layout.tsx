@@ -8,20 +8,18 @@ import {
 
 import {
   DarkTheme,
+  Stack,
   ThemeProvider,
 } from 'expo-router';
 
 import type { Session } from '@supabase/supabase-js';
-
 import * as SplashScreen from 'expo-splash-screen';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AuthScreen from '@/components/auth-screen';
-import AppTabs from '@/components/app-tabs';
-
 import { supabase } from '@/lib/supabase';
 
-SplashScreen.preventAutoHideAsync();
+void SplashScreen.preventAutoHideAsync();
 
 const UTVLTheme = {
   ...DarkTheme,
@@ -30,7 +28,7 @@ const UTVLTheme = {
     background: '#000000',
     card: '#000000',
     text: '#FFFFFF',
-    border: '#1A1A1A',
+    border: '#252525',
     primary: '#FFFFFF',
     notification: '#FFFFFF',
   },
@@ -64,7 +62,7 @@ export default function RootLayout() {
           setSession(data.session);
         }
       } catch (error) {
-        console.error('UT-VL session initialization failed:', error);
+        console.error('Authentication initialization failed:', error);
       } finally {
         if (mounted) {
           setCheckingSession(false);
@@ -84,13 +82,20 @@ export default function RootLayout() {
     <ThemeProvider value={UTVLTheme}>
       {checkingSession ? (
         <View style={styles.loading}>
-          <ActivityIndicator
-            size="large"
-            color="#9B7BFF"
-          />
+          <ActivityIndicator size="large" color="#FFFFFF" />
         </View>
       ) : session ? (
-        <AppTabs />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: {
+              backgroundColor: '#000000',
+            },
+          }}
+        >
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="video" />
+        </Stack>
       ) : (
         <AuthScreen />
       )}
@@ -104,8 +109,7 @@ const styles = StyleSheet.create({
   loading: {
     flex: 1,
     backgroundColor: '#000000',
-    justifyContent: 'center',
     alignItems: 'center',
+    justifyContent: 'center',
   },
 });
-
