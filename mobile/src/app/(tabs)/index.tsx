@@ -19,10 +19,9 @@ import {
   Text,
   TextInput,
   View,
-  BackHandler,
 } from 'react-native';
 
-import { WebView } from 'react-native-webview';
+import { router } from 'expo-router';
 
 const COLORS = {
   background: '#000000',
@@ -109,7 +108,6 @@ function getVideoId(video: Video): string | null {
 
   for (const pattern of patterns) {
     const match = sourceUrl.match(pattern);
-
     if (match?.[1]) return match[1];
   }
 
@@ -236,9 +234,6 @@ export default function HomeScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [selectedVideo, setSelectedVideo] = useState<Video | null>(null);
-  const [playerError, setPlayerError] = useState<string | null>(null);
-
   const videosRef = useRef<Video[]>([]);
   const loadingRef = useRef(false);
   const hasMoreRef = useRef(true);
@@ -246,7 +241,6 @@ export default function HomeScreen() {
 
   const loadVideos = useCallback(async (reset = false) => {
     if (loadingRef.current) return;
-
     if (!reset && !hasMoreRef.current) return;
 
     loadingRef.current = true;
@@ -285,7 +279,6 @@ export default function HomeScreen() {
         ? incoming
         : [...videosRef.current, ...incoming];
 
-      // Prevent duplicate videos between pages.
       const uniqueVideos = Array.from(
         new Map(
           combined.map((video, index) => [
@@ -298,11 +291,9 @@ export default function HomeScreen() {
       videosRef.current = uniqueVideos;
       setVideos(uniqueVideos);
 
-      const hasMore =
+      hasMoreRef.current =
         data.pagination?.hasMore ??
         incoming.length === PAGE_SIZE;
-
-      hasMoreRef.current = hasMore;
 
       nextOffsetRef.current =
         data.pagination?.nextOffset ??
@@ -325,21 +316,6 @@ export default function HomeScreen() {
   useEffect(() => {
     loadVideos(true);
   }, [loadVideos]);
-
-  useEffect(() => {
-    if (!selectedVideo) return;
-
-    const subscription = BackHandler.addEventListener(
-      'hardwareBackPress',
-      () => {
-        setSelectedVideo(null);
-        setPlayerError(null);
-        return true;
-      }
-    );
-
-    return () => subscription.remove();
-  }, [selectedVideo]);
 
   const filteredVideos = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -372,27 +348,35 @@ export default function HomeScreen() {
     });
   }, [videos, search, activeCategory]);
 
-  const openVideo = (video: Video) => {
+  const openVideo = useCallback((video: Video) => {
     const id = getVideoId(video);
 
     if (!id) {
-      setError(
-        'This video does not have a valid YouTube video ID.'
-      );
+      setError('This video does not have a valid YouTube video ID.');
       return;
     }
 
-    if (video.source && video.source.toLowerCase() !== 'youtube') {
-      setError('This video source is not yet supported by the player.');
+    if (
+      video.source &&
+      video.source.toLowerCase() !== 'youtube'
+    ) {
+      setError('This video source is not supported by the YouTube player.');
       return;
     }
 
-    setPlayerError(null);
-    setSelectedVideo(video);
-  };
+    router.push({
+      pathname: '/video',
+      params: {
+        id,
+        title: video.title || 'Untitled video',
+        channel: video.channel_name || video.creator || 'UT-VL Creator',
+        description: video.description || '',
+      },
+    });
+  }, []);
 
   const renderVideo = useCallback(
-    ({ item, index }: { item: Video; index: number }) => {
+    ({ item }: { item: Video; index: number }) => {
       const videoId = getVideoId(item);
 
       const thumbnail =
@@ -457,16 +441,8 @@ export default function HomeScreen() {
         </Pressable>
       );
     },
-    []
+    [openVideo]
   );
-
-  const selectedVideoId = selectedVideo
-    ? getVideoId(selectedVideo)
-    : null;
-
-  const playerUrl = selectedVideoId
-    ? `https://www.youtube-nocookie.com/embed/${selectedVideoId}?autoplay=1&playsinline=1&controls=1&rel=0`
-    : null;
 
   const renderHeader = () => (
     <View style={styles.header}>
@@ -588,94 +564,6 @@ export default function HomeScreen() {
       </View>
     );
   };
-
-  if (selectedVideo) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <StatusBar barStyle="light-content" />
-
-        <View style={styles.playerScreen}>
-          <View style={styles.playerHeader}>
-            <Pressable
-              onPress={() => {
-                setSelectedVideo(null);
-                setPlayerError(null);
-              }}
-              style={styles.backButton}
-            >
-              <Text style={styles.backText}>‹  Back</Text>
-            </Pressable>
-
-            <Text style={styles.playerBrand}>UT·VL</Text>
-          </View>
-
-          <View style={styles.playerContainer}>
-            {playerUrl ? (
-              <WebView
-                key={selectedVideoId}
-                source={{ uri: playerUrl }}
-                style={styles.webView}
-                javaScriptEnabled
-                domStorageEnabled
-                allowsInlineMediaPlayback
-                mediaPlaybackRequiresUserAction={false}
-                allowsFullscreenVideo
-                thirdPartyCookiesEnabled
-                sharedCookiesEnabled
-                originWhitelist={['https://*']}
-                setSupportMultipleWindows={false}
-                onError={() => {
-                  setPlayerError(
-                    'Unable to load the video player. Check your internet connection.'
-                  );
-                }}
-                onHttpError={event => {
-                  if (event.nativeEvent.statusCode >= 400) {
-                    setPlayerError(
-                      'The video player returned an error. This video may not allow embedding.'
-                    );
-                  }
-                }}
-              />
-            ) : (
-              <Text style={styles.playerError}>
-                Unable to identify this video.
-              </Text>
-            )}
-          </View>
-
-          {playerError && (
-            <View style={styles.playerErrorContainer}>
-              <Text style={styles.playerError}>
-                {playerError}
-              </Text>
-
-              <Text style={styles.playerErrorHint}>
-                Some YouTube videos do not permit playback inside external applications.
-              </Text>
-            </View>
-          )}
-
-          <View style={styles.playerDetails}>
-            <Text style={styles.playerTitle}>
-              {selectedVideo.title || 'Untitled video'}
-            </Text>
-
-            <Text style={styles.playerCreator}>
-              {selectedVideo.channel_name ||
-                selectedVideo.creator ||
-                'UT-VL Creator'}
-            </Text>
-
-            <Text style={styles.playerDescription}>
-              {selectedVideo.description ||
-                'Discover knowledge. Explore ideas. Build your future.'}
-            </Text>
-          </View>
-        </View>
-      </SafeAreaView>
-    );
-  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -979,75 +867,5 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 2,
-  },
-  playerScreen: {
-    flex: 1,
-    backgroundColor: '#000000',
-  },
-  playerHeader: {
-    height: 55,
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  backButton: {
-    paddingVertical: 10,
-    paddingRight: 15,
-  },
-  backText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  playerBrand: {
-    color: '#FFFFFF',
-    fontWeight: '900',
-    fontSize: 18,
-  },
-  playerContainer: {
-    width: '100%',
-    aspectRatio: 16 / 9,
-    backgroundColor: '#000000',
-  },
-  webView: {
-    flex: 1,
-    backgroundColor: '#000000',
-  },
-  playerErrorContainer: {
-    paddingHorizontal: 18,
-    paddingTop: 16,
-  },
-  playerError: {
-    color: '#FF7777',
-    fontSize: 13,
-    textAlign: 'center',
-  },
-  playerErrorHint: {
-    color: COLORS.secondary,
-    fontSize: 11,
-    textAlign: 'center',
-    marginTop: 8,
-    lineHeight: 17,
-  },
-  playerDetails: {
-    padding: 18,
-  },
-  playerTitle: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '800',
-    lineHeight: 25,
-  },
-  playerCreator: {
-    color: '#A1A1A1',
-    fontSize: 12,
-    marginTop: 9,
-  },
-  playerDescription: {
-    color: '#929292',
-    fontSize: 12,
-    lineHeight: 19,
-    marginTop: 15,
   },
 });
