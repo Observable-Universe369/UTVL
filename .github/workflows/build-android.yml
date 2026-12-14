@@ -1,106 +1,55 @@
 
-name: UT-VL Android Release Build
+name: UT-VL Android Artifact Verification
 
 on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
-  build:
-    name: Build UT-VL APK and AAB
+  verify:
+    name: Verify Android Release Artifacts
     runs-on: ubuntu-latest
-    timeout-minutes: 160
-
-    env:
-      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-
-    defaults:
-      run:
-        working-directory: mobile
 
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v5
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v5
-        with:
-          node-version: "22.13.0"
-          cache: npm
-          cache-dependency-path: mobile/package-lock.json
-
-      - name: Setup Java
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-
-      - name: Install Dependencies
-        run: npm ci
-
-      - name: Validate Supabase Configuration
-        run: |
-          test -n "$EXPO_PUBLIC_SUPABASE_URL" || {
-            echo "ERROR: Supabase URL secret is missing."
-            exit 1
-          }
-          test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" || {
-            echo "ERROR: Supabase publishable key secret is missing."
-            exit 1
-          }
-          echo "Supabase configuration is available."
-
-      - name: Validate Expo Dependencies
-        run: npm run check:expo
-
-      - name: Run Expo Doctor
-        run: npx expo-doctor
-
-      - name: Run TypeScript Checks
-        run: npm run typecheck
-
-      - name: Generate Android Native Project
-        run: npx expo prebuild --platform android --no-install
-
-      - name: Build APK and AAB
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew --no-daemon --build-cache assembleRelease bundleRelease
-
-      - name: Verify Release Files
-        run: |
-          APK="android/app/build/outputs/apk/release/app-release.apk"
-          AAB="android/app/build/outputs/bundle/release/app-release.aab"
-
-          test -f "$APK" || {
-            echo "ERROR: APK missing"
-            exit 1
-          }
-
-          test -f "$AAB" || {
-            echo "ERROR: AAB missing"
-            exit 1
-          }
-
-          echo "Both Android artifacts generated successfully."
-          ls -lh "$APK" "$AAB"
-
-      - name: Upload APK and AAB
-        uses: actions/upload-artifact@v4
+      - name: Download Latest Build Artifact
+        uses: actions/download-artifact@v4
         with:
           name: UT-VL-Android-Release
-          path: |
-            mobile/android/app/build/outputs/apk/release/app-release.apk
-            mobile/android/app/build/outputs/bundle/release/app-release.aab
-          if-no-files-found: error
-          retention-days: 7
+          path: artifacts
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.run_id }}
+
+      - name: Verify APK and AAB
+        run: |
+          echo "=== Artifact files ==="
+          find artifacts -type f -maxdepth 5 -print
+
+          APK=$(find artifacts -name "*.apk" -print -quit)
+          AAB=$(find artifacts -name "*.aab" -print -quit)
+
+          test -n "$APK" || {
+            echo "ERROR: APK not found"
+            exit 1
+          }
+
+          test -n "$AAB" || {
+            echo "ERROR: AAB not found"
+            exit 1
+          }
+
+          echo "=== APK Signature ==="
+          APK_SIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+
+          sdkmanager "build-tools;35.0.0"
+          "$APK_SIGNER" verify --verbose --print-certs "$APK"
+
+          echo "=== AAB Signature ==="
+          jarsigner -verify -verbose -certs "$AAB"
+          keytool -printcert -jarfile "$AAB"
+
+          echo "=== SHA256 ==="
+          sha256sum "$APK" "$AAB"
