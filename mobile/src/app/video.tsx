@@ -1,248 +1,245 @@
 
 import React, { useState } from 'react';
 import {
+  ActivityIndicator,
+  Pressable,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
-  TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { router, useLocalSearchParams } from 'expo-router';
+
+import YouTubePlayer from '@/components/youtube-player';
 
 const C = {
-  bg: '#070910',
-  card: '#111426',
-  border: '#292D48',
-  white: '#F5F3FF',
-  muted: '#929BB3',
-  cyan: '#67E8F9',
-  purple: '#B9A1FF',
+  bg: '#000000',
+  surface: '#111111',
+  border: '#252525',
+  white: '#FFFFFF',
+  muted: '#A0A0A0',
+  error: '#FF7777',
 };
 
-const categories = [
-  'All',
-  'Science',
-  'Technology',
-  'AI & ML',
-  'Business',
-  'Engineering',
-];
-
 export default function VideoScreen() {
-  const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState('All');
+  const params = useLocalSearchParams<{
+    id?: string;
+    title?: string;
+    channel?: string;
+    description?: string;
+  }>();
+
+  const videoId = typeof params.id === 'string' ? params.id : '';
+  const title = typeof params.title === 'string'
+    ? params.title
+    : 'Untitled video';
+  const channel = typeof params.channel === 'string'
+    ? params.channel
+    : 'Unknown creator';
+  const description = typeof params.description === 'string'
+    ? params.description
+    : '';
+
+  const [playerReady, setPlayerReady] = useState(false);
+  const [playerError, setPlayerError] = useState('');
 
   return (
-    <SafeAreaView style={s.safe}>
+    <SafeAreaView style={styles.safe}>
+      <StatusBar barStyle="light-content" backgroundColor={C.bg} />
+
+      <View style={styles.header}>
+        <Pressable onPress={() => router.back()} style={styles.back}>
+          <Text style={styles.backText}>‹</Text>
+        </Pressable>
+
+        <Text style={styles.brand}>UT-VL</Text>
+
+        <View style={styles.headerRight} />
+      </View>
+
       <ScrollView
-        contentContainerStyle={s.container}
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <View style={s.header}>
-          <View>
-            <Text style={s.brand}>UT<Text style={{color:C.cyan}}>·</Text>VL</Text>
-            <Text style={s.caption}>KNOWLEDGE DISCOVERY SYSTEM</Text>
-          </View>
-          <Text style={s.headerLabel}>VIDEO / 01</Text>
-        </View>
-
-        <Text style={s.eyebrow}>EXPLORE YOUR UNIVERSE</Text>
-        <Text style={s.title}>Discover.</Text>
-        <Text style={s.subtitle}>
-          Explore knowledge, technology and ideas worth your time.
-        </Text>
-
-        <View style={s.search}>
-          <Text style={s.searchIcon}>⌕</Text>
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search videos and knowledge..."
-            placeholderTextColor="#858BA5"
-            style={s.input}
-            returnKeyType="search"
-          />
-          <TouchableOpacity
-            onPress={() => setQuery('')}
-            style={s.clear}
-          >
-            <Text style={s.clearText}>×</Text>
-          </TouchableOpacity>
-        </View>
-
-        <Text style={s.sectionTitle}>Explore dimensions</Text>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={s.categories}
-        >
-          {categories.map((category) => (
-            <TouchableOpacity
-              key={category}
-              onPress={() => setSelected(category)}
-              style={[
-                s.category,
-                selected === category && s.categoryActive,
-              ]}
-            >
-              <Text style={[
-                s.categoryText,
-                selected === category && s.categoryTextActive,
-              ]}>
-                {category}
+        <View style={styles.playerContainer}>
+          {videoId ? (
+            <YouTubePlayer
+              videoId={videoId}
+              onReady={() => {
+                setPlayerReady(true);
+                setPlayerError('');
+              }}
+              onError={setPlayerError}
+            />
+          ) : (
+            <View style={styles.playerPlaceholder}>
+              <Text style={styles.errorText}>
+                No video was selected.
               </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-
-        <View style={s.sectionHeader}>
-          <View>
-            <Text style={s.sectionTitle}>Featured knowledge</Text>
-            <Text style={s.sectionCaption}>CURATED FOR DISCOVERY</Text>
-          </View>
-          <Text style={s.number}>01 — 02</Text>
+            </View>
+          )}
         </View>
 
-        <View style={s.emptyCard}>
-          <View style={s.emptyVisual}>
-            <Text style={s.visualCode}>UT·VL / VIDEO ENGINE</Text>
-            <View style={s.visualCircle}>
-              <Text style={s.visualSymbol}>▶</Text>
-            </View>
-            <Text style={s.visualTitle}>Your next discovery</Text>
-            <Text style={s.visualSubtitle}>
-              Educational content will appear here.
+        {!playerReady && !playerError && videoId ? (
+          <View style={styles.loadingRow}>
+            <ActivityIndicator color={C.white} />
+            <Text style={styles.muted}>Connecting to YouTube...</Text>
+          </View>
+        ) : null}
+
+        {playerError ? (
+          <View style={styles.errorBox}>
+            <Text style={styles.errorText}>{playerError}</Text>
+            <Text style={styles.errorHint}>
+              This video may not permit embedded playback.
             </Text>
           </View>
-          <View style={s.cardFooter}>
-            <Text style={s.cardLabel}>VIDEO LIBRARY</Text>
-            <Text style={s.cardStatus}>AWAITING CONTENT</Text>
-          </View>
-        </View>
+        ) : null}
 
-        <View style={s.info}>
-          <Text style={s.infoTitle}>Knowledge without boundaries.</Text>
-          <Text style={s.infoText}>
-            Discover science, engineering, artificial intelligence,
-            business and the ideas shaping tomorrow.
+        <View style={styles.details}>
+          <Text style={styles.title}>{title}</Text>
+
+          <Text style={styles.channel}>{channel}</Text>
+
+          <View style={styles.divider} />
+
+          <Text style={styles.sectionLabel}>ABOUT THIS VIDEO</Text>
+
+          <Text style={styles.description}>
+            {description || 'No description is available for this video.'}
           </Text>
         </View>
 
-        <Text style={s.footer}>THINK BEYOND. BUILD WITHOUT LIMITS.</Text>
+        <View style={styles.bottom}>
+          <Text style={styles.bottomText}>
+            THINK BEYOND. BUILD WITHOUT LIMITS.
+          </Text>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: C.bg },
-  container: { padding: 21, paddingBottom: 45 },
+const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+    backgroundColor: C.bg,
+  },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 38,
-  },
-  brand: { color: C.white, fontSize: 27, fontWeight: '900', letterSpacing: 1.5 },
-  caption: { color: C.muted, fontSize: 7, letterSpacing: 1.5, marginTop: 3 },
-  headerLabel: { color: C.cyan, fontSize: 9, letterSpacing: 1.3 },
-  eyebrow: { color: C.cyan, fontSize: 9, fontWeight: '800', letterSpacing: 2 },
-  title: { color: C.white, fontSize: 37, fontWeight: '900', marginTop: 8 },
-  subtitle: { color: C.muted, fontSize: 12, lineHeight: 20, marginTop: 8 },
-  search: {
     height: 54,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: C.card,
-    borderWidth: 1,
-    borderColor: C.border,
-    borderRadius: 12,
-    paddingHorizontal: 13,
-    marginTop: 25,
-    marginBottom: 29,
-  },
-  searchIcon: { color: C.cyan, fontSize: 25, marginRight: 10 },
-  input: { flex: 1, color: C.white, fontSize: 11 },
-  clear: { paddingHorizontal: 7 },
-  clearText: { color: C.muted, fontSize: 22 },
-  sectionTitle: { color: C.white, fontSize: 17, fontWeight: '800' },
-  categories: { gap: 9, paddingVertical: 16, paddingBottom: 29 },
-  category: {
-    paddingHorizontal: 15,
-    paddingVertical: 10,
-    borderRadius: 7,
-    borderWidth: 1,
-    borderColor: C.border,
-    backgroundColor: C.card,
-  },
-  categoryActive: { borderColor: C.cyan, backgroundColor: '#142431' },
-  categoryText: { color: C.muted, fontSize: 10, fontWeight: '700' },
-  categoryTextActive: { color: C.cyan },
-  sectionHeader: {
-    flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: C.border,
   },
-  sectionCaption: { color: C.muted, fontSize: 8, letterSpacing: 1.3, marginTop: 6 },
-  number: { color: C.purple, fontSize: 9 },
-  emptyCard: {
-    borderRadius: 15,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: C.border,
-    backgroundColor: C.card,
-  },
-  emptyVisual: {
-    height: 205,
-    alignItems: 'center',
+  back: {
+    width: 42,
+    height: 42,
     justifyContent: 'center',
-    backgroundColor: '#11172B',
   },
-  visualCode: {
-    position: 'absolute',
-    top: 17,
-    left: 16,
-    color: C.cyan,
-    fontSize: 8,
-    letterSpacing: 1.5,
+  backText: {
+    color: C.white,
+    fontSize: 38,
+    lineHeight: 42,
   },
-  visualCircle: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    borderWidth: 1,
-    borderColor: C.purple,
-    alignItems: 'center',
+  brand: {
+    color: C.white,
+    fontSize: 17,
+    fontWeight: '800',
+    letterSpacing: 1,
+  },
+  headerRight: {
+    width: 42,
+  },
+  scroll: {
+    flex: 1,
+  },
+  content: {
+    paddingBottom: 35,
+  },
+  playerContainer: {
+    width: '100%',
+    backgroundColor: '#000000',
+  },
+  playerPlaceholder: {
+    aspectRatio: 16 / 9,
     justifyContent: 'center',
-    backgroundColor: '#25203D',
+    alignItems: 'center',
+    backgroundColor: C.surface,
   },
-  visualSymbol: { color: C.cyan, fontSize: 17 },
-  visualTitle: { color: C.white, fontSize: 17, fontWeight: '800', marginTop: 15 },
-  visualSubtitle: { color: C.muted, fontSize: 10, marginTop: 6 },
-  cardFooter: {
+  loadingRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    padding: 14,
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 17,
+    paddingVertical: 15,
   },
-  cardLabel: { color: C.white, fontSize: 9, fontWeight: '800' },
-  cardStatus: { color: C.purple, fontSize: 8, fontWeight: '800' },
-  info: {
-    marginTop: 25,
-    padding: 18,
-    borderLeftWidth: 2,
-    borderLeftColor: C.purple,
-    backgroundColor: '#101426',
-  },
-  infoTitle: { color: C.white, fontSize: 14, fontWeight: '800' },
-  infoText: { color: C.muted, fontSize: 11, lineHeight: 19, marginTop: 8 },
-  footer: {
+  muted: {
     color: C.muted,
-    fontSize: 8,
+    fontSize: 12,
+  },
+  errorBox: {
+    margin: 16,
+    padding: 14,
+    backgroundColor: C.surface,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: 10,
+  },
+  errorText: {
+    color: C.error,
+    fontSize: 13,
+  },
+  errorHint: {
+    color: C.muted,
+    fontSize: 11,
+    marginTop: 7,
+  },
+  details: {
+    paddingHorizontal: 17,
+    paddingTop: 20,
+  },
+  title: {
+    color: C.white,
+    fontSize: 20,
+    fontWeight: '700',
+    lineHeight: 28,
+  },
+  channel: {
+    color: C.muted,
+    fontSize: 13,
+    marginTop: 10,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: C.border,
+    marginVertical: 20,
+  },
+  sectionLabel: {
+    color: C.muted,
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+  },
+  description: {
+    color: '#D0D0D0',
+    fontSize: 13,
+    lineHeight: 21,
+    marginTop: 11,
+  },
+  bottom: {
+    paddingHorizontal: 17,
+    marginTop: 35,
+  },
+  bottomText: {
+    color: '#777777',
+    fontSize: 9,
+    letterSpacing: 1,
     textAlign: 'center',
-    letterSpacing: 1.3,
-    marginTop: 32,
   },
 });
