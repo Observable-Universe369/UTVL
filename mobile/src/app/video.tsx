@@ -12,7 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 
-import YouTubePlayer from '.youtube_player';
+import YouTubePlayer from './youtube_player';
 
 const C = {
   bg: '#000000',
@@ -62,10 +62,7 @@ export default function VideoScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <StatusBar
-        barStyle="light-content"
-        backgroundColor={C.bg}
-      />
+      <StatusBar barStyle="light-content" />
 
       <View style={styles.header}>
         <Pressable
@@ -94,7 +91,7 @@ export default function VideoScreen() {
                 setPlayerReady(true);
                 setPlayerError('');
               }}
-              onError={(message) => {
+              onError={(message: string) => {
                 setPlayerError(message);
                 setPlayerReady(true);
               }}
