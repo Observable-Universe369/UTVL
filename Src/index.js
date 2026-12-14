@@ -1,9 +1,12 @@
 
-
 import { neon } from "@neondatabase/serverless";
 
+const MAX_LIMIT = 50;
+const DEFAULT_LIMIT = 20;
+const CACHE_SECONDS = 60;
+
 function getCorsHeaders(origin, env) {
-  const allowed = (env.ALLOWED_ORIGINS || "")
+  const allowedOrigins = (env.ALLOWED_ORIGINS || "")
     .split(",")
     .map(value => value.trim())
     .filter(Boolean);
@@ -11,56 +14,93 @@ function getCorsHeaders(origin, env) {
   const headers = {
     "Access-Control-Allow-Methods": "GET, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
   };
 
-  // Native mobile requests may not send an Origin header.
-  if (origin && allowed.includes(origin)) {
+  // Native mobile requests may not include an Origin header.
+  if (origin && allowedOrigins.includes(origin)) {
     headers["Access-Control-Allow-Origin"] = origin;
   }
 
   return headers;
 }
 
-function json(data, status, corsHeaders, extra = {}) {
+function json(data, status, corsHeaders, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       ...corsHeaders,
-      "Content-Type": "application/json",
-      ...extra
+      "Content-Type": "application/json; charset=utf-8",
+      "X-Content-Type-Options": "nosniff",
+      ...extraHeaders
     }
   });
 }
 
-async function fetchVideosFromNeon(env, limit = 20) {
+function getIntegerParam(value, fallback, minimum, maximum) {
+  if (value === null || value.trim() === "") {
+    return fallback;
+  }
+
+  const parsed = Number(value);
+
+  if (!Number.isSafeInteger(parsed)) {
+    return fallback;
+  }
+
+  return Math.min(maximum, Math.max(minimum, parsed));
+}
+
+async function fetchVideosFromNeon(env, limit, offset) {
   if (!env.DATABASE_URL) {
-    throw new Error("Neon database configuration is missing");
+    throw new Error("Database configuration is missing");
   }
 
   const sql = neon(env.DATABASE_URL);
 
-  const videos = await sql`
+  const rows = await sql`
     SELECT
       video_id,
       source,
+      source_url,
       title,
+      published_at,
       description,
-      thumbnail_url,
-      channel_name,
       category,
-      duration_seconds
+      topics,
+      language,
+      channel_name,
+      thumbnail_url,
+      duration_seconds,
+      usefulness_score,
+      quality_score,
+      relevance_score,
+      approved,
+      featured,
+      updated_at
     FROM public.utility_videos
     WHERE approved = TRUE
-    ORDER BY updated_at DESC
-    LIMIT ${limit}
+    ORDER BY
+      featured DESC,
+      usefulness_score DESC,
+      quality_score DESC,
+      updated_at DESC
+    LIMIT ${limit + 1}
+    OFFSET ${offset}
   `;
 
-  if (!Array.isArray(videos)) {
-    throw new Error("Invalid Neon video catalogue response");
+  if (!Array.isArray(rows)) {
+    throw new Error("Invalid database response");
   }
 
-  return videos;
+  const hasMore = rows.length > limit;
+  const videos = rows.slice(0, limit);
+
+  return {
+    videos,
+    hasMore
+  };
 }
 
 export default {
@@ -69,11 +109,14 @@ export default {
     const origin = request.headers.get("Origin");
     const cors = getCorsHeaders(origin, env);
 
-    // Enforce configured website origins.
-    // Native mobile requests without Origin are permitted.
+    // Reject unconfigured website origins.
+    // Native mobile requests without Origin remain permitted.
     if (origin && !cors["Access-Control-Allow-Origin"]) {
       return json(
-        { success: false, error: "Origin not allowed" },
+        {
+          success: false,
+          error: "Origin not allowed"
+        },
         403,
         cors
       );
@@ -86,70 +129,97 @@ export default {
       });
     }
 
-    if (url.pathname === "/api/health") {
-      if (request.method !== "GET") {
-        return json(
-          { success: false, error: "Method not allowed" },
-          405,
-          cors
-        );
-      }
+    if (request.method !== "GET") {
+      return json(
+        {
+          success: false,
+          error: "Method not allowed"
+        },
+        405,
+        cors,
+        { Allow: "GET, OPTIONS" }
+      );
+    }
 
-      return json({
-        success: true,
-        service: "UT-VL Feed Worker",
-        status: "operational"
-      }, 200, cors);
+    if (url.pathname === "/api/health") {
+      return json(
+        {
+          success: true,
+          service: "UT-VL Edge API",
+          status: "operational"
+        },
+        200,
+        cors,
+        { "Cache-Control": "no-store" }
+      );
     }
 
     if (url.pathname !== "/api/videos") {
       return json(
-        { success: false, error: "Not found" },
+        {
+          success: false,
+          error: "Endpoint not found"
+        },
         404,
         cors
       );
     }
 
-    if (request.method !== "GET") {
-      return json(
-        { success: false, error: "Method not allowed" },
-        405,
-        cors
-      );
-    }
-
-    const requestedLimit = Number.parseInt(
-      url.searchParams.get("limit") || "20",
-      10
+    const limit = getIntegerParam(
+      url.searchParams.get("limit"),
+      DEFAULT_LIMIT,
+      1,
+      MAX_LIMIT
     );
 
-    const limit = Math.min(
-      50,
-      Math.max(
-        1,
-        Number.isFinite(requestedLimit) ? requestedLimit : 20
-      )
+    const offset = getIntegerParam(
+      url.searchParams.get("offset"),
+      0,
+      0,
+      1000000
     );
 
     try {
-      const videos = await fetchVideosFromNeon(env, limit);
+      const result = await fetchVideosFromNeon(
+        env,
+        limit,
+        offset
+      );
 
-      return json({
-        success: true,
-        service: "UT-VL Feed Worker",
-        count: videos.length,
-        videos
-      }, 200, cors, {
-        "Cache-Control": "public, max-age=60"
-      });
+      return json(
+        {
+          success: true,
+          service: "UT-VL Edge API",
+          count: result.videos.length,
+          pagination: {
+            limit,
+            offset,
+            hasMore: result.hasMore,
+            nextOffset: result.hasMore
+              ? offset + result.videos.length
+              : null
+          },
+          videos: result.videos
+        },
+        200,
+        cors,
+        {
+          "Cache-Control": `public, max-age=${CACHE_SECONDS}`
+        }
+      );
 
     } catch (error) {
-      console.error("UT-VL Neon feed error:", error);
+      console.error("UT-VL Edge API database error:", error);
 
-      return json({
-        success: false,
-        error: "Video feed temporarily unavailable"
-      }, 503, cors);
+      return json(
+        {
+          success: false,
+          error: "Video feed temporarily unavailable"
+        },
+        503,
+        cors,
+        { "Cache-Control": "no-store" }
+      );
     }
   }
 };
