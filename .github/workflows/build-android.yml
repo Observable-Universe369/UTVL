@@ -130,7 +130,7 @@ jobs:
 
           source = source.replace("buildTypes {", signing + "\n    buildTypes {", 1)
 
-          pattern = r"(release\s*\{.*?signingConfig\s+)signingConfigs\.debug"
+          pattern = r"(buildTypes\s*\{.*?\brelease\s*\{.*?signingConfig\s+)signingConfigs\.debug"
           source, count = re.subn(
               pattern,
               r"\1signingConfigs.release",
