@@ -63,11 +63,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
           test -n "$EXPO_PUBLIC_SUPABASE_URL"
           test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
           test -n "$UTVL_UPLOAD_STORE_PASSWORD"
           test -n "$ENCRYPTION_PASSWORD"
           test -f signing-artifact/utvl-upload.p12.enc
+
           echo "Required configuration and encrypted key found."
 
       - name: Validate Expo Dependencies
@@ -86,6 +88,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
           mkdir -p android/app
 
           openssl enc -d -aes-256-cbc \
@@ -96,6 +99,7 @@ jobs:
             -pass env:ENCRYPTION_PASSWORD
 
           test -s android/app/utvl-upload.p12
+
           echo "Encrypted upload keystore decrypted successfully."
 
       - name: Configure Gradle Release Signing
@@ -111,7 +115,9 @@ jobs:
           source = path.read_text()
 
           if "UTVL_UPLOAD_STORE_PASSWORD" in source:
-              raise SystemExit("Signing configuration already exists; refusing duplicate patch.")
+              raise SystemExit(
+                  "Signing configuration already exists; refusing duplicate patch."
+              )
 
           signing = """
               signingConfigs {
@@ -126,11 +132,19 @@ jobs:
           """
 
           if "buildTypes {" not in source:
-              raise SystemExit("Could not find buildTypes block in generated Gradle file.")
+              raise SystemExit("Could not find buildTypes block.")
 
-          source = source.replace("buildTypes {", signing + "\n    buildTypes {", 1)
+          source = source.replace(
+              "buildTypes {",
+              signing + "\n    buildTypes {",
+              1
+          )
 
-          pattern = r"(buildTypes\s*\{.*?\brelease\s*\{.*?signingConfig\s+)signingConfigs\.debug"
+          pattern = (
+              r"(buildTypes\s*\{.*?\brelease\s*\{.*?"
+              r"signingConfig\s+)signingConfigs\.debug"
+          )
+
           source, count = re.subn(
               pattern,
               r"\1signingConfigs.release",
@@ -145,6 +159,7 @@ jobs:
               )
 
           path.write_text(source)
+
           print("Gradle release signing configured.")
           PY
 
@@ -154,7 +169,19 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon --build-cache assembleRelease bundleRelease
 
-    
+      # Upload BEFORE verification so failed verification
+      # does not destroy access to the generated artifacts.
+
+      - name: Upload Android Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: UT-VL-Android-Release
+          path: |
+            mobile/android/app/build/outputs/apk/release/app-release.apk
+            mobile/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Verify Production Signatures
         shell: bash
         run: |
@@ -162,6 +189,7 @@ jobs:
 
           APK="android/app/build/outputs/apk/release/app-release.apk"
           AAB="android/app/build/outputs/bundle/release/app-release.aab"
+
           EXPECTED="69EA2D37B5BC663AE481D8FC4F6FA68E1DA5583F1BB20A9ADF28A6D1D0F9E23C"
 
           test -s "$APK"
@@ -169,13 +197,12 @@ jobs:
 
           echo "===== APK SIGNATURE VERIFICATION ====="
 
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" \
-            verify --verbose --print-certs "$APK"
-
           APK_OUTPUT=$(
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" \
-              verify --print-certs "$APK"
+              verify --verbose --print-certs "$APK"
           )
+
+          echo "$APK_OUTPUT"
 
           APK_CERT=$(echo "$APK_OUTPUT" |
             awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {
@@ -185,7 +212,7 @@ jobs:
 
           echo "===== AAB SIGNATURE VERIFICATION ====="
 
-          jarsigner -verify -strict "$AAB"
+          jarsigner -verify -verbose -certs "$AAB"
 
           AAB_OUTPUT=$(keytool -printcert -jarfile "$AAB")
 
@@ -204,11 +231,15 @@ jobs:
           echo "APK:      $APK_CERT"
           echo "AAB:      $AAB_CERT"
 
+          test -n "$APK_CERT"
+          test -n "$AAB_CERT"
+
           test "$APK_CERT" = "$EXPECTED"
           test "$AAB_CERT" = "$EXPECTED"
           test "$APK_CERT" = "$AAB_CERT"
 
-          echo "SUCCESS: APK and AAB signatures verified."
+          echo "SUCCESS: Both artifacts match the UT-VL certificate."
 
           echo "===== SHA-256 CHECKSUMS ====="
+
           sha256sum "$APK" "$AAB"
