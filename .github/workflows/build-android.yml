@@ -154,6 +154,7 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon --build-cache assembleRelease bundleRelease
 
+    
       - name: Verify Production Signatures
         shell: bash
         run: |
@@ -163,25 +164,51 @@ jobs:
           AAB="android/app/build/outputs/bundle/release/app-release.aab"
           EXPECTED="69EA2D37B5BC663AE481D8FC4F6FA68E1DA5583F1BB20A9ADF28A6D1D0F9E23C"
 
-          test -f "$APK"
-          test -f "$AAB"
+          test -s "$APK"
+          test -s "$AAB"
 
-          APK_OUTPUT=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK")
-          echo "$APK_OUTPUT"
+          echo "===== APK SIGNATURE VERIFICATION ====="
 
-          APK_CERT=$(echo "$APK_OUTPUT" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {gsub(":", "", $2); print toupper($2)}')
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" \
+            verify --verbose --print-certs "$APK"
 
-          jarsigner -verify "$AAB"
+          APK_OUTPUT=$(
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" \
+              verify --print-certs "$APK"
+          )
+
+          APK_CERT=$(echo "$APK_OUTPUT" |
+            awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {
+              gsub(":", "", $2)
+              print toupper($2)
+            }')
+
+          echo "===== AAB SIGNATURE VERIFICATION ====="
+
+          jarsigner -verify -strict "$AAB"
+
           AAB_OUTPUT=$(keytool -printcert -jarfile "$AAB")
+
           echo "$AAB_OUTPUT"
 
-          AAB_CERT=$(echo "$AAB_OUTPUT" | awk -F': ' '/SHA256:/ {gsub(":", "", $2); print toupper($2); exit}')
+          AAB_CERT=$(echo "$AAB_OUTPUT" |
+            awk -F': ' '/SHA256:/ {
+              gsub(":", "", $2)
+              print toupper($2)
+              exit
+            }')
 
-          test -n "$APK_CERT"
-          test -n "$AAB_CERT"
+          echo "===== CERTIFICATE COMPARISON ====="
+
+          echo "Expected: $EXPECTED"
+          echo "APK:      $APK_CERT"
+          echo "AAB:      $AAB_CERT"
+
           test "$APK_CERT" = "$EXPECTED"
           test "$AAB_CERT" = "$EXPECTED"
+          test "$APK_CERT" = "$AAB_CERT"
 
-          echo "SUCCESS: Both artifacts match the UT-VL upload certificate."
+          echo "SUCCESS: APK and AAB signatures verified."
+
+          echo "===== SHA-256 CHECKSUMS ====="
           sha256sum "$APK" "$AAB"
-      
