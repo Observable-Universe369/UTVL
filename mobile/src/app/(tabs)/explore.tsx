@@ -80,9 +80,7 @@ type ApiResponse = {
 };
 
 function getVideoId(video: Video): string {
-  const directId =
-    video.video_id ||
-    video.youtube_id;
+  const directId = video.video_id || video.youtube_id;
 
   if (directId) return String(directId);
 
@@ -361,7 +359,9 @@ export default function ExploreScreen() {
           (await response.json()) as ApiResponse;
 
         if (result.success === false) {
-          throw new Error('The video service returned an error.');
+          throw new Error(
+            'The video service returned an error.'
+          );
         }
 
         const incoming = getVideosFromResponse(result);
@@ -464,7 +464,13 @@ export default function ExploreScreen() {
 
     router.push({
       pathname: '/video',
-      params: { id },
+      params: {
+        id,
+        title: video.title || 'Untitled video',
+        channel: getChannel(video),
+        description: video.description || '',
+        thumbnail: getThumbnail(video),
+      },
     });
   }, []);
 
@@ -652,10 +658,7 @@ export default function ExploreScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar
-        barStyle="light-content"
-        backgroundColor={COLORS.background}
-      />
+      <StatusBar barStyle="light-content" />
 
       <FlatList
         data={filteredVideos}
@@ -690,7 +693,7 @@ export default function ExploreScreen() {
               style={styles.footerLoader}
               color={COLORS.white}
             />
-          ) : null
+          ) : undefined
         }
       />
     </SafeAreaView>
