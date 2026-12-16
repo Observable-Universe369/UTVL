@@ -78,7 +78,7 @@ export default function SavedScreen() {
   }, []);
 
   const handleRemove = useCallback(async (id: string) => {
-    if (removingId) return;
+    if (removingId !== null) return;
 
     setRemovingId(id);
     setError(null);
@@ -121,7 +121,7 @@ export default function SavedScreen() {
       <Pressable
         style={styles.removeButton}
         onPress={() => handleRemove(item.id)}
-        disabled={removingId === item.id}
+        disabled={removingId !== null}
         accessibilityRole="button"
         accessibilityLabel={`Remove ${item.title} from saved videos`}
       >
@@ -136,7 +136,7 @@ export default function SavedScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#000000" />
+      <StatusBar barStyle="light-content" />
 
       <View style={styles.header}>
         <Text style={styles.brand}>UT·VL</Text>
