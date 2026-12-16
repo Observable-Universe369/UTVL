@@ -1,4 +1,3 @@
-
 import React, { useCallback, useEffect, useState } from 'react';
 
 import {
@@ -78,10 +77,14 @@ export default function VideoScreen() {
     setSaved(false);
     setSaveError(null);
 
-    if (!videoId) return;
+    if (!videoId) {
+      return () => {
+        active = false;
+      };
+    }
 
     isVideoSaved(videoId)
-      .then((result) => {
+      .then((result: boolean) => {
         if (active) setSaved(result);
       })
       .catch(() => {
@@ -160,7 +163,7 @@ export default function VideoScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#000000" />
+      <StatusBar barStyle="light-content" />
 
       <View style={styles.header}>
         <Pressable
@@ -348,7 +351,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   loadingOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: '#080808',
     alignItems: 'center',
     justifyContent: 'center',
