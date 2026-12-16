@@ -8,6 +8,9 @@ import {
 } from 'react-native';
 import { WebView } from 'react-native-webview';
 
+const APP_ORIGIN =
+  'https://utvl-edge-api.irraakfinance.workers.dev';
+
 type PlayerState =
   | 'unstarted'
   | 'playing'
@@ -39,10 +42,16 @@ function createPlayerHtml(videoId: string): string {
     <!DOCTYPE html>
     <html>
       <head>
-        <meta name="viewport"
-          content="width=device-width, initial-scale=1" />
-        <meta name="referrer"
-          content="strict-origin-when-cross-origin" />
+        <meta charset="utf-8" />
+        <meta
+          name="viewport"
+          content="width=device-width, initial-scale=1, maximum-scale=1"
+        />
+        <meta
+          name="referrer"
+          content="strict-origin-when-cross-origin"
+        />
+
         <style>
           html, body, #player {
             width: 100%;
@@ -52,13 +61,22 @@ function createPlayerHtml(videoId: string): string {
             background: #000;
             overflow: hidden;
           }
+
+          iframe {
+            width: 100%;
+            height: 100%;
+            border: 0;
+          }
         </style>
       </head>
+
       <body>
         <div id="player"></div>
 
         <script>
           const VIDEO_ID = ${safeVideoId};
+          const APP_ORIGIN = '${APP_ORIGIN}';
+
           let player = null;
           let progressTimer = null;
 
@@ -99,18 +117,22 @@ function createPlayerHtml(videoId: string): string {
               width: '100%',
               height: '100%',
               videoId: VIDEO_ID,
+
               playerVars: {
                 autoplay: 0,
                 playsinline: 1,
                 controls: 1,
                 rel: 0,
-                enablejsapi: 1
+                enablejsapi: 1,
+                origin: APP_ORIGIN
               },
+
               events: {
                 onReady: function() {
                   send('ready', {
                     duration: player.getDuration() || 0
                   });
+
                   startProgressTracking();
                 },
 
@@ -130,6 +152,7 @@ function createPlayerHtml(videoId: string): string {
 
                 onError: function(event) {
                   stopProgressTracking();
+
                   send('error', {
                     errorCode: event.data
                   });
@@ -139,16 +162,21 @@ function createPlayerHtml(videoId: string): string {
           }
 
           const script = document.createElement('script');
-          script.src = 'https://www.youtube.com/iframe_api';
+
+          script.src =
+            'https://www.youtube.com/iframe_api';
 
           script.onerror = function() {
-            send('error', { errorCode: -1 });
+            send('error', {
+              errorCode: -1
+            });
           };
 
           document.head.appendChild(script);
 
           window.addEventListener('beforeunload', function() {
             stopProgressTracking();
+
             if (player && player.destroy) {
               player.destroy();
             }
@@ -220,8 +248,9 @@ export default function YouTubePlayer({
 
             onError?.(
               messages[data.errorCode ?? -1] ??
-              `YouTube playback error (${data.errorCode}).`
+              \`YouTube playback error (\${data.errorCode}).\`
             );
+
             break;
           }
 
@@ -251,6 +280,7 @@ export default function YouTubePlayer({
         key={videoId}
         source={{
           html: createPlayerHtml(videoId),
+          baseUrl: APP_ORIGIN + '/',
         }}
         style={styles.webView}
         javaScriptEnabled
