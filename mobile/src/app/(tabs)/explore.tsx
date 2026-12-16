@@ -1,249 +1,698 @@
 
-import React, { useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+
 import {
-  ScrollView,
+  ActivityIndicator,
+  FlatList,
+  Image,
+  Pressable,
+  RefreshControl,
+  StatusBar,
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
-  StatusBar,
 } from 'react-native';
+
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+
+const API_URL =
+  'https://utvl-edge-api.irraakfinance.workers.dev/api/videos';
+
+const PAGE_SIZE = 30;
 
 const COLORS = {
-  background: '#070910',
-  surface: '#111426',
-  surfaceLight: '#191D35',
-  border: '#292D48',
-  white: '#F5F3FF',
-  muted: '#969CB5',
-  purple: '#B9A1FF',
-  cyan: '#67E8F9',
-  pink: '#E879F9',
+  background: '#000000',
+  surface: '#101010',
+  surfaceLight: '#181818',
+  border: '#252525',
+  white: '#FFFFFF',
+  muted: '#A1A1A1',
+  subtle: '#666666',
 };
 
-const topics = [
-  { name: 'All', icon: '✦' },
-  { name: 'Science', icon: '✧' },
-  { name: 'Technology', icon: '⌘' },
-  { name: 'AI & ML', icon: '◈' },
-  { name: 'Business', icon: '◇' },
-  { name: 'Engineering', icon: '⚙' },
-  { name: 'Innovation', icon: '✳' },
+const CATEGORIES = [
+  'For You',
+  'Artificial Intelligence',
+  'Science',
+  'Technology',
+  'Business',
+  'Finance',
+  'Mathematics',
+  'Physics',
 ];
 
-const discoveries = [
-  {
-    id: '1',
-    category: 'SCIENCE & COSMOLOGY',
-    title: 'Understanding the Universe',
-    description: 'Explore space, galaxies, black holes and the origins of our universe.',
-    icon: '✧',
-    color: '#A78BFA',
-    tag: 'SCIENCE',
-  },
-  {
-    id: '2',
-    category: 'ARTIFICIAL INTELLIGENCE',
-    title: 'The Next Era of AI',
-    description: 'Discover machine learning, neural networks and intelligent systems.',
-    icon: '⌘',
-    color: '#67E8F9',
-    tag: 'TECHNOLOGY',
-  },
-  {
-    id: '3',
-    category: 'COMPUTER SCIENCE',
-    title: 'Inside Modern Computing',
-    description: 'Understand the systems powering the digital world.',
-    icon: '◈',
-    color: '#E879F9',
-    tag: 'TECHNOLOGY',
-  },
-  {
-    id: '4',
-    category: 'BUSINESS & FINANCE',
-    title: 'Understanding Financial Markets',
-    description: 'Explore markets, economics, investing and financial systems.',
-    icon: '◇',
-    color: '#FBBF24',
-    tag: 'BUSINESS',
-  },
-  {
-    id: '5',
-    category: 'ENGINEERING & INNOVATION',
-    title: 'Engineering Tomorrow',
-    description: 'Discover emerging technologies and the future of engineering.',
-    icon: '⚙',
-    color: '#67E8F9',
-    tag: 'ENGINEERING',
-  },
-];
+type Video = {
+  id?: string | number;
+  video_id?: string;
+  youtube_id?: string;
+  title?: string;
+  description?: string;
+  channel_name?: string;
+  channel?: string;
+  thumbnail_url?: string;
+  thumbnail?: string;
+  video_url?: string;
+  source_url?: string;
+  url?: string;
+  category?: string;
+  duration?: string | number;
+  [key: string]: unknown;
+};
+
+type ApiResponse = {
+  success?: boolean;
+  videos?: Video[];
+  data?: Video[] | { videos?: Video[] };
+  items?: Video[];
+  count?: number;
+  pagination?: {
+    nextOffset?: number;
+    hasMore?: boolean;
+  };
+};
+
+function getVideoId(video: Video): string {
+  const directId =
+    video.video_id ||
+    video.youtube_id;
+
+  if (directId) return String(directId);
+
+  const possibleUrl =
+    video.video_url ||
+    video.source_url ||
+    video.url;
+
+  if (typeof possibleUrl === 'string') {
+    const match = possibleUrl.match(
+      /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
+    );
+
+    if (match) return match[1];
+  }
+
+  if (
+    typeof video.id === 'string' &&
+    /^[a-zA-Z0-9_-]{11}$/.test(video.id)
+  ) {
+    return video.id;
+  }
+
+  return '';
+}
+
+function getThumbnail(video: Video): string {
+  const customThumbnail =
+    video.thumbnail_url ||
+    video.thumbnail;
+
+  if (
+    typeof customThumbnail === 'string' &&
+    customThumbnail.startsWith('https://')
+  ) {
+    return customThumbnail;
+  }
+
+  const videoId = getVideoId(video);
+
+  return videoId
+    ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`
+    : '';
+}
+
+function getChannel(video: Video): string {
+  return (
+    video.channel_name ||
+    video.channel ||
+    'UT-VL Creator'
+  );
+}
+
+function getVideosFromResponse(
+  response: ApiResponse
+): Video[] {
+  if (Array.isArray(response.videos)) {
+    return response.videos;
+  }
+
+  if (Array.isArray(response.data)) {
+    return response.data;
+  }
+
+  if (
+    response.data &&
+    !Array.isArray(response.data) &&
+    Array.isArray(response.data.videos)
+  ) {
+    return response.data.videos;
+  }
+
+  if (Array.isArray(response.items)) {
+    return response.items;
+  }
+
+  return [];
+}
+
+function matchesCategory(
+  video: Video,
+  category: string
+): boolean {
+  if (category === 'For You') return true;
+
+  const text = [
+    video.title,
+    video.description,
+    video.category,
+    video.channel_name,
+    video.channel,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+
+  const terms: Record<string, string[]> = {
+    'Artificial Intelligence': [
+      'artificial intelligence',
+      'machine learning',
+      'deep learning',
+      'neural network',
+      ' ai ',
+      'robotics',
+    ],
+    Science: [
+      'science',
+      'physics',
+      'chemistry',
+      'biology',
+      'cosmology',
+      'astronomy',
+      'universe',
+      'space',
+    ],
+    Technology: [
+      'technology',
+      'computer',
+      'programming',
+      'software',
+      'engineering',
+      'hardware',
+      'internet',
+    ],
+    Business: [
+      'business',
+      'entrepreneur',
+      'startup',
+      'management',
+      'company',
+      'economics',
+    ],
+    Finance: [
+      'finance',
+      'financial',
+      'stock market',
+      'investing',
+      'investment',
+      'trading',
+      'banking',
+    ],
+    Mathematics: [
+      'mathematics',
+      'math',
+      'algebra',
+      'calculus',
+      'geometry',
+      'statistics',
+    ],
+    Physics: [
+      'physics',
+      'quantum',
+      'mechanics',
+      'relativity',
+      'thermodynamics',
+      'electromagnetism',
+    ],
+  };
+
+  const keywords = terms[category] || [category.toLowerCase()];
+
+  return keywords.some((keyword) =>
+    text.includes(keyword)
+  );
+}
+
+const VideoCard = React.memo(
+  ({
+    video,
+    onPress,
+  }: {
+    video: Video;
+    onPress: () => void;
+  }) => {
+    const thumbnail = getThumbnail(video);
+
+    return (
+      <Pressable
+        style={styles.videoCard}
+        onPress={onPress}
+      >
+        <View style={styles.thumbnailContainer}>
+          {thumbnail ? (
+            <Image
+              source={{ uri: thumbnail }}
+              style={styles.thumbnail}
+              resizeMode="cover"
+            />
+          ) : (
+            <View style={styles.thumbnailFallback}>
+              <Text style={styles.fallbackText}>UT·VL</Text>
+            </View>
+          )}
+
+          <View style={styles.playIndicator}>
+            <Text style={styles.playIcon}>▶</Text>
+          </View>
+        </View>
+
+        <View style={styles.videoInformation}>
+          <Text
+            style={styles.videoTitle}
+            numberOfLines={2}
+          >
+            {video.title || 'Untitled video'}
+          </Text>
+
+          <Text
+            style={styles.channelName}
+            numberOfLines={1}
+          >
+            {getChannel(video)}
+          </Text>
+
+          {!!video.category && (
+            <Text
+              style={styles.videoCategory}
+              numberOfLines={1}
+            >
+              {String(video.category)}
+            </Text>
+          )}
+        </View>
+      </Pressable>
+    );
+  }
+);
 
 export default function ExploreScreen() {
+  const [videos, setVideos] = useState<Video[]>([]);
   const [search, setSearch] = useState('');
-  const [selectedTopic, setSelectedTopic] = useState('All');
+  const [selectedCategory, setSelectedCategory] =
+    useState('For You');
 
-  const filteredDiscoveries = discoveries.filter((item) => {
-    const matchesSearch =
-      item.title.toLowerCase().includes(search.toLowerCase()) ||
-      item.description.toLowerCase().includes(search.toLowerCase()) ||
-      item.category.toLowerCase().includes(search.toLowerCase());
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState('');
 
-    const matchesTopic =
-      selectedTopic === 'All' ||
-      item.tag === selectedTopic.toUpperCase() ||
-      (selectedTopic === 'AI & ML' && item.category.includes('ARTIFICIAL INTELLIGENCE')) ||
-      (selectedTopic === 'Science' && item.category.includes('SCIENCE')) ||
-      (selectedTopic === 'Innovation' && item.category.includes('INNOVATION'));
+  const offsetRef = useRef(0);
+  const hasMoreRef = useRef(true);
+  const loadingRef = useRef(false);
+  const mountedRef = useRef(true);
 
-    return matchesSearch && matchesTopic;
-  });
+  const loadVideos = useCallback(
+    async (reset = false) => {
+      if (loadingRef.current) return;
+
+      if (!reset && !hasMoreRef.current) return;
+
+      loadingRef.current = true;
+
+      if (reset) {
+        offsetRef.current = 0;
+        hasMoreRef.current = true;
+        setLoading(true);
+        setError('');
+      } else {
+        setLoadingMore(true);
+      }
+
+      try {
+        const offset = reset ? 0 : offsetRef.current;
+
+        const response = await fetch(
+          `${API_URL}?limit=${PAGE_SIZE}&offset=${offset}`
+        );
+
+        if (!response.ok) {
+          throw new Error(
+            `Server returned HTTP ${response.status}`
+          );
+        }
+
+        const result =
+          (await response.json()) as ApiResponse;
+
+        if (result.success === false) {
+          throw new Error('The video service returned an error.');
+        }
+
+        const incoming = getVideosFromResponse(result);
+
+        const validVideos = incoming.filter(
+          (video) =>
+            video &&
+            typeof video.title === 'string' &&
+            video.title.length > 0
+        );
+
+        if (!mountedRef.current) return;
+
+        setVideos((previous) => {
+          const combined = reset
+            ? validVideos
+            : [...previous, ...validVideos];
+
+          const unique = new Map<string, Video>();
+
+          combined.forEach((video, index) => {
+            const id = getVideoId(video);
+
+            const key = id
+              ? `youtube:${id}`
+              : `fallback:${video.id ?? `${video.title}:${video.channel_name || video.channel || ''}:${index}`}`;
+
+            if (!unique.has(key)) {
+              unique.set(key, video);
+            }
+          });
+
+          return Array.from(unique.values());
+        });
+
+        offsetRef.current = offset + incoming.length;
+
+        hasMoreRef.current =
+          incoming.length === PAGE_SIZE &&
+          incoming.length > 0;
+      } catch (err) {
+        if (mountedRef.current) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : 'Unable to load videos.'
+          );
+        }
+      } finally {
+        loadingRef.current = false;
+
+        if (mountedRef.current) {
+          setLoading(false);
+          setRefreshing(false);
+          setLoadingMore(false);
+        }
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    mountedRef.current = true;
+    loadVideos(true);
+
+    return () => {
+      mountedRef.current = false;
+    };
+  }, [loadVideos]);
+
+  const filteredVideos = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    return videos.filter((video) => {
+      const matchesSearch =
+        !query ||
+        [
+          video.title,
+          video.description,
+          video.channel_name,
+          video.channel,
+          video.category,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+          .includes(query);
+
+      return (
+        matchesSearch &&
+        matchesCategory(video, selectedCategory)
+      );
+    });
+  }, [videos, search, selectedCategory]);
+
+  const openVideo = useCallback((video: Video) => {
+    const id = getVideoId(video);
+
+    if (!id) return;
+
+    router.push({
+      pathname: '/video',
+      params: { id },
+    });
+  }, []);
+
+  const handleRefresh = useCallback(() => {
+    setRefreshing(true);
+    loadVideos(true);
+  }, [loadVideos]);
+
+  const renderVideo = useCallback(
+    ({ item }: { item: Video }) => (
+      <VideoCard
+        video={item}
+        onPress={() => openVideo(item)}
+      />
+    ),
+    [openVideo]
+  );
+
+  const renderHeader = () => (
+    <View>
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.brand}>
+            UT<Text style={styles.brandDot}>·</Text>VL
+          </Text>
+
+          <Text style={styles.headerSubtitle}>
+            DISCOVER KNOWLEDGE
+          </Text>
+        </View>
+
+        <View style={styles.headerMark}>
+          <Text style={styles.headerMarkText}>↗</Text>
+        </View>
+      </View>
+
+      <View style={styles.introduction}>
+        <Text style={styles.heading}>
+          Explore.
+        </Text>
+
+        <Text style={styles.description}>
+          Discover ideas, understand the world,
+          and expand what you know.
+        </Text>
+      </View>
+
+      <View style={styles.searchContainer}>
+        <Text style={styles.searchIcon}>⌕</Text>
+
+        <TextInput
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Search videos and topics"
+          placeholderTextColor={COLORS.subtle}
+          style={styles.searchInput}
+          returnKeyType="search"
+          autoCorrect={false}
+        />
+
+        {search.length > 0 && (
+          <Pressable onPress={() => setSearch('')}>
+            <Text style={styles.clearSearch}>✕</Text>
+          </Pressable>
+        )}
+      </View>
+
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>
+          Browse topics
+        </Text>
+      </View>
+
+      <FlatList
+        horizontal
+        data={CATEGORIES}
+        keyExtractor={(item) => item}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.categoryList}
+        renderItem={({ item }) => {
+          const active = selectedCategory === item;
+
+          return (
+            <Pressable
+              onPress={() => setSelectedCategory(item)}
+              style={[
+                styles.categoryChip,
+                active && styles.categoryChipActive,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.categoryText,
+                  active && styles.categoryTextActive,
+                ]}
+              >
+                {item}
+              </Text>
+            </Pressable>
+          );
+        }}
+      />
+
+      <View style={styles.resultsHeader}>
+        <View>
+          <Text style={styles.sectionTitle}>
+            {selectedCategory === 'For You'
+              ? 'Discover videos'
+              : selectedCategory}
+          </Text>
+
+          <Text style={styles.resultsSubtitle}>
+            Explore content from the UT-VL library.
+          </Text>
+        </View>
+
+        <Text style={styles.resultCount}>
+          {filteredVideos.length}
+        </Text>
+      </View>
+    </View>
+  );
+
+  const renderEmpty = () => {
+    if (loading) {
+      return (
+        <View style={styles.stateContainer}>
+          <ActivityIndicator
+            size="large"
+            color={COLORS.white}
+          />
+          <Text style={styles.stateText}>
+            Loading discoveries...
+          </Text>
+        </View>
+      );
+    }
+
+    if (error && videos.length === 0) {
+      return (
+        <View style={styles.stateContainer}>
+          <Text style={styles.stateTitle}>
+            Unable to load Discover
+          </Text>
+
+          <Text style={styles.stateText}>
+            {error}
+          </Text>
+
+          <Pressable
+            style={styles.retryButton}
+            onPress={() => loadVideos(true)}
+          >
+            <Text style={styles.retryText}>
+              Try again
+            </Text>
+          </Pressable>
+        </View>
+      );
+    }
+
+    return (
+      <View style={styles.stateContainer}>
+        <Text style={styles.emptyTitle}>
+          No videos found
+        </Text>
+
+        <Text style={styles.stateText}>
+          Try a different search or choose another topic.
+        </Text>
+
+        <Pressable
+          onPress={() => {
+            setSearch('');
+            setSelectedCategory('For You');
+          }}
+        >
+          <Text style={styles.resetText}>
+            Clear filters
+          </Text>
+        </Pressable>
+      </View>
+    );
+  };
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content"/>
+      <StatusBar
+        barStyle="light-content"
+        backgroundColor={COLORS.background}
+      />
 
-      <ScrollView
-        style={styles.container}
+      <FlatList
+        data={filteredVideos}
+        keyExtractor={(item, index) => {
+          const id = getVideoId(item);
+
+          return id
+            ? `youtube:${id}`
+            : `video:${item.id ?? `${item.title}:${index}`}`;
+        }}
+        renderItem={renderVideo}
+        ListHeaderComponent={renderHeader}
+        ListEmptyComponent={renderEmpty}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
-      >
-        {/* HEADER */}
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.brand}>UT<Text style={styles.brandAccent}>·</Text>VL</Text>
-            <Text style={styles.eyebrow}>EXPLORE YOUR UNIVERSE</Text>
-          </View>
-
-          <View style={styles.headerOrb}>
-            <Text style={styles.orbText}>✦</Text>
-          </View>
-        </View>
-
-        {/* INTRODUCTION */}
-        <View style={styles.intro}>
-          <Text style={styles.kicker}>DISCOVER MORE. THINK DEEPER.</Text>
-          <Text style={styles.title}>
-            Explore the
-            {'\n'}
-            <Text style={styles.titleAccent}>unknown.</Text>
-          </Text>
-          <Text style={styles.subtitle}>
-            A universe of knowledge, ideas and opportunities awaits you.
-          </Text>
-        </View>
-
-        {/* SEARCH */}
-        <View style={styles.searchBox}>
-          <Text style={styles.searchIcon}>⌕</Text>
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            placeholder="Search topics, knowledge and ideas..."
-            placeholderTextColor="#858BA5"
-            style={styles.searchInput}
-            returnKeyType="search"
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={COLORS.white}
           />
-          {search.length > 0 && (
-            <TouchableOpacity onPress={() => setSearch('')}>
-              <Text style={styles.clearButton}>✕</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-
-        {/* TOPIC FILTERS */}
-        <Text style={styles.sectionTitle}>Explore dimensions</Text>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.topicList}
-        >
-          {topics.map((topic) => {
-            const active = selectedTopic === topic.name;
-
-            return (
-              <TouchableOpacity
-                key={topic.name}
-                onPress={() => setSelectedTopic(topic.name)}
-                style={[styles.topicChip, active && styles.topicChipActive]}
-                activeOpacity={0.8}
-              >
-                <Text style={[styles.topicIcon, active && styles.activeText]}>
-                  {topic.icon}
-                </Text>
-                <Text style={[styles.topicText, active && styles.activeText]}>
-                  {topic.name}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-
-        {/* DISCOVERIES */}
-        <View style={styles.discoverHeading}>
-          <View>
-            <Text style={styles.sectionTitle}>Knowledge discoveries</Text>
-            <Text style={styles.sectionSubtitle}>
-              Explore ideas that expand your thinking.
-            </Text>
-          </View>
-          <Text style={styles.resultCount}>{filteredDiscoveries.length} results</Text>
-        </View>
-
-        {filteredDiscoveries.length > 0 ? (
-          filteredDiscoveries.map((item) => (
-            <TouchableOpacity
-              key={item.id}
-              style={styles.discoveryCard}
-              activeOpacity={0.85}
-            >
-              <View style={[styles.discoveryIconBox, { borderColor: item.color + '65' }]}>
-                <Text style={[styles.discoveryIcon, { color: item.color }]}>
-                  {item.icon}
-                </Text>
-              </View>
-
-              <View style={styles.discoveryContent}>
-                <Text style={[styles.discoveryCategory, { color: item.color }]}>
-                  {item.category}
-                </Text>
-                <Text style={styles.discoveryTitle}>{item.title}</Text>
-                <Text style={styles.discoveryDescription}>
-                  {item.description}
-                </Text>
-              </View>
-
-              <Text style={styles.arrow}>↗</Text>
-            </TouchableOpacity>
-          ))
-        ) : (
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyIcon}>⌕</Text>
-            <Text style={styles.emptyTitle}>No discoveries found</Text>
-            <Text style={styles.emptyDescription}>
-              Try another search or select a different topic.
-            </Text>
-          </View>
-        )}
-
-        {/* FUTURE SECTION */}
-        <View style={styles.futureCard}>
-          <Text style={styles.futureEyebrow}>THE POSSIBILITIES ARE ENDLESS</Text>
-          <Text style={styles.futureTitle}>Your curiosity has no limits.</Text>
-          <Text style={styles.futureDescription}>
-            Discover knowledge. Explore ideas. Build your future.
-          </Text>
-          <Text style={styles.futureSymbol}>✧</Text>
-        </View>
-
-        <View style={styles.footer}>
-          <Text style={styles.footerBrand}>UT·VL</Text>
-          <Text style={styles.footerCaption}>USE OF TIME FOR VALUE OF LIFE</Text>
-        </View>
-      </ScrollView>
+        }
+        onEndReached={() => {
+          if (!search.trim() && selectedCategory === 'For You') {
+            loadVideos(false);
+          }
+        }}
+        onEndReachedThreshold={0.5}
+        ListFooterComponent={
+          loadingMore ? (
+            <ActivityIndicator
+              style={styles.footerLoader}
+              color={COLORS.white}
+            />
+          ) : null
+        }
+      />
     </SafeAreaView>
   );
 }
@@ -253,281 +702,292 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
+
   content: {
-    paddingHorizontal: 19,
-    paddingTop: 12,
-    paddingBottom: 45,
+    paddingHorizontal: 17,
+    paddingTop: 10,
+    paddingBottom: 35,
+    flexGrow: 1,
   },
+
   header: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 34,
+    alignItems: 'center',
+    marginBottom: 35,
   },
+
   brand: {
     color: COLORS.white,
-    fontSize: 27,
+    fontSize: 26,
     fontWeight: '900',
-    letterSpacing: 1.5,
+    letterSpacing: 1.2,
   },
-  brandAccent: {
-    color: COLORS.cyan,
-  },
-  eyebrow: {
+
+  brandDot: {
     color: COLORS.muted,
+  },
+
+  headerSubtitle: {
+    color: COLORS.subtle,
     fontSize: 8,
     letterSpacing: 1.8,
-    marginTop: 2,
+    marginTop: 3,
+    fontWeight: '700',
   },
-  headerOrb: {
-    height: 42,
-    width: 42,
-    borderRadius: 21,
+
+  headerMark: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: COLORS.surfaceLight,
     borderWidth: 1,
-    borderColor: '#494064',
-    justifyContent: 'center',
+    borderColor: COLORS.border,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  orbText: {
-    color: COLORS.purple,
-    fontSize: 22,
+
+  headerMarkText: {
+    color: COLORS.white,
+    fontSize: 21,
   },
-  intro: {
+
+  introduction: {
     marginBottom: 23,
   },
-  kicker: {
-    color: COLORS.cyan,
-    fontSize: 9,
-    letterSpacing: 2,
-    fontWeight: '800',
-    marginBottom: 12,
-  },
-  title: {
+
+  heading: {
     color: COLORS.white,
-    fontSize: 39,
-    lineHeight: 45,
+    fontSize: 38,
     fontWeight: '900',
-    letterSpacing: -1.2,
+    letterSpacing: -1.5,
   },
-  titleAccent: {
-    color: COLORS.purple,
-  },
-  subtitle: {
+
+  description: {
     color: COLORS.muted,
     fontSize: 12,
     lineHeight: 20,
-    marginTop: 12,
-    maxWidth: 290,
+    marginTop: 8,
+    maxWidth: 300,
   },
-  searchBox: {
-    height: 54,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: '#383451',
-    borderRadius: 14,
+
+  searchContainer: {
+    height: 52,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 14,
-    marginBottom: 31,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 12,
+    marginBottom: 29,
   },
+
   searchIcon: {
-    color: COLORS.cyan,
-    fontSize: 27,
+    color: COLORS.muted,
+    fontSize: 24,
     marginRight: 10,
   },
+
   searchInput: {
     flex: 1,
     color: COLORS.white,
-    fontSize: 12,
+    fontSize: 13,
     paddingVertical: 0,
   },
-  clearButton: {
+
+  clearSearch: {
     color: COLORS.muted,
     fontSize: 17,
     padding: 5,
   },
+
+  sectionHeader: {
+    marginBottom: 5,
+  },
+
   sectionTitle: {
     color: COLORS.white,
     fontSize: 17,
     fontWeight: '800',
   },
-  topicList: {
+
+  categoryList: {
     gap: 9,
-    paddingVertical: 16,
+    paddingVertical: 15,
   },
-  topicChip: {
-    height: 39,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 13,
-    borderRadius: 11,
-    backgroundColor: COLORS.surface,
+
+  categoryChip: {
+    paddingHorizontal: 15,
+    height: 37,
+    justifyContent: 'center',
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: COLORS.border,
-    gap: 6,
+    backgroundColor: COLORS.surface,
   },
-  topicChipActive: {
-    backgroundColor: '#292343',
-    borderColor: COLORS.purple,
+
+  categoryChipActive: {
+    backgroundColor: COLORS.white,
+    borderColor: COLORS.white,
   },
-  topicIcon: {
+
+  categoryText: {
     color: COLORS.muted,
-    fontSize: 13,
-  },
-  topicText: {
-    color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
   },
-  activeText: {
-    color: COLORS.white,
+
+  categoryTextActive: {
+    color: COLORS.background,
   },
-  discoverHeading: {
+
+  resultsHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 12,
-    marginBottom: 16,
+    marginTop: 15,
+    marginBottom: 17,
   },
-  sectionSubtitle: {
-    color: COLORS.muted,
+
+  resultsSubtitle: {
+    color: COLORS.subtle,
     fontSize: 10,
     marginTop: 5,
   },
+
   resultCount: {
-    color: COLORS.cyan,
-    fontSize: 9,
+    color: COLORS.muted,
+    fontSize: 12,
     fontWeight: '700',
   },
-  discoveryCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
+
+  videoCard: {
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 15,
-    padding: 13,
-    marginBottom: 11,
-    minHeight: 112,
-  },
-  discoveryIconBox: {
-    width: 47,
-    height: 47,
     borderRadius: 13,
+    overflow: 'hidden',
+    marginBottom: 17,
+  },
+
+  thumbnailContainer: {
+    width: '100%',
+    aspectRatio: 16 / 9,
     backgroundColor: COLORS.surfaceLight,
-    borderWidth: 1,
+  },
+
+  thumbnail: {
+    width: '100%',
+    height: '100%',
+  },
+
+  thumbnailFallback: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  fallbackText: {
+    color: COLORS.muted,
+    fontSize: 23,
+    fontWeight: '900',
+  },
+
+  playIndicator: {
+    position: 'absolute',
+    right: 12,
+    bottom: 12,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#000000CC',
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
   },
-  discoveryIcon: {
-    fontSize: 23,
-  },
-  discoveryContent: {
-    flex: 1,
-  },
-  discoveryCategory: {
-    fontSize: 7,
-    letterSpacing: 1.1,
-    fontWeight: '800',
-    marginBottom: 6,
-  },
-  discoveryTitle: {
+
+  playIcon: {
     color: COLORS.white,
-    fontSize: 13,
-    fontWeight: '800',
+    fontSize: 12,
+    marginLeft: 2,
   },
-  discoveryDescription: {
-    color: COLORS.muted,
-    fontSize: 9,
-    lineHeight: 15,
-    marginTop: 5,
+
+  videoInformation: {
+    paddingHorizontal: 13,
+    paddingVertical: 13,
   },
-  arrow: {
-    color: COLORS.cyan,
-    fontSize: 17,
-    marginLeft: 7,
-  },
-  emptyState: {
-    alignItems: 'center',
-    padding: 35,
-    backgroundColor: COLORS.surface,
-    borderRadius: 15,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  emptyIcon: {
-    color: COLORS.purple,
-    fontSize: 30,
-  },
-  emptyTitle: {
+
+  videoTitle: {
     color: COLORS.white,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '800',
-    marginTop: 10,
+    lineHeight: 20,
   },
-  emptyDescription: {
+
+  channelName: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 11,
     marginTop: 7,
+  },
+
+  videoCategory: {
+    color: COLORS.subtle,
+    fontSize: 9,
+    marginTop: 6,
+    textTransform: 'uppercase',
+  },
+
+  stateContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 25,
+    paddingVertical: 55,
+  },
+
+  stateTitle: {
+    color: COLORS.white,
+    fontSize: 17,
+    fontWeight: '800',
     textAlign: 'center',
   },
-  futureCard: {
-    backgroundColor: '#17152B',
-    borderWidth: 1,
-    borderColor: '#4A386A',
-    borderRadius: 18,
-    padding: 20,
-    marginTop: 23,
-    overflow: 'hidden',
-  },
-  futureEyebrow: {
-    color: COLORS.cyan,
-    fontSize: 8,
-    letterSpacing: 1.5,
-    fontWeight: '800',
-  },
-  futureTitle: {
-    color: COLORS.white,
-    fontSize: 20,
-    lineHeight: 27,
-    fontWeight: '900',
-    marginTop: 12,
-    maxWidth: 240,
-  },
-  futureDescription: {
+
+  stateText: {
     color: COLORS.muted,
-    fontSize: 10,
-    marginTop: 8,
-    lineHeight: 17,
+    fontSize: 12,
+    textAlign: 'center',
+    lineHeight: 19,
+    marginTop: 9,
   },
-  futureSymbol: {
-    position: 'absolute',
-    right: 15,
-    top: 18,
-    color: COLORS.purple,
-    fontSize: 48,
-    opacity: 0.7,
-  },
-  footer: {
-    alignItems: 'center',
-    marginTop: 30,
-  },
-  footerBrand: {
+
+  emptyTitle: {
     color: COLORS.white,
     fontSize: 17,
-    fontWeight: '900',
-    letterSpacing: 2,
+    fontWeight: '800',
   },
-  footerCaption: {
-    color: COLORS.muted,
-    fontSize: 7,
-    letterSpacing: 1.5,
-    marginTop: 5,
+
+  retryButton: {
+    backgroundColor: COLORS.white,
+    borderRadius: 9,
+    paddingHorizontal: 23,
+    paddingVertical: 11,
+    marginTop: 18,
+  },
+
+  retryText: {
+    color: COLORS.background,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+
+  resetText: {
+    color: COLORS.white,
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 17,
+    textDecorationLine: 'underline',
+  },
+
+  footerLoader: {
+    paddingVertical: 20,
   },
 });
