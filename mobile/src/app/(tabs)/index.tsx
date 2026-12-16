@@ -117,6 +117,25 @@ function getVideoId(video: Video): string | null {
   return null;
 }
 
+function getThumbnail(video: Video): string {
+  const thumbnail =
+    video.thumbnail_url ||
+    video.thumbnail;
+
+  if (
+    typeof thumbnail === 'string' &&
+    thumbnail.startsWith('https://')
+  ) {
+    return thumbnail;
+  }
+
+  const videoId = getVideoId(video);
+
+  return videoId
+    ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`
+    : '';
+}
+
 function getVideoKey(video: Video, index: number): string {
   const id = getVideoId(video);
 
@@ -285,13 +304,7 @@ const VideoCard = memo(function VideoCard({
   onPress: (video: Video) => void;
 }) {
   const videoId = getVideoId(video);
-
-  const thumbnail =
-    video.thumbnail_url ||
-    video.thumbnail ||
-    (videoId
-      ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`
-      : null);
+  const thumbnail = getThumbnail(video);
 
   const creator =
     video.channel_name ||
@@ -441,11 +454,13 @@ export default function HomeScreen() {
         offset + incoming.length;
 
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to load videos.'
-      );
+      if (requestId === requestIdRef.current) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Unable to load videos.'
+        );
+      }
     } finally {
       if (requestId === requestIdRef.current) {
         loadingRef.current = false;
@@ -509,6 +524,7 @@ export default function HomeScreen() {
         title: video.title || 'Untitled video',
         channel: video.channel_name || video.creator || 'UT-VL Creator',
         description: video.description || '',
+        thumbnail: getThumbnail(video),
       },
     });
   }, []);
@@ -632,10 +648,7 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar
-        barStyle="light-content"
-        backgroundColor={C.background}
-      />
+      <StatusBar barStyle="light-content" />
 
       <FlatList
         data={filteredVideos}
@@ -837,11 +850,11 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   thumbnailShade: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0,0,0,0.06)',
   },
   playOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
   },
