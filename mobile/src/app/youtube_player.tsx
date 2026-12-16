@@ -321,7 +321,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#000000',
   },
   loading: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#000000',
@@ -342,6 +342,7 @@ const styles = StyleSheet.create({
   errorText: {
     color: '#FFFFFF',
     fontSize: 13,
-    textAlign: 'center',
+    textAlign:'center',
   },
-});
+})
+    
