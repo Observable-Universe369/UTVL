@@ -243,12 +243,12 @@ export default function YouTubePlayer({
               101: 'The video owner does not allow embedded playback.',
               150: 'The video owner does not allow embedded playback.',
               153: 'YouTube could not identify the embedding application.',
-              [-1]: 'Unable to load the YouTube player.'
+              [-1]: 'Unable to load the YouTube player.',
             };
 
             onError?.(
               messages[data.errorCode ?? -1] ??
-              \`YouTube playback error (\${data.errorCode}).\`
+                `YouTube playback error (${data.errorCode}).`
             );
 
             break;
@@ -321,7 +321,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#000000',
   },
   loading: {
-    ...StyleSheet.absoluteFill,
+    ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#000000',
