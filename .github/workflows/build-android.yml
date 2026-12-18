@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build:
-    name: Build Signed UT-VL APK and AAB
+    name: Diagnose UT-VL Startup Crash
     runs-on: ubuntu-latest
     timeout-minutes: 160
 
@@ -24,6 +24,7 @@ jobs:
     defaults:
       run:
         working-directory: mobile
+        shell: bash
 
     steps:
       - name: Checkout Repository
@@ -56,11 +57,9 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
-      # Regenerate the lockfile from the corrected package.json.
       - name: Regenerate Dependency Lockfile
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 
-      # Preserve the regenerated lockfile as a GitHub Actions artifact.
       - name: Upload Updated Package Lock
         uses: actions/upload-artifact@v4
         with:
@@ -69,13 +68,10 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      # Verify that the regenerated lockfile supports a clean installation.
       - name: Install Dependencies
         run: npm ci
 
-      # TEMPORARY DIAGNOSTIC: investigate saved-videos module resolution.
-      - name: Diagnose Saved Videos Module
-        shell: bash
+      - name: Diagnose Supabase Startup Crash
         run: |
           set -u
 
@@ -85,32 +81,36 @@ jobs:
           echo "===== GIT COMMIT ====="
           git rev-parse HEAD
 
-          echo "===== BRANCH ====="
-          git branch --show-current
+          echo "===== EXACT CRASH MESSAGE IN REPOSITORY ====="
+          grep -RIn \
+            --exclude-dir=node_modules \
+            --exclude-dir=.git \
+            --exclude-dir=android \
+            --exclude-dir=.expo \
+            "Missing Supabase environment configuration" \
+            .. || true
 
-          echo "===== LIB DIRECTORY ====="
-          if [ -d src/lib ]; then
-            ls -la src/lib/
-          else
-            echo "src/lib directory does not exist."
-          fi
+          echo "===== SUPABASE INITIALIZERS AND ENVIRONMENT REFERENCES ====="
+          grep -RInE \
+            --exclude-dir=node_modules \
+            --exclude-dir=.git \
+            --exclude-dir=android \
+            --exclude-dir=.expo \
+            "createClient\(|SUPABASE_URL|SUPABASE_(ANON|PUBLISHABLE)_KEY" \
+            .. || true
 
-          echo "===== TRACKED SAVED VIDEO FILE ====="
-          git ls-files | grep -i 'saved-videos' || true
+          echo "===== EXACT CRASH MESSAGE IN NODE MODULES ====="
+          grep -RIn \
+            --exclude-dir=.cache \
+            "Missing Supabase environment configuration" \
+            node_modules 2>/dev/null || true
 
-          echo "===== FILE DETAILS ====="
-          if [ -f src/lib/saved-videos.ts ]; then
-            echo "FILE EXISTS"
-            head -n 20 src/lib/saved-videos.ts
-          else
-            echo "FILE NOT FOUND"
-          fi
+          echo "===== DIAGNOSTIC COMPLETE ====="
+          echo "Stopping before Android build to avoid another long build."
 
-          echo "===== CASE-INSENSITIVE FILE SEARCH ====="
-          find src -type f -iname '*saved*video*' -print 2>/dev/null || true
+          exit 1
 
       - name: Validate Configuration
-        shell: bash
         run: |
           set -euo pipefail
 
@@ -135,7 +135,6 @@ jobs:
         run: npx expo prebuild --platform android --no-install
 
       - name: Decrypt Upload Keystore
-        shell: bash
         run: |
           set -euo pipefail
 
@@ -153,7 +152,6 @@ jobs:
           echo "Encrypted upload keystore decrypted successfully."
 
       - name: Configure Gradle Release Signing
-        shell: bash
         run: |
           set -euo pipefail
 
@@ -230,7 +228,6 @@ jobs:
           retention-days: 30
 
       - name: Verify Production Signatures
-        shell: bash
         run: |
           set -euo pipefail
 
