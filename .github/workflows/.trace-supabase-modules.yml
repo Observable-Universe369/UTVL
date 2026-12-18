@@ -1,0 +1,87 @@
+
+name: Trace UT-VL Supabase Modules
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: mobile
+
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+
+    steps:
+      - name: Checkout Build 71 Source
+        uses: actions/checkout@v5
+        with:
+          ref: 4f39cfa1a74107bdf44596a32e5b3fc6e26faf03
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22.13.0"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Generate Diagnostic Bundle
+        run: |
+          npx expo export:embed \
+            --platform android \
+            --dev false \
+            --entry-file node_modules/expo-router/entry.js \
+            --bundle-output /tmp/utvl-index.android.bundle \
+            --sourcemap-output /tmp/utvl-index.android.bundle.map \
+            --assets-dest /tmp/utvl-assets
+
+      - name: Trace Supabase Modules
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import re
+
+          path = "/tmp/utvl-index.android.bundle.map"
+
+          with open(path, encoding="utf-8") as f:
+              data = json.load(f)
+
+          patterns = re.compile(
+              r"supabase|createClient|getSupabaseClient|"
+              r"environment configuration|SUPABASE",
+              re.IGNORECASE
+          )
+
+          for source, content in zip(
+              data.get("sources", []),
+              data.get("sourcesContent", [])
+          ):
+              if not content:
+                  continue
+
+              matches = [
+                  (i, line.strip())
+                  for i, line in enumerate(content.splitlines(), 1)
+                  if patterns.search(line)
+              ]
+
+              if matches:
+                  print(f"\n===== SOURCE: {source} =====")
+                  for number, line in matches:
+                      print(f"{number}: {line[:300]}")
+
+          print("\n===== TRACE COMPLETE =====")
+          PY
