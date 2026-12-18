@@ -1,0 +1,142 @@
+name: Inspect UT-VL Supabase Runtime
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: mobile
+
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+
+    steps:
+      - name: Checkout Latest Source
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22.13.0"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Verify Environment Configuration
+        run: |
+          echo "===== ENVIRONMENT CHECK ====="
+
+          if [ -n "$EXPO_PUBLIC_SUPABASE_URL" ]; then
+            echo "SUPABASE URL: PRESENT"
+          else
+            echo "SUPABASE URL: MISSING"
+          fi
+
+          if [ -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "PUBLISHABLE KEY: PRESENT"
+          else
+            echo "PUBLISHABLE KEY: MISSING"
+          fi
+
+          if [ -n "$EXPO_PUBLIC_SUPABASE_ANON_KEY" ]; then
+            echo "ANON KEY: PRESENT"
+          else
+            echo "ANON KEY: MISSING"
+          fi
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Inspect Supabase Initializers
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          roots = [
+              Path("src"),
+              Path("../Src"),
+          ]
+
+          terms = [
+              "createClient(",
+              "Missing Supabase environment configuration",
+              "EXPO_PUBLIC_SUPABASE_URL",
+              "EXPO_PUBLIC_SUPABASE_ANON_KEY",
+              "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+          ]
+
+          print("===== SUPABASE SOURCE INSPECTION =====")
+
+          for root in roots:
+              if not root.exists():
+                  continue
+
+              for path in root.rglob("*"):
+                  if path.suffix not in (".ts", ".tsx", ".js", ".jsx"):
+                      continue
+
+                  try:
+                      lines = path.read_text(
+                          encoding="utf-8"
+                      ).splitlines()
+                  except Exception:
+                      continue
+
+                  matches = [
+                      (i, line)
+                      for i, line in enumerate(lines, 1)
+                      if any(term in line for term in terms)
+                  ]
+
+                  if matches:
+                      print(f"\nFILE: {path}")
+
+                      for number, line in matches:
+                          print(f"{number}: {line.strip()}")
+
+          print("\n===== SOURCE INSPECTION COMPLETE =====")
+          PY
+
+      - name: Generate Android Diagnostic Bundle
+        run: |
+          npx expo export:embed \
+            --platform android \
+            --dev false \
+            --entry-file node_modules/expo-router/entry.js \
+            --bundle-output /tmp/utvl-runtime.bundle \
+            --sourcemap-output /tmp/utvl-runtime.map \
+            --assets-dest /tmp/utvl-assets
+
+      - name: Inspect Generated Bundle
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("/tmp/utvl-runtime.bundle")
+          bundle = path.read_text(encoding="utf-8")
+
+          terms = [
+              "Missing Supabase environment configuration",
+              "createClient",
+              "getSupabaseClient",
+              "SUPABASE_URL",
+              "SUPABASE_ANON_KEY",
+              "SUPABASE_PUBLISHABLE_KEY",
+          ]
+
+          print("===== GENERATED BUNDLE INSPECTION =====")
+
+          for term in terms:
+              print(f"{term}: {bundle.count(term)}")
+
+          print("\n===== INSPECTION COMPLETE =====")
+          PY
