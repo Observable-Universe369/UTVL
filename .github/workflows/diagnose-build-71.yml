@@ -1,39 +1,59 @@
 
-name: UT-VL Startup Crash Investigation
+name: Inspect Build 71 APK
 
 on:
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
-  investigate:
+  inspect:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Build 71 source
-        uses: actions/checkout@v5
+      - name: Download exact Build 71 artifact
+        uses: actions/download-artifact@v4
         with:
-          ref: 4f39cfa1a74107bdf44596a32e5b3fc6e26faf03
+          name: UT-VL-Android-Release
+          path: artifacts
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: 50033471033
 
-      - name: Inspect startup dependencies
+      - name: Inspect APK JavaScript bundle
         shell: bash
         run: |
-          echo "===== CHECKED OUT COMMIT ====="
-          git rev-parse HEAD
+          set -euo pipefail
 
-          echo "===== EXACT ERROR REFERENCES ====="
-          git grep -n -I -i "Missing Supabase environment configuration" || true
+          echo "===== DOWNLOADED ARTIFACTS ====="
+          find artifacts -type f
 
-          echo "===== SUPABASE IMPORTS ====="
-          git grep -n -I -E "from ['\"].*supabase|require\(.*supabase" -- mobile || true
+          APK="$(find artifacts -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
 
-          echo "===== AUTH IMPORTS ====="
-          git grep -n -I -E "from ['\"].*auth|require\(.*auth" -- mobile/src || true
+          echo "===== APK CONTENTS ====="
+          unzip -l "$APK" | grep -E 'index.android.bundle|assets/' || true
 
-          echo "===== PACKAGE ENTRY CONFIGURATION ====="
-          cat mobile/package.json
+          BUNDLE="$(unzip -Z1 "$APK" | grep -E '(^|/)index\.android\.bundle(\.hbc)?$' | head -n 1 || true)"
 
-          echo "===== EXPO CONFIGURATION ====="
-          find mobile -maxdepth 2 -type f \( -name "app.json" -o -name "app.config.js" -o -name "app.config.ts" \) -print
+          if [ -z "$BUNDLE" ]; then
+            echo "No standard Android JavaScript bundle found."
+            exit 1
+          fi
+
+          echo "===== BUNDLE FOUND ====="
+          echo "$BUNDLE"
+
+          unzip -p "$APK" "$BUNDLE" > /tmp/utvl-bundle
+
+          echo "===== CRASH MESSAGE SEARCH ====="
+          strings /tmp/utvl-bundle | grep -i -C 3 \
+            -E 'Missing Supabase|supabaseUrl|environment configuration' || true
+
+          echo "===== AUTHENTICATION MESSAGE SEARCH ====="
+          strings /tmp/utvl-bundle | grep -i -C 2 \
+            -E 'Authentication is currently unavailable|signInWithPassword|createClient' || true
+
+          echo "===== BUNDLE INSPECTION COMPLETE ====="
