@@ -1,5 +1,5 @@
 
-name: Trace UT-VL Supabase Modules
+name: Inspect UT-VL Source Map
 
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 jobs:
-  diagnose:
+  inspect:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -47,7 +47,7 @@ jobs:
             --sourcemap-output /tmp/utvl-index.android.bundle.map \
             --assets-dest /tmp/utvl-assets
 
-      - name: Trace Supabase Modules
+      - name: Inspect Source Map and Bundle
         shell: bash
         run: |
           python3 - <<'PY'
@@ -59,29 +59,66 @@ jobs:
           with open(path, encoding="utf-8") as f:
               data = json.load(f)
 
-          patterns = re.compile(
-              r"supabase|createClient|getSupabaseClient|"
-              r"environment configuration|SUPABASE",
+          sources = data.get("sources", [])
+          contents = data.get("sourcesContent", [])
+
+          print("===== SOURCE MAP STRUCTURE =====")
+          print("Total source entries:", len(sources))
+          print("SourcesContent entries:", len(contents))
+          print("Non-empty source contents:",
+                sum(bool(x) for x in contents))
+
+          print("\n===== RELEVANT SOURCE PATHS =====")
+          pattern = re.compile(
+              r"supabase|auth|session|environment",
               re.IGNORECASE
           )
 
-          for source, content in zip(
-              data.get("sources", []),
-              data.get("sourcesContent", [])
-          ):
+          for source in sources:
+              if pattern.search(source):
+                  print(source)
+
+          print("\n===== MATCHES INSIDE SOURCE CONTENT =====")
+          found = False
+
+          for source, content in zip(sources, contents):
               if not content:
                   continue
 
               matches = [
                   (i, line.strip())
                   for i, line in enumerate(content.splitlines(), 1)
-                  if patterns.search(line)
+                  if pattern.search(line)
               ]
 
               if matches:
-                  print(f"\n===== SOURCE: {source} =====")
-                  for number, line in matches:
-                      print(f"{number}: {line[:300]}")
+                  found = True
+                  print("\nSOURCE:", source)
+                  for number, line in matches[:20]:
+                      print(f"{number}: {line[:250]}")
 
-          print("\n===== TRACE COMPLETE =====")
+          if not found:
+              print("No matching source content available.")
+
+          print("\n===== EXACT ERROR CHECK =====")
+          bundle_path = "/tmp/utvl-index.android.bundle"
+
+          with open(bundle_path, encoding="utf-8") as f:
+              bundle = f.read()
+
+          error = "Missing Supabase environment configuration"
+          print("Exact error present:", error in bundle)
+
+          print("\n===== BUNDLE TERM COUNTS =====")
+          for term in [
+              "supabase",
+              "createClient",
+              "getSupabaseClient",
+              "SUPABASE_URL",
+              "SUPABASE_ANON_KEY",
+              "SUPABASE_PUBLISHABLE_KEY"
+          ]:
+              print(f"{term}: {len(re.findall(re.escape(term), bundle, re.I))}")
+
+          print("\n===== INSPECTION COMPLETE =====")
           PY
