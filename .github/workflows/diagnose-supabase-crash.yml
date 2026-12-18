@@ -47,6 +47,22 @@ jobs:
             --sourcemap-output /tmp/utvl-index.android.bundle.map \
             --assets-dest /tmp/utvl-assets
 
+      - name: Inspect Crash Locations
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          path = "/tmp/utvl-index.android.bundle"
+
+          with open(path, encoding="utf-8") as f:
+              bundle = f.read()
+
+          for offset in [502540, 502399, 502298, 501848]:
+              print(f"\n===== BUNDLE LOCATION {offset} =====")
+              start = max(0, offset - 500)
+              end = min(len(bundle), offset + 500)
+              print(bundle[start:end])
+          PY
+
       - name: Locate Supabase Error in Bundle
         shell: bash
         run: |
