@@ -47,6 +47,16 @@ jobs:
           echo "$BUNDLE"
 
           unzip -p "$APK" "$BUNDLE" > /tmp/utvl-bundle
+          echo "===== BUNDLE FILE FORMAT ====="
+          file /tmp/utvl-bundle
+          echo "===== FIRST 32 BYTES ====="
+          xxd -l 32 /tmp/utvl-bundle
+          echo "===== EMBEDDED EXPO CONFIG ====="
+          unzip -p "$APK" assets/app.config | head -c 10000
+          echo
+          echo "===== BUNDLE STRING SCAN ====="
+          strings -n 4 /tmp/utvl-bundle | grep -i -C 3 \
+          -E 'supabase|environment configuration|createClient|EXPO_PUBLIC' || true
 
           echo "===== CRASH MESSAGE SEARCH ====="
           strings /tmp/utvl-bundle | grep -i -C 3 \
