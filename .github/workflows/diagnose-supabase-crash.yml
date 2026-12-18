@@ -1,0 +1,89 @@
+
+name: Diagnose UT-VL Supabase Startup Crash
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: mobile
+
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22.13.0"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Generate Diagnostic JavaScript Bundle
+        run: |
+          npx expo export:embed \
+            --platform android \
+            --dev false \
+            --entry-file node_modules/expo-router/entry.js \
+            --bundle-output /tmp/utvl-index.android.bundle \
+            --sourcemap-output /tmp/utvl-index.android.bundle.map \
+            --assets-dest /tmp/utvl-assets
+
+      - name: Locate Supabase Error in Bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "===== EXACT ERROR IN GENERATED BUNDLE ====="
+
+          grep -n -F \
+            "Missing Supabase environment configuration" \
+            /tmp/utvl-index.android.bundle || true
+
+          echo "===== SOURCE MAP REFERENCES ====="
+
+          python3 - <<'PY'
+          import json
+
+          path = "/tmp/utvl-index.android.bundle.map"
+
+          with open(path, encoding="utf-8") as f:
+              source_map = json.load(f)
+
+          sources = source_map.get("sources", [])
+          contents = source_map.get("sourcesContent", [])
+
+          found = False
+
+          for source, content in zip(sources, contents):
+              if content and (
+                  "Missing Supabase environment configuration" in content
+                  or "createClient(" in content
+              ):
+                  print("SOURCE:", source)
+
+                  if "Missing Supabase environment configuration" in content:
+                      print("MATCH: Exact startup error")
+                      found = True
+
+          if not found:
+              print("No exact error match found in source map.")
+          PY
+
+          echo "===== DIAGNOSTIC COMPLETE ====="
