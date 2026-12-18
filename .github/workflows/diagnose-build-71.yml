@@ -1,5 +1,5 @@
 
-name: Diagnose UT-VL Build 71
+name: UT-VL Startup Crash Investigation
 
 on:
   workflow_dispatch:
@@ -8,32 +8,32 @@ permissions:
   contents: read
 
 jobs:
-  diagnose:
+  investigate:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout exact Build 71 source
+      - name: Checkout Build 71 source
         uses: actions/checkout@v5
         with:
           ref: 4f39cfa1a74107bdf44596a32e5b3fc6e26faf03
 
-      - name: Identify the startup error source
+      - name: Inspect startup dependencies
         shell: bash
         run: |
           echo "===== CHECKED OUT COMMIT ====="
           git rev-parse HEAD
 
-          echo "===== EXACT ERROR MESSAGE ====="
-          git grep -n -I -F "Missing Supabase environment configuration." || true
+          echo "===== EXACT ERROR REFERENCES ====="
+          git grep -n -I -i "Missing Supabase environment configuration" || true
 
-          echo "===== SUPABASE CLIENT INITIALIZERS ====="
-          git grep -n -I -E "createClient\(|createSupabaseClient\(" -- '*.ts' '*.tsx' '*.js' '*.jsx' || true
+          echo "===== SUPABASE IMPORTS ====="
+          git grep -n -I -E "from ['\"].*supabase|require\(.*supabase" -- mobile || true
 
-          echo "===== SUPABASE ENVIRONMENT CHECKS ====="
-          git grep -n -I -E "SUPABASE_URL|SUPABASE_(ANON|PUBLISHABLE)_KEY|isSupabaseConfigured" -- '*.ts' '*.tsx' '*.js' '*.jsx' || true
+          echo "===== AUTH IMPORTS ====="
+          git grep -n -I -E "from ['\"].*auth|require\(.*auth" -- mobile/src || true
 
-          echo "===== EXPLICIT STARTUP THROWS ====="
-          git grep -n -I -E "throw new Error|Missing Supabase" -- mobile/src Src || true
+          echo "===== PACKAGE ENTRY CONFIGURATION ====="
+          cat mobile/package.json
 
-          echo "===== ROUTE AND ROOT LAYOUT IMPORTS ====="
-          git grep -n -I -E "^import .*from|^export .*from" -- mobile/src/app mobile/src/components || true
+          echo "===== EXPO CONFIGURATION ====="
+          find mobile -maxdepth 2 -type f \( -name "app.json" -o -name "app.config.js" -o -name "app.config.ts" \) -print
