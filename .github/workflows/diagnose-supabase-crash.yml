@@ -22,8 +22,10 @@ jobs:
       EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout Build 71 Source
         uses: actions/checkout@v5
+        with:
+          ref: 4f39cfa1a74107bdf44596a32e5b3fc6e26faf03
 
       - name: Setup Node
         uses: actions/setup-node@v5
