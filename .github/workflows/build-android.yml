@@ -77,7 +77,22 @@ jobs:
           else
             echo "No legacy initializer found at ../Src/lib/supabase.ts"
           fi
+          echo "===== AUTH MODULE ====="
+          cat src/auth.ts
 
+          echo "===== AUTH MODULE IMPORTS ====="
+          grep -RInE \
+            --include="*.ts" \
+            --include="*.tsx" \
+            "from ['\"](@/auth|.*auth)['\"]|require\(.*auth" \
+            src || true
+
+          echo "===== CRASH MESSAGE IN MOBILE SOURCE ====="
+          grep -RIn \
+            --include="*.ts" \
+            --include="*.tsx" \
+            "Missing Supabase environment configuration" \
+            src || true
           echo "===== DIAGNOSTIC COMPLETE ====="
           
       - name: Complete Supabase Diagnostics
