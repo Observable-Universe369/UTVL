@@ -95,6 +95,24 @@ jobs:
             src || true
           echo "===== DIAGNOSTIC COMPLETE ====="
           
+      - name: Trace App Startup Dependencies
+        run: |
+          echo "===== ALL AUTH AND SESSION REFERENCES ====="
+          grep -RInE \
+            --include="*.ts" \
+            --include="*.tsx" \
+            "AuthScreen|SessionProvider|SessionContext|supabase|from '@/lib/auth'|from '@/auth'" \
+            src || true
+
+          echo "===== TAB LAYOUT ====="
+          cat "src/app/(tabs)/_layout.tsx"
+
+          echo "===== HOME SCREEN ====="
+          cat "src/app/(tabs)/index.tsx"
+
+          echo "===== VIDEO SCREEN ====="
+          cat src/app/video.tsx
+
       - name: Complete Supabase Diagnostics
         run: |
           echo "Diagnostic completed successfully."
