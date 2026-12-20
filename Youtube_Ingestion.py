@@ -1638,7 +1638,7 @@ class YoutubeVideoIngestion:
         for field_name in required_fields:
             value = record.get(field_name)
             
-            if not isinstance(value,str) or not value[field].strip():
+            if not isinstance(value,str) or not value.strip():
                 raise ValueError(f"Missing or Invalid video field:{field_name}")
         
         published_value = record.get("published_at")
