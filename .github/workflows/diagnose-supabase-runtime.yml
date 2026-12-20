@@ -1,3 +1,4 @@
+
 name: Inspect UT-VL Supabase Runtime
 
 on:
@@ -8,8 +9,9 @@ permissions:
 
 jobs:
   inspect:
+    name: Inspect Build 81 Runtime
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
 
     defaults:
       run:
@@ -21,8 +23,10 @@ jobs:
       EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
 
     steps:
-      - name: Checkout Latest Source
+      - name: Checkout Build 81 Source
         uses: actions/checkout@v5
+        with:
+          ref: 475d2815ff59168c287ec35aefebf57b6a9aaddd
 
       - name: Setup Node
         uses: actions/setup-node@v5
@@ -32,46 +36,44 @@ jobs:
           cache-dependency-path: mobile/package-lock.json
 
       - name: Verify Environment Configuration
+        shell: bash
         run: |
+          echo "===== BUILD INFORMATION ====="
+          git -C .. rev-parse HEAD
+
+          echo ""
           echo "===== ENVIRONMENT CHECK ====="
 
-          if [ -n "$EXPO_PUBLIC_SUPABASE_URL" ]; then
-            echo "SUPABASE URL: PRESENT"
-          else
-            echo "SUPABASE URL: MISSING"
-          fi
-
-          if [ -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" ]; then
-            echo "PUBLISHABLE KEY: PRESENT"
-          else
-            echo "PUBLISHABLE KEY: MISSING"
-          fi
-
-          if [ -n "$EXPO_PUBLIC_SUPABASE_ANON_KEY" ]; then
-            echo "ANON KEY: PRESENT"
-          else
-            echo "ANON KEY: MISSING"
-          fi
+          for name in \
+            EXPO_PUBLIC_SUPABASE_URL \
+            EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY \
+            EXPO_PUBLIC_SUPABASE_ANON_KEY
+          do
+            if [ -n "${!name}" ]; then
+              echo "$name: PRESENT"
+            else
+              echo "$name: MISSING"
+            fi
+          done
 
       - name: Install Dependencies
         run: npm ci
 
       - name: Inspect Supabase Initializers
+        shell: bash
         run: |
           python3 - <<'PY'
           from pathlib import Path
 
-          roots = [
-              Path("src"),
-              Path("../Src"),
-          ]
+          roots = [Path("src"), Path("app")]
 
           terms = [
-              "createClient(",
+              "createClient",
               "Missing Supabase environment configuration",
               "EXPO_PUBLIC_SUPABASE_URL",
               "EXPO_PUBLIC_SUPABASE_ANON_KEY",
               "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+              "getSupabaseClient",
           ]
 
           print("===== SUPABASE SOURCE INSPECTION =====")
@@ -92,16 +94,15 @@ jobs:
                       continue
 
                   matches = [
-                      (i, line)
+                      (i, line.strip())
                       for i, line in enumerate(lines, 1)
                       if any(term in line for term in terms)
                   ]
 
                   if matches:
                       print(f"\nFILE: {path}")
-
                       for number, line in matches:
-                          print(f"{number}: {line.strip()}")
+                          print(f"{number}: {line[:300]}")
 
           print("\n===== SOURCE INSPECTION COMPLETE =====")
           PY
@@ -116,16 +117,25 @@ jobs:
             --sourcemap-output /tmp/utvl-runtime.map \
             --assets-dest /tmp/utvl-assets
 
-      - name: Inspect Generated Bundle
+      - name: Inspect Generated Bundle and Source Map
+        shell: bash
         run: |
           python3 - <<'PY'
+          import json
+          import re
           from pathlib import Path
 
-          path = Path("/tmp/utvl-runtime.bundle")
-          bundle = path.read_text(encoding="utf-8")
+          bundle_path = Path("/tmp/utvl-runtime.bundle")
+          map_path = Path("/tmp/utvl-runtime.map")
+
+          bundle = bundle_path.read_text(encoding="utf-8")
+
+          print("===== GENERATED BUNDLE INSPECTION =====")
+          print("Bundle size:", bundle_path.stat().st_size)
 
           terms = [
               "Missing Supabase environment configuration",
+              "Authentication is currently unavailable",
               "createClient",
               "getSupabaseClient",
               "SUPABASE_URL",
@@ -133,10 +143,68 @@ jobs:
               "SUPABASE_PUBLISHABLE_KEY",
           ]
 
-          print("===== GENERATED BUNDLE INSPECTION =====")
-
           for term in terms:
               print(f"{term}: {bundle.count(term)}")
 
+          print("\n===== SOURCE MAP STRUCTURE =====")
+
+          if not map_path.exists():
+              print("Source map not generated.")
+          else:
+              data = json.loads(
+                  map_path.read_text(encoding="utf-8")
+              )
+
+              sources = data.get("sources", [])
+              contents = data.get("sourcesContent", [])
+
+              print("Total source entries:", len(sources))
+              print("SourcesContent entries:", len(contents))
+              print(
+                  "Non-empty source contents:",
+                  sum(bool(x) for x in contents)
+              )
+
+              print("\n===== RELEVANT SOURCE PATHS =====")
+
+              pattern = re.compile(
+                  r"supabase|auth|session|environment",
+                  re.IGNORECASE
+              )
+
+              for source in sources:
+                  if pattern.search(source):
+                      print(source)
+
+              print("\n===== SOURCE CONTENT MATCHES =====")
+
+              for source, content in zip(sources, contents):
+                  if not content:
+                      continue
+
+                  matches = [
+                      (i, line.strip())
+                      for i, line in enumerate(
+                          content.splitlines(), 1
+                      )
+                      if pattern.search(line)
+                  ]
+
+                  if matches:
+                      print(f"\nSOURCE: {source}")
+
+                      for number, line in matches[:20]:
+                          print(f"{number}: {line[:300]}")
+
           print("\n===== INSPECTION COMPLETE =====")
           PY
+
+      - name: Upload Diagnostic Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: UTVL-Build81-Runtime-Diagnostics
+          path: |
+            /tmp/utvl-runtime.bundle
+            /tmp/utvl-runtime.map
+          if-no-files-found: warn
+          retention-days: 3
