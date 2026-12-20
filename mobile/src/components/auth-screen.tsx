@@ -10,6 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { router } from 'expo-router';
 
 import {
   utvlSignIn,
@@ -22,7 +23,8 @@ const COLORS = {
   border: '#252525',
   text: '#FFFFFF',
   secondary: '#A0A0A0',
-  accent: '#9B7BFF',
+  accent: '#FFFFFF',
+  error: '#FF8585',
 };
 
 export default function AuthScreen() {
@@ -33,56 +35,59 @@ export default function AuthScreen() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
 
-async function handleAuth() {
-  const cleanEmail = email.trim().toLowerCase();
+  async function handleAuth() {
+    const cleanEmail = email.trim().toLowerCase();
 
-  if (!cleanEmail || !password) {
-    setMessage('Please enter your email and password.');
-    return;
-  }
-
-  if (!isLogin && !confirmPassword) {
-    setMessage('Please confirm your password.');
-    return;
-  }
-
-  if (!isLogin && password !== confirmPassword) {
-    setMessage('Your passwords do not match.');
-    return;
-  }
-
-  if (password.length < 6) {
-    setMessage('Password must contain at least 6 characters.');
-    return;
-  }
-
-  setLoading(true);
-  setMessage('');
-
-  try {
-    if (isLogin) {
-      await utvlSignIn(cleanEmail, password);
-    } else {
-      const result = await utvlSignUp(cleanEmail, password);
-
-      if (result.requiresEmailConfirmation) {
-        setMessage(
-          'Account created. Please verify your email before signing in.'
-        );
-      } else {
-        setMessage('Your account has been created successfully.');
-      }
+    if (!cleanEmail || !password) {
+      setMessage('Please enter your email and password.');
+      return;
     }
-  } catch (error: unknown) {
-    setMessage(
-      error instanceof Error
-        ? error.message
-        : 'Authentication failed. Please try again.'
-    );
-  } finally {
-    setLoading(false);
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setMessage('Please enter a valid email address.');
+      return;
+    }
+
+    if (password.length < 6) {
+      setMessage('Password must contain at least 6 characters.');
+      return;
+    }
+
+    if (!isLogin && password !== confirmPassword) {
+      setMessage('Your passwords do not match.');
+      return;
+    }
+
+    setLoading(true);
+    setMessage('');
+
+    try {
+      if (isLogin) {
+        await utvlSignIn(cleanEmail, password);
+
+        router.replace('/(tabs)/profile');
+      } else {
+        const result = await utvlSignUp(cleanEmail, password);
+
+        if (result.requiresEmailConfirmation) {
+          setMessage(
+            'Account created. Please verify your email before signing in.'
+          );
+        } else {
+          router.replace('/(tabs)/profile');
+        }
+      }
+    } catch (error: unknown) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : 'Authentication failed. Please try again.'
+      );
+    } finally {
+      setLoading(false);
+    }
   }
-}
+
   return (
     <KeyboardAvoidingView
       style={styles.container}
@@ -97,7 +102,7 @@ async function handleAuth() {
 
         <View style={styles.headingContainer}>
           <Text style={styles.heading}>
-            {isLogin ? 'Welcome back.' : 'Begin your journey.'}
+            {isLogin ? 'Sign in.' : 'Begin your journey.'}
           </Text>
 
           <Text style={styles.subtitle}>
@@ -117,10 +122,14 @@ async function handleAuth() {
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
+            autoComplete="email"
+            textContentType="emailAddress"
             value={email}
             onChangeText={setEmail}
             editable={!loading}
-          />          
+            returnKeyType="next"
+          />
+
           <Text style={styles.label}>PASSWORD</Text>
 
           <TextInput
@@ -128,9 +137,16 @@ async function handleAuth() {
             placeholder="Enter your password"
             placeholderTextColor="#666666"
             secureTextEntry
+            autoCapitalize="none"
+            autoComplete={isLogin ? 'current-password' : 'new-password'}
+            textContentType={isLogin ? 'password' : 'newPassword'}
             value={password}
             onChangeText={setPassword}
             editable={!loading}
+            returnKeyType={isLogin ? 'done' : 'next'}
+            onSubmitEditing={() => {
+              if (isLogin) handleAuth();
+            }}
           />
 
           {!isLogin && (
@@ -142,25 +158,32 @@ async function handleAuth() {
                 placeholder="Confirm your password"
                 placeholderTextColor="#666666"
                 secureTextEntry
+                autoCapitalize="none"
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
                 editable={!loading}
+                returnKeyType="done"
+                onSubmitEditing={handleAuth}
               />
             </>
           )}
 
-
           {!!message && (
-            <Text style={styles.message}>{message}</Text>
+            <Text style={styles.message}>
+              {message}
+            </Text>
           )}
 
           <Pressable
-            style={[styles.primaryButton, loading && styles.disabled]}
+            style={[
+              styles.primaryButton,
+              loading && styles.disabled,
+            ]}
             onPress={handleAuth}
             disabled={loading}
           >
             {loading ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color="#000000" />
             ) : (
               <Text style={styles.buttonText}>
                 {isLogin ? 'Sign In' : 'Create Account'}
@@ -176,10 +199,11 @@ async function handleAuth() {
             </Text>
 
             <Pressable
-              onPress={() => 
-                {setIsLogin(!isLogin);
-                 setMessage('');
-                 setConfirmPassword('');
+              onPress={() => {
+                setIsLogin(!isLogin);
+                setMessage('');
+                setPassword('');
+                setConfirmPassword('');
               }}
               disabled={loading}
             >
@@ -188,6 +212,14 @@ async function handleAuth() {
               </Text>
             </Pressable>
           </View>
+
+          <Pressable
+            style={styles.backButton}
+            onPress={() => router.back()}
+            disabled={loading}
+          >
+            <Text style={styles.backText}>Go back</Text>
+          </Pressable>
         </View>
       </View>
     </KeyboardAvoidingView>
@@ -253,7 +285,7 @@ const styles = StyleSheet.create({
     height: 54,
   },
   message: {
-    color: '#FF8585',
+    color: COLORS.error,
     fontSize: 13,
     lineHeight: 19,
     marginTop: 6,
@@ -270,7 +302,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   buttonText: {
-    color: '#FFFFFF',
+    color: '#000000',
     fontSize: 15,
     fontWeight: '700',
   },
@@ -284,8 +316,17 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   switchAction: {
-    color: COLORS.accent,
+    color: COLORS.text,
     fontSize: 13,
     fontWeight: '700',
+  },
+  backButton: {
+    alignItems: 'center',
+    marginTop: 24,
+    padding: 10,
+  },
+  backText: {
+    color: COLORS.secondary,
+    fontSize: 12,
   },
 });
