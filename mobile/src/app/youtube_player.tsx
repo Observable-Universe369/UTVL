@@ -1,11 +1,16 @@
+import React, {
+  useCallback,
+  useEffect,
+  useState,
+} from 'react';
 
-import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+
 import { WebView } from 'react-native-webview';
 
 const APP_ORIGIN =
@@ -119,7 +124,7 @@ function createPlayerHtml(videoId: string): string {
               videoId: VIDEO_ID,
 
               playerVars: {
-                autoplay: 0,
+                autoplay: 1,
                 playsinline: 1,
                 controls: 1,
                 rel: 0,
@@ -134,6 +139,9 @@ function createPlayerHtml(videoId: string): string {
                   });
 
                   startProgressTracking();
+
+                  // Request playback immediately after initialization.
+                  player.playVideo();
                 },
 
                 onStateChange: function(event) {
@@ -142,7 +150,8 @@ function createPlayerHtml(videoId: string): string {
                     '0': 'ended',
                     '1': 'playing',
                     '2': 'paused',
-                    '3': 'buffering'
+                    '3': 'buffering',
+                    '5': 'unstarted'
                   };
 
                   send('state', {
@@ -248,7 +257,7 @@ export default function YouTubePlayer({
 
             onError?.(
               messages[data.errorCode ?? -1] ??
-                `YouTube playback error (${data.errorCode}).`
+                \`YouTube playback error (\${data.errorCode}).\`
             );
 
             break;
@@ -286,10 +295,10 @@ export default function YouTubePlayer({
         javaScriptEnabled
         domStorageEnabled
         allowsInlineMediaPlayback
-        mediaPlaybackRequiresUserAction
+        mediaPlaybackRequiresUserAction={false}
         allowsFullscreenVideo
         mixedContentMode="never"
-        originWhitelist={['*']}
+        originWhitelist={['https://*', 'http://*']}
         onMessage={handleMessage}
         onError={() => {
           setReady(true);
@@ -321,7 +330,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#000000',
   },
   loading: {
-    ...StyleSheet.absoluteFill,
+    ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#000000',
@@ -342,7 +351,6 @@ const styles = StyleSheet.create({
   errorText: {
     color: '#FFFFFF',
     fontSize: 13,
-    textAlign:'center',
+    textAlign: 'center',
   },
-})
-    
+});
