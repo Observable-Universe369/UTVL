@@ -1049,11 +1049,7 @@ class YoutubeVideoIngestion:
         """
         self.database=database
 
-        self.api_key= (
-            api_key 
-            if api_key is not None
-            else get_api_key()
-        )
+        self.api_key= (api_key if api_key is not None else get_api_key())
 
         if not isinstance(self.api_key,str) or not self.api_key.strip():
             raise ValueError(
