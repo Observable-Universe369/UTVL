@@ -17,6 +17,11 @@ import {
 
 import { WebView } from 'react-native-webview';
 
+// Work around WebView type-resolution incompatibility.
+// The runtime component remains the official WebView.
+const NativeWebView =
+  WebView as unknown as React.ComponentType<any>;
+
 const APP_ORIGIN =
   'https://utvl-edge-api.irraakfinance.workers.dev';
 
@@ -25,6 +30,7 @@ const COLORS = {
   text: '#FFFFFF',
   secondary: '#929292',
   error: '#FF6666',
+  border: '#252525',
 };
 
 type PlayerState =
@@ -47,8 +53,7 @@ type PlayerEvent =
       type: 'error';
       code: number;
       message: string;
-    }
-  | { type: 'api_error'; message: string };
+    };
 
 type Props = {
   videoId: string;
@@ -68,49 +73,41 @@ function createPlayerHtml(videoId: string): string {
   return `<!DOCTYPE html>
 <html>
 <head>
-  <meta charset="UTF-8"/>
+<meta charset="UTF-8"/>
+<meta name="viewport"
+content="width=device-width,initial-scale=1,maximum-scale=1"/>
+<meta name="referrer" content="strict-origin-when-cross-origin"/>
 
-  <meta
-    name="viewport"
-    content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"
-  />
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
 
-  <meta
-    name="referrer"
-    content="strict-origin-when-cross-origin"
-  />
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
 
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+#player {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
 
-    html, body {
-      width: 100%;
-      height: 100%;
-      background: #000;
-      overflow: hidden;
-    }
-
-    #player {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-    }
-
-    iframe {
-      width: 100%;
-      height: 100%;
-      border: 0;
-    }
-  </style>
+iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+</style>
 </head>
 
 <body>
-
 <div id="player"></div>
 
 <script>
@@ -125,17 +122,17 @@ function createPlayerHtml(videoId: string): string {
   let initializationTimer = null;
   let destroyed = false;
   let readySent = false;
+  let errorSent = false;
 
-  function send(type, payload) {
+  function send(data) {
     if (destroyed) return;
 
     try {
-      window.ReactNativeWebView.postMessage(
-        JSON.stringify({
-          type: type,
-          ...payload
-        })
-      );
+      if (window.ReactNativeWebView) {
+        window.ReactNativeWebView.postMessage(
+          JSON.stringify(data)
+        );
+      }
     } catch (_) {}
   }
 
@@ -153,25 +150,25 @@ function createPlayerHtml(videoId: string): string {
       if (!player || destroyed) return;
 
       try {
-        const duration = player.getDuration();
-        const currentTime = player.getCurrentTime();
-
-        if (Number.isFinite(duration)) {
-          send('progress', {
-            currentTime: currentTime || 0,
-            duration: duration || 0
-          });
-        }
+        send({
+          type: 'progress',
+          currentTime: player.getCurrentTime() || 0,
+          duration: player.getDuration() || 0
+        });
       } catch (_) {
         stopProgress();
       }
-    }, 3000);
+    }, 2000);
   }
 
   function fail(code, message) {
+    if (errorSent || destroyed) return;
+
+    errorSent = true;
     stopProgress();
 
-    send('error', {
+    send({
+      type: 'error',
       code: code,
       message: message
     });
@@ -206,7 +203,7 @@ function createPlayerHtml(videoId: string): string {
               initializationTimer = null;
             }
 
-            send('ready', {});
+            send({ type: 'ready' });
           },
 
           onStateChange: function (event) {
@@ -222,7 +219,8 @@ function createPlayerHtml(videoId: string): string {
             const state =
               states[String(event.data)] || 'unstarted';
 
-            send('state', {
+            send({
+              type: 'state',
               state: state
             });
 
@@ -238,9 +236,9 @@ function createPlayerHtml(videoId: string): string {
               2: 'Invalid YouTube video ID.',
               5: 'YouTube HTML5 playback error.',
               100: 'Video unavailable or private.',
-              101: 'Embedding is disabled by the video owner.',
-              150: 'Embedding is disabled by the video owner.',
-              153: 'YouTube could not identify the embedding application.'
+              101: 'Video owner has disabled embedding.',
+              150: 'Video owner has disabled embedding.',
+              153: 'YouTube could not verify the embedding application.'
             };
 
             fail(
@@ -251,36 +249,29 @@ function createPlayerHtml(videoId: string): string {
           }
         }
       });
-    } catch (error) {
+    } catch (_) {
       fail(-1, 'Player initialization failed.');
     }
   };
 
   initializationTimer = setTimeout(function () {
-    if (!readySent) {
-      fail(
-        -4,
-        'YouTube player initialization timed out.'
-      );
+    if (!readySent && !destroyed) {
+      fail(-4, 'YouTube player initialization timed out.');
     }
-  }, 20000);
+  }, 25000);
 
   const api = document.createElement('script');
 
   api.src = 'https://www.youtube.com/iframe_api';
 
   api.onerror = function () {
-    fail(
-      -1,
-      'Unable to load the YouTube IFrame API.'
-    );
+    fail(-1, 'Unable to load YouTube player API.');
   };
 
   document.head.appendChild(api);
 
   window.addEventListener('beforeunload', function () {
     destroyed = true;
-
     stopProgress();
 
     if (initializationTimer !== null) {
@@ -296,7 +287,6 @@ function createPlayerHtml(videoId: string): string {
 
 })();
 </script>
-
 </body>
 </html>`;
 }
@@ -308,12 +298,14 @@ function YouTubePlayerComponent({
   onProgress,
   onError,
 }: Props) {
-  const webViewRef = useRef<WebView>(null);
+  const webViewRef = useRef<any>(null);
 
   const [ready, setReady] = useState(false);
-  const [loadingError, setLoadingError] = useState<string | null>(null);
+  const [loadingError, setLoadingError] =
+    useState<string | null>(null);
 
-  const validVideoId = /^[a-zA-Z0-9_-]{11}$/.test(videoId);
+  const validVideoId =
+    /^[a-zA-Z0-9_-]{11}$/.test(videoId);
 
   const html = useMemo(
     () => createPlayerHtml(videoId),
@@ -323,6 +315,10 @@ function YouTubePlayerComponent({
   useEffect(() => {
     setReady(false);
     setLoadingError(null);
+
+    return () => {
+      webViewRef.current = null;
+    };
   }, [videoId]);
 
   const handleMessage = useCallback(
@@ -353,18 +349,15 @@ function YouTubePlayerComponent({
           case 'error':
             setReady(true);
             setLoadingError(data.message);
+            onStateChange?.('error');
             onError?.(data.code, data.message);
-            break;
-
-          case 'api_error':
-            setReady(true);
-            setLoadingError(data.message);
-            onError?.(-1, data.message);
             break;
         }
       } catch {
-        setLoadingError('Invalid player communication.');
-        onError?.(-5, 'Invalid player communication.');
+        const message = 'Invalid player communication.';
+
+        setLoadingError(message);
+        onError?.(-5, message);
       }
     },
     [onReady, onStateChange, onProgress, onError]
@@ -372,13 +365,11 @@ function YouTubePlayerComponent({
 
   const handleWebViewError = useCallback(
     () => {
-      setReady(true);
-      setLoadingError('Unable to load the video player.');
+      const message = 'Unable to load the video player.';
 
-      onError?.(
-        -2,
-        'Unable to load the video player.'
-      );
+      setReady(true);
+      setLoadingError(message);
+      onError?.(-2, message);
     },
     [onError]
   );
@@ -395,7 +386,7 @@ function YouTubePlayerComponent({
 
   return (
     <View style={styles.container}>
-      <WebView
+      <NativeWebView
         ref={webViewRef}
         key={videoId}
         source={{
@@ -404,11 +395,11 @@ function YouTubePlayerComponent({
         }}
         style={styles.webview}
         containerStyle={styles.webview}
-        javaScriptEnabled
-        domStorageEnabled
-        allowsInlineMediaPlayback
+        javaScriptEnabled={true}
+        domStorageEnabled={true}
+        allowsInlineMediaPlayback={true}
         mediaPlaybackRequiresUserAction={false}
-        allowsFullscreenVideo
+        allowsFullscreenVideo={true}
         mixedContentMode="always"
         originWhitelist={['*']}
         onMessage={handleMessage}
@@ -416,17 +407,24 @@ function YouTubePlayerComponent({
         onHttpError={handleWebViewError}
         setSupportMultipleWindows={false}
         javaScriptCanOpenWindowsAutomatically={false}
-        cacheEnabled
+        cacheEnabled={true}
         pullToRefreshEnabled={false}
         showsHorizontalScrollIndicator={false}
         showsVerticalScrollIndicator={false}
+        bounces={false}
+        overScrollMode="never"
+        scrollEnabled={false}
+        startInLoadingState={false}
       />
 
       {!ready && !loadingError && (
-        <View style={styles.loading}>
+        <View
+          pointerEvents="none"
+          style={styles.loading}
+        >
           <ActivityIndicator
             size="large"
-            color="#FFFFFF"
+            color={COLORS.text}
           />
 
           <Text style={styles.loadingText}>
@@ -462,7 +460,7 @@ const styles = StyleSheet.create({
   },
 
   loading: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: COLORS.background,
     alignItems: 'center',
     justifyContent: 'center',
@@ -475,7 +473,7 @@ const styles = StyleSheet.create({
   },
 
   errorOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: COLORS.background,
     alignItems: 'center',
     justifyContent: 'center',
