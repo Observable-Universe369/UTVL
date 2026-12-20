@@ -1049,22 +1049,18 @@ class YoutubeVideoIngestion:
             discover videos or start ingestion automatically.
         """
         self.database=database
-
-        self.api_key= (api_key if api_key is not None else get_api_key())
+        self.api_key  = api_key if api_key is not None else get_api_key()
+        self.timeout = float(timeout)
 
         if not isinstance(self.api_key,str) or not self.api_key.strip():
             raise ValueError(
                 "Configure the Youtube_API_Key environment variable."
             )
-        self.api_key=self.api_key.strip()
-
         if  isinstance(timeout,bool) or not isinstance(timeout,(int,float)):
             raise TypeError("The Timeout must be positive correted value. ")
 
         if not math.isfinite(timeout) or timeout<=0:
             raise ValueError("Time must be positive and finite.")
-
-        self.timeout = float(timeout)
 
     def get_video(self,video_id:str,source:ContentSource=ContentSource.YOUTUBE)->dict|None:
         """
