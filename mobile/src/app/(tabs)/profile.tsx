@@ -1,7 +1,8 @@
 
-
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
+  Alert,
   StatusBar,
   StyleSheet,
   Text,
@@ -9,6 +10,11 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import type { Session } from '@supabase/supabase-js';
+
+import { supabase } from '@/lib/supabase';
+import { utvlSignOut } from '@/lib/auth';
 
 const C = {
   background: '#000000',
@@ -19,6 +25,63 @@ const C = {
 };
 
 export default function ProfileScreen() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [signingOut, setSigningOut] = useState(false);
+
+  useEffect(() => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+
+    let mounted = true;
+
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!mounted) return;
+
+      if (error) {
+        console.error('Session restoration failed:', error.message);
+      }
+
+      setSession(data.session);
+      setLoading(false);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!mounted) return;
+
+      setSession(nextSession);
+      setLoading(false);
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  async function handleSignOut() {
+    try {
+      setSigningOut(true);
+      await utvlSignOut();
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'Unable to sign out. Please try again.';
+
+      Alert.alert('Sign out failed', message);
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
+  const email = session?.user.email ?? '';
+  const avatarLetter = email ? email.charAt(0).toUpperCase() : 'U';
+
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="light-content" />
@@ -30,35 +93,72 @@ export default function ProfileScreen() {
 
       <View style={styles.profile}>
         <View style={styles.avatar}>
-          <Text style={styles.avatarText}>U</Text>
+          <Text style={styles.avatarText}>{avatarLetter}</Text>
         </View>
-        <Text style={styles.title}>Your profile</Text>
-        <Text style={styles.subtitle}>
-          Your UT-VL account and preferences.
+
+        <Text style={styles.title}>
+          {session ? 'Your account' : 'Your profile'}
         </Text>
+
+        {loading ? (
+          <ActivityIndicator
+            color={C.white}
+            style={styles.loader}
+          />
+        ) : (
+          <Text style={styles.subtitle}>
+            {session
+              ? email
+              : 'Sign in to access your UT-VL account.'}
+          </Text>
+        )}
+
+        {!loading && (
+          <TouchableOpacity
+            style={styles.authButton}
+            onPress={() => {
+              if (session) {
+                handleSignOut();
+              } else {
+                router.push('/auth');
+              }
+            }}
+            disabled={signingOut}
+            activeOpacity={0.8}
+          >
+            {signingOut ? (
+              <ActivityIndicator color={C.white} />
+            ) : (
+              <Text style={styles.authButtonText}>
+                {session ? 'Sign out' : 'Sign in'}
+              </Text>
+            )}
+          </TouchableOpacity>
+        )}
       </View>
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>ACCOUNT</Text>
 
-        <TouchableOpacity style={styles.item}>
+        <View style={styles.item}>
           <Text style={styles.itemTitle}>Personal information</Text>
           <Text style={styles.arrow}>›</Text>
-        </TouchableOpacity>
+        </View>
 
-        <TouchableOpacity style={styles.item}>
+        <View style={styles.item}>
           <Text style={styles.itemTitle}>Preferences</Text>
           <Text style={styles.arrow}>›</Text>
-        </TouchableOpacity>
+        </View>
 
-        <TouchableOpacity style={styles.item}>
+        <View style={styles.item}>
           <Text style={styles.itemTitle}>Privacy and security</Text>
           <Text style={styles.arrow}>›</Text>
-        </TouchableOpacity>
+        </View>
       </View>
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>ABOUT UT-VL</Text>
+
         <View style={styles.item}>
           <Text style={styles.itemTitle}>Version</Text>
           <Text style={styles.value}>1.0.0</Text>
@@ -117,6 +217,27 @@ const styles = StyleSheet.create({
     color: C.muted,
     fontSize: 12,
     marginTop: 7,
+    textAlign: 'center',
+  },
+  loader: {
+    marginTop: 12,
+  },
+  authButton: {
+    minWidth: 130,
+    minHeight: 44,
+    backgroundColor: C.surface,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+    marginTop: 20,
+  },
+  authButtonText: {
+    color: C.white,
+    fontSize: 13,
+    fontWeight: '700',
   },
   section: {
     marginTop: 16,
