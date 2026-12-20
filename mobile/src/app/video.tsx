@@ -28,7 +28,6 @@ import {
   saveVideo,
   removeSavedVideo,
   subscribeSavedVideos,
-  type SavedVideo,
 } from '../lib/saved-videos';
 
 const C = {
@@ -98,7 +97,17 @@ export default function VideoScreen() {
   const [saveError, setSaveError] =
     useState<string | null>(null);
 
-  // Synchronize saved status with the persistent library.
+  // Reset player UI when the video changes.
+
+  useEffect(() => {
+    setPlayerReady(false);
+    setPlayerError(null);
+    setPlayerState('unstarted');
+    setRetryCount(0);
+    setDescriptionExpanded(false);
+  }, [videoId]);
+
+  // Synchronize saved status with persistent library.
 
   useEffect(() => {
     let active = true;
@@ -152,7 +161,6 @@ export default function VideoScreen() {
     setPlayerReady(false);
     setPlayerError(null);
     setPlayerState('unstarted');
-
     setRetryCount((count) => count + 1);
   }, []);
 
@@ -169,13 +177,12 @@ export default function VideoScreen() {
   );
 
   const handlePlayerError = useCallback(
-    (error: unknown) => {
+    (code: number, message: string) => {
       setPlayerReady(false);
+      setPlayerState('error');
 
       setPlayerError(
-        typeof error === 'string'
-          ? error
-          : 'Unable to play this video. Please try again.'
+        `Player error ${code}: ${message}`
       );
     },
     []
@@ -229,8 +236,6 @@ export default function VideoScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="light-content" />
 
-      {/* HEADER */}
-
       <View style={styles.header}>
         <Pressable
           onPress={goBack}
@@ -252,8 +257,6 @@ export default function VideoScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* VIDEO PLAYER */}
-
         <View style={styles.playerContainer}>
           {videoId ? (
             <YouTubePlayer
@@ -274,25 +277,7 @@ export default function VideoScreen() {
               </Text>
             </View>
           )}
-
-          {!playerReady && !playerError && videoId ? (
-            <View
-              pointerEvents="none"
-              style={styles.loadingOverlay}
-            >
-              <ActivityIndicator
-                size="large"
-                color="#FFFFFF"
-              />
-
-              <Text style={styles.loadingText}>
-                Preparing video...
-              </Text>
-            </View>
-          ) : null}
         </View>
-
-        {/* VIDEO INFORMATION */}
 
         <View style={styles.content}>
           <View style={styles.statusRow}>
@@ -311,8 +296,6 @@ export default function VideoScreen() {
               {statusLabel}
             </Text>
           </View>
-
-          {/* PLAYBACK ERROR */}
 
           {playerError ? (
             <View style={styles.errorContainer}>
@@ -335,8 +318,6 @@ export default function VideoScreen() {
             </View>
           ) : null}
 
-          {/* TITLE */}
-
           <Text style={styles.title}>
             {title}
           </Text>
@@ -344,8 +325,6 @@ export default function VideoScreen() {
           <Text style={styles.channel}>
             {channel}
           </Text>
-
-          {/* SAVE BUTTON */}
 
           <Pressable
             style={[
@@ -379,8 +358,6 @@ export default function VideoScreen() {
               {saveError}
             </Text>
           ) : null}
-
-          {/* DESCRIPTION */}
 
           {description ? (
             <View style={styles.descriptionContainer}>
@@ -472,19 +449,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#080808',
     overflow: 'hidden',
     justifyContent: 'center',
-  },
-
-  loadingOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: '#080808',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  loadingText: {
-    color: C.secondary,
-    marginTop: 12,
-    fontSize: 13,
   },
 
   playerMessage: {
