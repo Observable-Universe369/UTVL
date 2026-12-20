@@ -1006,7 +1006,7 @@ class YoutubeVideoIngestion:
     def __init__(
         self,
         database,
-        appi_key:str|None=None
+        api_key:str|None=None,
         timeout:float=15.0
     ):    
         """
