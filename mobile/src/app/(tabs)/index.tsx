@@ -1,5 +1,6 @@
 
 import React, {
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -38,16 +39,176 @@ const API_BASE =
 
 const PAGE_SIZE = 20;
 
-const CATEGORIES = [
-  'For You',
-  'Artificial Intelligence',
-  'Science',
-  'Technology',
-  'Business',
-  'Finance',
-  'Mathematics',
-  'Physics',
-];
+const CATEGORY_TERMS: Record<string, string[]> = {
+  'For You': [],
+
+  'Artificial Intelligence': [
+    'artificial intelligence', 'machine learning',
+    'deep learning', 'neural network',
+    'generative ai', 'large language model',
+    'computer vision', 'natural language processing',
+    'reinforcement learning', 'robotics',
+    'ai', 'ml',
+  ],
+
+  Science: [
+    'science', 'biology', 'chemistry',
+    'astronomy', 'neuroscience', 'scientific',
+    'microbiology', 'genetics', 'biotechnology',
+  ],
+
+  Technology: [
+    'technology', 'computer', 'programming',
+    'software', 'hardware', 'cybersecurity',
+    'electronics', 'robotics', 'innovation',
+  ],
+
+  'Computer Science': [
+    'computer science', 'algorithms',
+    'data structures', 'database',
+    'operating systems', 'computer architecture',
+    'compiler', 'distributed systems',
+  ],
+
+  Business: [
+    'business', 'entrepreneurship',
+    'startup', 'management',
+    'marketing', 'leadership',
+    'business strategy', 'economics',
+  ],
+
+  Finance: [
+    'finance', 'financial', 'stock market',
+    'investing', 'investment', 'money',
+    'banking', 'accounting', 'personal finance',
+    'financial literacy',
+  ],
+
+  Mathematics: [
+    'mathematics', 'mathematical',
+    'algebra', 'calculus', 'geometry',
+    'statistics', 'probability',
+    'linear algebra', 'number theory',
+    'discrete mathematics',
+  ],
+
+  Physics: [
+    'physics', 'quantum', 'mechanics',
+    'cosmology', 'relativity',
+    'astrophysics', 'thermodynamics',
+    'electromagnetism', 'particle physics',
+  ],
+
+  Engineering: [
+    'engineering', 'mechanical engineering',
+    'electrical engineering', 'civil engineering',
+    'aerospace engineering', 'chemical engineering',
+    'structural engineering',
+  ],
+
+  History: [
+    'history', 'ancient history',
+    'world history', 'civilization',
+    'historical', 'archaeology',
+  ],
+
+  Geography: [
+    'geography', 'geopolitics',
+    'earth science', 'cartography',
+    'climate', 'geology',
+  ],
+
+  Psychology: [
+    'psychology', 'cognitive science',
+    'behavioral science', 'human behavior',
+    'neuroscience', 'memory', 'learning science',
+  ],
+
+  Philosophy: [
+    'philosophy', 'ethics',
+    'epistemology', 'logic',
+    'metaphysics', 'critical thinking',
+  ],
+
+  Education: [
+    'education', 'learning',
+    'teaching', 'study techniques',
+    'study skills', 'pedagogy',
+  ],
+
+  Environment: [
+    'environment', 'ecology',
+    'sustainability', 'climate change',
+    'renewable energy', 'biodiversity',
+  ],
+
+  'Health & Medicine': [
+    'medicine', 'medical science',
+    'human anatomy', 'physiology',
+    'public health', 'health science',
+    'epidemiology',
+  ],
+
+  'Design & Creativity': [
+    'design', 'graphic design',
+    'product design', 'architecture',
+    'creative thinking', 'typography',
+    'user experience', 'ui design',
+  ],
+
+  'Law & Society': [
+    'law', 'legal system',
+    'constitutional law', 'sociology',
+    'political science', 'civics',
+    'social science',
+  ],
+
+  Literature: [
+    'literature', 'poetry',
+    'fiction', 'novel',
+    'storytelling', 'writing',
+    'linguistics',
+  ],
+
+  Language: [
+    'language', 'linguistics',
+    'grammar', 'phonetics',
+    'communication', 'language learning',
+  ],
+
+  'Space & Astronomy': [
+    'astronomy', 'space exploration',
+    'planetary science', 'black hole',
+    'solar system', 'space science',
+    'exoplanet',
+  ],
+
+  'Data Science': [
+    'data science', 'data analysis',
+    'data visualization', 'big data',
+    'data mining', 'predictive analytics',
+  ],
+
+  'Quantum Computing': [
+    'quantum computing', 'quantum computer',
+    'qubit', 'quantum algorithm',
+    'quantum information',
+  ],
+
+  'Energy & Materials': [
+    'energy science', 'battery technology',
+    'nanotechnology', 'materials science',
+    'semiconductor', 'nuclear energy',
+  ],
+
+  'Personal Development': [
+    'personal development', 'productivity',
+    'time management', 'decision making',
+    'problem solving', 'communication skills',
+  ],
+};
+
+const CATEGORIES = Object.keys(CATEGORY_TERMS);
 
 type Video = {
   video_id?: string;
@@ -86,6 +247,20 @@ type FeedResponse = {
     nextOffset: number | null;
   };
 };
+
+function normalize(value: unknown): string {
+  return String(value || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function containsTerm(text: string, term: string): boolean {
+  const normalizedText = ` ${normalize(text)} `;
+  const normalizedTerm = ` ${normalize(term)} `;
+
+  return normalizedText.includes(normalizedTerm);
+}
 
 function getVideoId(video: Video): string | null {
   const directId = video.video_id || video.id;
@@ -152,97 +327,33 @@ function formatDuration(video: Video): string {
     return `${minutes}:${String(remainingSeconds).padStart(2, '0')}`;
   }
 
-  if (video.duration != null) {
-    return String(video.duration);
-  }
+  return video.duration != null ? String(video.duration) : '';
+}
 
-  return '';
+function getSearchableText(video: Video): string {
+  return [
+    video.title,
+    video.description,
+    video.channel_name,
+    video.creator,
+    video.category,
+    video.language,
+    Array.isArray(video.topics)
+      ? video.topics.join(' ')
+      : video.topics,
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 function matchesCategory(video: Video, selected: string): boolean {
   if (selected === 'For You') return true;
 
-  const category = (video.category || '').toLowerCase();
-  const title = (video.title || '').toLowerCase();
-  const description = (video.description || '').toLowerCase();
+  const terms = CATEGORY_TERMS[selected] || [selected];
 
-  const topics = Array.isArray(video.topics)
-    ? video.topics.join(' ').toLowerCase()
-    : String(video.topics || '').toLowerCase();
+  const searchable = getSearchableText(video);
 
-  const searchable = `${category} ${topics} ${title} ${description}`;
-
-  const categoryTerms: Record<string, string[]> = {
-    'Artificial Intelligence': [
-      'artificial intelligence',
-      'machine learning',
-      'deep learning',
-      'neural network',
-      'generative ai',
-      'ai',
-      'ml',
-    ],
-    Science: [
-      'science',
-      'biology',
-      'chemistry',
-      'astronomy',
-      'scientific',
-    ],
-    Technology: [
-      'technology',
-      'computer',
-      'programming',
-      'software',
-      'engineering',
-      'robotics',
-    ],
-    Business: [
-      'business',
-      'entrepreneurship',
-      'startup',
-      'management',
-      'economics',
-    ],
-    Finance: [
-      'finance',
-      'financial',
-      'stock market',
-      'investing',
-      'investment',
-      'money',
-    ],
-    Mathematics: [
-      'mathematics',
-      'mathematical',
-      'math',
-      'algebra',
-      'calculus',
-      'geometry',
-    ],
-    Physics: [
-      'physics',
-      'quantum',
-      'mechanics',
-      'cosmology',
-      'relativity',
-      'astrophysics',
-    ],
-  };
-
-  const terms = categoryTerms[selected] || [selected.toLowerCase()];
-
-  return terms.some(term => {
-    if (term === 'ai' || term === 'ml' || term === 'math') {
-      return (
-        category === term ||
-        topics.split(/[\s,]+/).includes(term) ||
-        title.split(/[\s,]+/).includes(term)
-      );
-    }
-
-    return searchable.includes(term);
-  });
+  return terms.some(term => containsTerm(searchable, term));
 }
 
 export default function HomeScreen() {
@@ -273,11 +384,12 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(true);
 
-  const videosRef = useRef<Video[]>([]);
   const loadingRef = useRef(false);
   const hasMoreRef = useRef(true);
   const nextOffsetRef = useRef(0);
+  const videosRef = useRef<Video[]>([]);
 
   const loadVideos = useCallback(async (reset = false) => {
     if (loadingRef.current) return;
@@ -331,9 +443,12 @@ export default function HomeScreen() {
       videosRef.current = uniqueVideos;
       setVideos(uniqueVideos);
 
-      hasMoreRef.current =
+      const more =
         data.pagination?.hasMore ??
         incoming.length === PAGE_SIZE;
+
+      hasMoreRef.current = more;
+      setHasMore(more);
 
       nextOffsetRef.current =
         data.pagination?.nextOffset ??
@@ -358,33 +473,18 @@ export default function HomeScreen() {
   }, [loadVideos]);
 
   const filteredVideos = useMemo(() => {
-    const query = search.trim().toLowerCase();
+    const query = normalize(search);
 
     return videos.filter(video => {
-      const searchable = [
-        video.title,
-        video.description,
-        video.channel_name,
-        video.creator,
-        video.category,
-        video.language,
-        Array.isArray(video.topics)
-          ? video.topics.join(' ')
-          : video.topics,
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
+      const searchable = normalize(getSearchableText(video));
 
       const matchesSearch =
         !query || searchable.includes(query);
 
-      const matchesSelectedCategory = matchesCategory(
-        video,
-        activeCategory
+      return (
+        matchesSearch &&
+        matchesCategory(video, activeCategory)
       );
-
-      return matchesSearch && matchesSelectedCategory;
     });
   }, [videos, search, activeCategory]);
 
@@ -463,7 +563,7 @@ export default function HomeScreen() {
               </View>
             </View>
 
-            {duration.length > 0 && (
+            {!!duration && (
               <View style={styles.duration}>
                 <Text style={styles.durationText}>{duration}</Text>
               </View>
@@ -567,7 +667,6 @@ export default function HomeScreen() {
     </View>
   ), [search, activeCategory]);
 
-  // Keep the header element stable while the search value changes.
   const header = useMemo(
     () => renderHeader(),
     [renderHeader]
@@ -615,10 +714,10 @@ export default function HomeScreen() {
         <Text style={styles.emptySubtitle}>
           {videos.length === 0
             ? 'Approved videos will appear here when available.'
-            : 'Try another search or load more videos.'}
+            : 'Try another search or category.'}
         </Text>
 
-        {hasMoreRef.current && videos.length > 0 && (
+        {hasMore && videos.length > 0 && (
           <Pressable
             style={styles.retryButton}
             onPress={() => loadVideos(false)}
@@ -634,7 +733,7 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#000000" />
+      <StatusBar barStyle="light-content" animated={false} />
 
       <FlatList
         key={`feed-${numColumns}`}
@@ -683,7 +782,7 @@ export default function HomeScreen() {
               <Text style={styles.errorText}>{error}</Text>
             )}
 
-            {!hasMoreRef.current && videos.length > 0 && (
+            {!hasMore && videos.length > 0 && (
               <View style={styles.endOfFeed}>
                 <View style={styles.endLine} />
                 <Text style={styles.endText}>UT·VL</Text>
