@@ -835,7 +835,8 @@ class IONEXDatabase:
         self,
         updates:dict,
         video_id:str,
-        source:ContentSource=ContentSource.YOUTUBE)->bool:
+        source:ContentSource=ContentSource.YOUTUBE
+    )->bool:
         """
         Update permitted metadata fields of an existing video
         in the IONEX PostgreSQL database.
@@ -924,7 +925,7 @@ class IONEXDatabase:
                 if values[field] is not None and not isinstance(values[field], str):
                     raise TypeError(f"{field} must be a string.")
            
-                if field in ("title", "channel_name") and not values.strip():
+                if field in ("title", "channel_name") and not values[field].strip():
                     raise ValueError(f"{field} cannot be empty.")
 
             if field in ("usefulness_score", "relevance_score", "quality_score"):
