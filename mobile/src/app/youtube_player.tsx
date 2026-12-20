@@ -1,5 +1,12 @@
 
-import React, { useCallback, useMemo, useRef } from 'react';
+import React, {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import {
   ActivityIndicator,
@@ -10,7 +17,15 @@ import {
 
 import { WebView } from 'react-native-webview';
 
-const APP_ORIGIN = 'https://utvl-edge-api.irraakfinance.workers.dev';
+const APP_ORIGIN =
+  'https://utvl-edge-api.irraakfinance.workers.dev';
+
+const COLORS = {
+  background: '#000000',
+  text: '#FFFFFF',
+  secondary: '#929292',
+  error: '#FF6666',
+};
 
 type PlayerState =
   | 'unstarted'
@@ -23,42 +38,60 @@ type PlayerState =
 type PlayerEvent =
   | { type: 'ready' }
   | { type: 'state'; state: PlayerState }
-  | { type: 'progress'; currentTime: number; duration: number }
-  | { type: 'error'; code: number; message?: string };
+  | {
+      type: 'progress';
+      currentTime: number;
+      duration: number;
+    }
+  | {
+      type: 'error';
+      code: number;
+      message: string;
+    }
+  | { type: 'api_error'; message: string };
 
-type YouTubePlayerProps = {
+type Props = {
   videoId: string;
   onReady?: () => void;
   onStateChange?: (state: PlayerState) => void;
-  onProgress?: (currentTime: number, duration: number) => void;
+  onProgress?: (
+    currentTime: number,
+    duration: number
+  ) => void;
   onError?: (code: number, message: string) => void;
 };
 
-function createPlayerHtml(videoId: string) {
-  const safeVideoId = JSON.stringify(videoId);
+function createPlayerHtml(videoId: string): string {
+  const safeId = JSON.stringify(videoId);
+  const safeOrigin = JSON.stringify(APP_ORIGIN);
 
   return `<!DOCTYPE html>
 <html>
 <head>
+  <meta charset="UTF-8"/>
+
   <meta
     name="viewport"
-    content="width=device-width, initial-scale=1, maximum-scale=1"
+    content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"
   />
-  <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta charset="utf-8" />
+
+  <meta
+    name="referrer"
+    content="strict-origin-when-cross-origin"
+  />
 
   <style>
     * {
+      box-sizing: border-box;
       margin: 0;
       padding: 0;
-      box-sizing: border-box;
     }
 
     html, body {
       width: 100%;
       height: 100%;
-      overflow: hidden;
       background: #000;
+      overflow: hidden;
     }
 
     #player {
@@ -71,67 +104,109 @@ function createPlayerHtml(videoId: string) {
     iframe {
       width: 100%;
       height: 100%;
+      border: 0;
     }
   </style>
 </head>
 
 <body>
-  <div id="player"></div>
 
-  <script>
-    const VIDEO_ID = ${safeVideoId};
+<div id="player"></div>
 
-    let player = null;
-    let progressTimer = null;
+<script>
+(function () {
+  'use strict';
 
-    function send(data) {
-      if (
-        window.ReactNativeWebView &&
-        window.ReactNativeWebView.postMessage
-      ) {
-        window.ReactNativeWebView.postMessage(
-          JSON.stringify(data)
-        );
+  const VIDEO_ID = ${safeId};
+  const APP_ORIGIN = ${safeOrigin};
+
+  let player = null;
+  let progressTimer = null;
+  let initializationTimer = null;
+  let destroyed = false;
+  let readySent = false;
+
+  function send(type, payload) {
+    if (destroyed) return;
+
+    try {
+      window.ReactNativeWebView.postMessage(
+        JSON.stringify({
+          type: type,
+          ...payload
+        })
+      );
+    } catch (_) {}
+  }
+
+  function stopProgress() {
+    if (progressTimer !== null) {
+      clearInterval(progressTimer);
+      progressTimer = null;
+    }
+  }
+
+  function startProgress() {
+    stopProgress();
+
+    progressTimer = setInterval(function () {
+      if (!player || destroyed) return;
+
+      try {
+        const duration = player.getDuration();
+        const currentTime = player.getCurrentTime();
+
+        if (Number.isFinite(duration)) {
+          send('progress', {
+            currentTime: currentTime || 0,
+            duration: duration || 0
+          });
+        }
+      } catch (_) {
+        stopProgress();
       }
-    }
+    }, 3000);
+  }
 
-    function stopProgress() {
-      if (progressTimer) {
-        clearInterval(progressTimer);
-        progressTimer = null;
-      }
-    }
+  function fail(code, message) {
+    stopProgress();
 
-    function startProgress() {
-      stopProgress();
+    send('error', {
+      code: code,
+      message: message
+    });
+  }
 
-      progressTimer = setInterval(() => {
-        if (!player || !player.getCurrentTime) return;
+  window.onYouTubeIframeAPIReady = function () {
+    if (destroyed || player) return;
 
-        send({
-          type: 'progress',
-          currentTime: player.getCurrentTime() || 0,
-          duration: player.getDuration() || 0
-        });
-      }, 1000);
-    }
-
-    function onYouTubeIframeAPIReady() {
+    try {
       player = new YT.Player('player', {
+        width: '100%',
+        height: '100%',
         videoId: VIDEO_ID,
 
         playerVars: {
           autoplay: 1,
-          controls: 1,
           playsinline: 1,
+          controls: 1,
           rel: 0,
           enablejsapi: 1,
-          origin: ${JSON.stringify(APP_ORIGIN)}
+          origin: APP_ORIGIN
         },
 
         events: {
           onReady: function () {
-            send({ type: 'ready' });
+            if (destroyed || readySent) return;
+
+            readySent = true;
+
+            if (initializationTimer !== null) {
+              clearTimeout(initializationTimer);
+              initializationTimer = null;
+            }
+
+            send('ready', {});
           },
 
           onStateChange: function (event) {
@@ -140,13 +215,14 @@ function createPlayerHtml(videoId: string) {
               '0': 'ended',
               '1': 'playing',
               '2': 'paused',
-              '3': 'buffering'
+              '3': 'buffering',
+              '5': 'unstarted'
             };
 
-            const state = states[String(event.data)] || 'unstarted';
+            const state =
+              states[String(event.data)] || 'unstarted';
 
-            send({
-              type: 'state',
+            send('state', {
               state: state
             });
 
@@ -158,56 +234,108 @@ function createPlayerHtml(videoId: string) {
           },
 
           onError: function (event) {
-            stopProgress();
-
             const messages = {
               2: 'Invalid YouTube video ID.',
-              5: 'The video cannot be played in the HTML5 player.',
-              100: 'The video is unavailable or has been removed.',
-              101: 'The video owner does not allow embedded playback.',
-              150: 'The video owner does not allow embedded playback.',
-              153: 'YouTube could not verify the embedding application.'
+              5: 'YouTube HTML5 playback error.',
+              100: 'Video unavailable or private.',
+              101: 'Embedding is disabled by the video owner.',
+              150: 'Embedding is disabled by the video owner.',
+              153: 'YouTube could not identify the embedding application.'
             };
 
-            send({
-              type: 'error',
-              code: event.data,
-              message: messages[event.data] || 'YouTube playback failed.'
-            });
+            fail(
+              event.data,
+              messages[event.data] ||
+                'YouTube playback failed.'
+            );
           }
         }
       });
+    } catch (error) {
+      fail(-1, 'Player initialization failed.');
+    }
+  };
+
+  initializationTimer = setTimeout(function () {
+    if (!readySent) {
+      fail(
+        -4,
+        'YouTube player initialization timed out.'
+      );
+    }
+  }, 20000);
+
+  const api = document.createElement('script');
+
+  api.src = 'https://www.youtube.com/iframe_api';
+
+  api.onerror = function () {
+    fail(
+      -1,
+      'Unable to load the YouTube IFrame API.'
+    );
+  };
+
+  document.head.appendChild(api);
+
+  window.addEventListener('beforeunload', function () {
+    destroyed = true;
+
+    stopProgress();
+
+    if (initializationTimer !== null) {
+      clearTimeout(initializationTimer);
     }
 
-    window.addEventListener('beforeunload', stopProgress);
-  </script>
+    if (player && player.destroy) {
+      try {
+        player.destroy();
+      } catch (_) {}
+    }
+  });
 
-  <script src="https://www.youtube.com/iframe_api"></script>
+})();
+</script>
+
 </body>
 </html>`;
 }
 
-export function YouTubePlayer({
+function YouTubePlayerComponent({
   videoId,
   onReady,
   onStateChange,
   onProgress,
   onError,
-}: YouTubePlayerProps) {
+}: Props) {
   const webViewRef = useRef<WebView>(null);
+
+  const [ready, setReady] = useState(false);
+  const [loadingError, setLoadingError] = useState<string | null>(null);
+
+  const validVideoId = /^[a-zA-Z0-9_-]{11}$/.test(videoId);
 
   const html = useMemo(
     () => createPlayerHtml(videoId),
     [videoId]
   );
 
+  useEffect(() => {
+    setReady(false);
+    setLoadingError(null);
+  }, [videoId]);
+
   const handleMessage = useCallback(
     (event: any) => {
       try {
-        const data = JSON.parse(event.nativeEvent.data) as PlayerEvent;
+        const data = JSON.parse(
+          event.nativeEvent.data
+        ) as PlayerEvent;
 
         switch (data.type) {
           case 'ready':
+            setReady(true);
+            setLoadingError(null);
             onReady?.();
             break;
 
@@ -223,28 +351,43 @@ export function YouTubePlayer({
             break;
 
           case 'error':
-            onError?.(
-              data.code,
-              data.message || 'YouTube playback failed.'
-            );
+            setReady(true);
+            setLoadingError(data.message);
+            onError?.(data.code, data.message);
+            break;
+
+          case 'api_error':
+            setReady(true);
+            setLoadingError(data.message);
+            onError?.(-1, data.message);
             break;
         }
       } catch {
-        onError?.(-1, 'Invalid player response.');
+        setLoadingError('Invalid player communication.');
+        onError?.(-5, 'Invalid player communication.');
       }
     },
     [onReady, onStateChange, onProgress, onError]
   );
 
-  const handleWebViewError = useCallback(() => {
-    onError?.(-2, 'The video player could not load.');
-  }, [onError]);
+  const handleWebViewError = useCallback(
+    () => {
+      setReady(true);
+      setLoadingError('Unable to load the video player.');
 
-  if (!videoId || !/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
+      onError?.(
+        -2,
+        'Unable to load the video player.'
+      );
+    },
+    [onError]
+  );
+
+  if (!validVideoId) {
     return (
-      <View style={styles.errorContainer}>
-        <Text style={styles.errorText}>
-          Invalid video.
+      <View style={styles.message}>
+        <Text style={styles.error}>
+          Invalid YouTube video ID.
         </Text>
       </View>
     );
@@ -254,9 +397,10 @@ export function YouTubePlayer({
     <View style={styles.container}>
       <WebView
         ref={webViewRef}
+        key={videoId}
         source={{
           html,
-          baseUrl: `${APP_ORIGIN}/`,
+          baseUrl: APP_ORIGIN + '/',
         }}
         style={styles.webview}
         containerStyle={styles.webview}
@@ -265,56 +409,90 @@ export function YouTubePlayer({
         allowsInlineMediaPlayback
         mediaPlaybackRequiresUserAction={false}
         allowsFullscreenVideo
-        mixedContentMode="never"
-        originWhitelist={['https://*']}
+        mixedContentMode="always"
+        originWhitelist={['*']}
         onMessage={handleMessage}
         onError={handleWebViewError}
-        onHttpError={() => {
-          onError?.(-3, 'The player encountered a network error.');
-        }}
+        onHttpError={handleWebViewError}
         setSupportMultipleWindows={false}
         javaScriptCanOpenWindowsAutomatically={false}
-        startInLoadingState
-        renderLoading={() => (
-          <View style={styles.loading}>
-            <ActivityIndicator color="#FFFFFF" size="large" />
-          </View>
-        )}
+        cacheEnabled
+        pullToRefreshEnabled={false}
+        showsHorizontalScrollIndicator={false}
+        showsVerticalScrollIndicator={false}
       />
+
+      {!ready && !loadingError && (
+        <View style={styles.loading}>
+          <ActivityIndicator
+            size="large"
+            color="#FFFFFF"
+          />
+
+          <Text style={styles.loadingText}>
+            Preparing your video...
+          </Text>
+        </View>
+      )}
+
+      {!!loadingError && (
+        <View style={styles.errorOverlay}>
+          <Text style={styles.error}>
+            {loadingError}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }
+
+export default memo(YouTubePlayerComponent);
 
 const styles = StyleSheet.create({
   container: {
     width: '100%',
     aspectRatio: 16 / 9,
-    backgroundColor: '#000000',
+    backgroundColor: COLORS.background,
     overflow: 'hidden',
   },
 
   webview: {
     flex: 1,
-    backgroundColor: '#000000',
+    backgroundColor: COLORS.background,
   },
 
   loading: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: '#000000',
+    backgroundColor: COLORS.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
-  errorContainer: {
+  loadingText: {
+    color: COLORS.secondary,
+    fontSize: 13,
+    marginTop: 12,
+  },
+
+  errorOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: COLORS.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+  },
+
+  message: {
     width: '100%',
     aspectRatio: 16 / 9,
-    backgroundColor: '#000000',
+    backgroundColor: COLORS.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
-  errorText: {
-    color: '#FFFFFF',
-    fontSize: 14,
+  error: {
+    color: COLORS.error,
+    fontSize: 13,
+    textAlign: 'center',
   },
 });
