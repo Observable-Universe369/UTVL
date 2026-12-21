@@ -1,5 +1,4 @@
-
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -8,7 +7,6 @@ import {
   Modal,
   Platform,
   Pressable,
-  RefreshControl,
   SafeAreaView,
   ScrollView,
   StatusBar,
@@ -18,212 +16,83 @@ import {
   View,
 } from 'react-native';
 
-import { supabase } from '../../../lib/supabase';
-
-const API_BASE =
-  'https://utvl-edge-api.irraakfinance.workers.dev';
-
-const POST_TYPES = [
-  { id: 'discussion', label: 'Discussion' },
-  { id: 'question', label: 'Question' },
-  { id: 'idea', label: 'Idea' },
-  { id: 'announcement', label: 'Announcement' },
-] as const;
-
 type PostType = 'discussion' | 'question' | 'idea' | 'announcement';
 
-interface CommunityPost {
-  post_id: string;
-  author_id: string;
+interface Comment {
+  id: string;
+  author: string;
   content: string;
-  post_type: PostType;
-  visibility: string;
-  created_at: string;
-  updated_at: string;
-  comment_count: number;
-  reaction_count: number;
-  like_count: number;
-  has_reacted: boolean;
-  is_bookmarked: boolean;
+  time: string;
+  replies: Comment[];
 }
 
-interface CommunityComment {
-  comment_id: string;
-  post_id: string;
-  author_id: string;
-  parent_comment_id: string | null;
+interface Post {
+  id: string;
+  author: string;
+  initials: string;
   content: string;
-  created_at: string;
-  updated_at: string;
+  type: PostType;
+  time: string;
+  likes: number;
+  comments: Comment[];
+  liked: boolean;
+  saved: boolean;
 }
 
-interface ApiResponse<T> {
-  success: boolean;
-  error?: string;
-  [key: string]: any;
-}
+const TYPES: { id: PostType | 'all'; label: string }[] = [
+  { id: 'all', label: 'All posts' },
+  { id: 'discussion', label: 'Discussions' },
+  { id: 'question', label: 'Questions' },
+  { id: 'idea', label: 'Ideas' },
+  { id: 'announcement', label: 'Announcements' },
+];
 
-async function getAccessToken(): Promise<string | null> {
-  if (!supabase) return null;
+const INITIAL_POSTS: Post[] = [
+  {
+    id: '1',
+    author: 'UT-VL Community',
+    initials: 'U',
+    content:
+      'Welcome to the UT-VL Community. Share what you are learning, ask meaningful questions, exchange ideas and build something valuable together.',
+    type: 'announcement',
+    time: 'Welcome',
+    likes: 0,
+    comments: [],
+    liked: false,
+    saved: false,
+  },
+];
 
-  const { data, error } = await supabase.auth.getSession();
-
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  return data.session?.access_token ?? null;
-}
-
-async function apiRequest<T>(
-  path: string,
-  options: RequestInit = {},
-  authenticated = false
-): Promise<ApiResponse<T>> {
-  const token = authenticated ? await getAccessToken() : null;
-
-  if (authenticated && !token) {
-    throw new Error('Please sign in to continue.');
-  }
-
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options.headers,
-    },
-  });
-
-  let result: ApiResponse<T>;
-
-  try {
-    result = await response.json();
-  } catch {
-    throw new Error('The server returned an invalid response.');
-  }
-
-  if (!response.ok || !result.success) {
-    throw new Error(result.error || `Request failed (${response.status}).`);
-  }
-
-  return result;
-}
-
-function formatDate(value: string): string {
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) return '';
-
-  const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
-
-  if (seconds < 60) return 'Just now';
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
-  if (seconds < 604800) return `${Math.floor(seconds / 86400)}d ago`;
-
-  return date.toLocaleDateString();
-}
-
-function getTypeLabel(type: PostType): string {
-  return POST_TYPES.find(item => item.id === type)?.label ?? 'Discussion';
-}
+const typeLabel = (type: PostType) =>
+  TYPES.find(item => item.id === type)?.label ?? 'Discussion';
 
 export default function CommunityScreen() {
-  const [posts, setPosts] = useState<CommunityPost[]>([]);
+  const [posts, setPosts] = useState<Post[]>(INITIAL_POSTS);
+  const [filter, setFilter] = useState<PostType | 'all'>('all');
   const [selectedType, setSelectedType] =
     useState<PostType>('discussion');
 
   const [composerText, setComposerText] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [posting, setPosting] = useState(false);
-  const [activeAction, setActiveAction] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-
-  const [commentsVisible, setCommentsVisible] = useState(false);
-  const [selectedPost, setSelectedPost] = useState<CommunityPost | null>(null);
-  const [comments, setComments] = useState<CommunityComment[]>([]);
-  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentsPostId, setCommentsPostId] = useState<string | null>(null);
   const [commentText, setCommentText] = useState('');
-  const [commenting, setCommenting] = useState(false);
 
-  const [nextOffset, setNextOffset] = useState(0);
-  const [hasMore, setHasMore] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const [optionsPostId, setOptionsPostId] = useState<string | null>(null);
+  const [posting, setPosting] = useState(false);
 
-  const loadPosts = useCallback(async (reset = false) => {
-    if (!reset && (!hasMore || loadingMore)) return;
+  const visiblePosts = useMemo(
+    () =>
+      filter === 'all'
+        ? posts
+        : posts.filter(post => post.type === filter),
+    [posts, filter]
+  );
 
-    try {
-      if (reset) {
-        setLoading(true);
-      } else {
-        setLoadingMore(true);
-      }
+  const selectedPost = posts.find(post => post.id === commentsPostId);
+  const optionsPost = posts.find(post => post.id === optionsPostId);
 
-      const offset = reset ? 0 : nextOffset;
-
-      const result = await apiRequest<CommunityPost[]>(
-        `/api/community/posts?limit=20&offset=${offset}`
-      );
-
-      const newPosts = result.posts ?? [];
-
-      setPosts(previous => {
-        if (reset) return newPosts;
-
-        const existingIds = new Set(previous.map(post => post.post_id));
-        return [
-          ...previous,
-          ...newPosts.filter(post => !existingIds.has(post.post_id)),
-        ];
-      });
-
-      const pagination = result.pagination;
-
-      setNextOffset(pagination?.nextOffset ?? offset + newPosts.length);
-      setHasMore(pagination?.hasMore ?? newPosts.length === 20);
-    } catch (error) {
-      Alert.alert(
-        'Community unavailable',
-        error instanceof Error ? error.message : 'Unable to load posts.'
-      );
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-      setLoadingMore(false);
-    }
-  }, [hasMore, loadingMore, nextOffset]);
-
-  useEffect(() => {
-    loadPosts(true);
-
-    if (!supabase) return;
-
-    supabase.auth.getUser().then(({ data }) => {
-      setCurrentUserId(data.user?.id ?? null);
-    });
-
-    const { data: listener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setCurrentUserId(session?.user?.id ?? null);
-      }
-    );
-
-    return () => listener.subscription.unsubscribe();
-  }, []);
-
-  const refresh = () => {
-    setRefreshing(true);
-    setHasMore(true);
-    setNextOffset(0);
-    loadPosts(true);
-  };
-
-  const createPost = async () => {
+  const publishPost = () => {
     const content = composerText.trim();
 
     if (!content) {
@@ -232,283 +101,190 @@ export default function CommunityScreen() {
     }
 
     if (content.length > 10000) {
-      Alert.alert('Post too long', 'Maximum post length is 10,000 characters.');
+      Alert.alert('Post too long', 'Maximum length is 10,000 characters.');
       return;
     }
 
-    if (!supabase || !currentUserId) {
-      Alert.alert('Sign in required', 'Sign in to publish a community post.');
-      return;
+    setPosting(true);
+
+    if (editingId) {
+      setPosts(previous =>
+        previous.map(post =>
+          post.id === editingId ? { ...post, content } : post
+        )
+      );
+      setEditingId(null);
+    } else {
+      const newPost: Post = {
+        id: Date.now().toString(),
+        author: 'You',
+        initials: 'Y',
+        content,
+        type: selectedType,
+        time: 'Just now',
+        likes: 0,
+        comments: [],
+        liked: false,
+        saved: false,
+      };
+
+      setPosts(previous => [newPost, ...previous]);
     }
 
-    try {
-      setPosting(true);
-
-      await apiRequest<CommunityPost>(
-        '/api/community/posts',
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            content,
-            post_type: selectedType,
-          }),
-        },
-        true
-      );
-
-      setComposerText('');
-      setSelectedType('discussion');
-
-      setHasMore(true);
-      setNextOffset(0);
-      await loadPosts(true);
-
-    } catch (error) {
-      Alert.alert(
-        'Could not publish',
-        error instanceof Error ? error.message : 'Please try again.'
-      );
-    } finally {
-      setPosting(false);
-    }
+    setComposerText('');
+    setSelectedType('discussion');
+    setPosting(false);
   };
 
-  const toggleReaction = async (post: CommunityPost) => {
-    if (!currentUserId) {
-      Alert.alert('Sign in required', 'Sign in to react to posts.');
-      return;
-    }
-
-    const actionKey = `reaction-${post.post_id}`;
-    if (activeAction) return;
-
-    setActiveAction(actionKey);
-
-    setPosts(previous => previous.map(item =>
-      item.post_id === post.post_id
-        ? {
-            ...item,
-            has_reacted: !item.has_reacted,
-            reaction_count: Math.max(
-              0,
-              item.reaction_count + (item.has_reacted ? -1 : 1)
-            ),
-            like_count: Math.max(
-              0,
-              item.like_count + (item.has_reacted ? -1 : 1)
-            ),
-          }
-        : item
-    ));
-
-    try {
-      await apiRequest(
-        `/api/community/posts/${post.post_id}/reactions`,
-        {
-          method: post.has_reacted ? 'DELETE' : 'POST',
-          ...(post.has_reacted
-            ? {}
-            : {
-                body: JSON.stringify({ reaction_type: 'like' }),
-              }),
-        },
-        true
-      );
-    } catch (error) {
-      await loadPosts(true);
-      Alert.alert(
-        'Reaction failed',
-        error instanceof Error ? error.message : 'Please try again.'
-      );
-    } finally {
-      setActiveAction(null);
-    }
-  };
-
-  const toggleBookmark = async (post: CommunityPost) => {
-    if (!currentUserId) {
-      Alert.alert('Sign in required', 'Sign in to save posts.');
-      return;
-    }
-
-    const actionKey = `bookmark-${post.post_id}`;
-    if (activeAction) return;
-
-    setActiveAction(actionKey);
-
-    setPosts(previous => previous.map(item =>
-      item.post_id === post.post_id
-        ? { ...item, is_bookmarked: !item.is_bookmarked }
-        : item
-    ));
-
-    try {
-      await apiRequest(
-        `/api/community/posts/${post.post_id}/bookmarks`,
-        {
-          method: post.is_bookmarked ? 'DELETE' : 'POST',
-        },
-        true
-      );
-    } catch (error) {
-      await loadPosts(true);
-      Alert.alert(
-        'Bookmark failed',
-        error instanceof Error ? error.message : 'Please try again.'
-      );
-    } finally {
-      setActiveAction(null);
-    }
-  };
-
-  const openComments = async (post: CommunityPost) => {
-    setSelectedPost(post);
-    setComments([]);
-    setCommentText('');
-    setCommentsVisible(true);
-    setCommentsLoading(true);
-
-    try {
-      const result = await apiRequest<CommunityComment[]>(
-        `/api/community/posts/${post.post_id}/comments?limit=50&offset=0`
-      );
-
-      setComments(result.comments ?? []);
-    } catch (error) {
-      Alert.alert(
-        'Comments unavailable',
-        error instanceof Error ? error.message : 'Unable to load comments.'
-      );
-    } finally {
-      setCommentsLoading(false);
-    }
-  };
-
-  const submitComment = async () => {
-    if (!selectedPost || !commentText.trim()) return;
-
-    if (!currentUserId) {
-      Alert.alert('Sign in required', 'Sign in to comment.');
-      return;
-    }
-
-    if (commentText.trim().length > 5000) {
-      Alert.alert('Comment too long', 'Maximum comment length is 5,000 characters.');
-      return;
-    }
-
-    try {
-      setCommenting(true);
-
-      const result = await apiRequest<CommunityComment>(
-        `/api/community/posts/${selectedPost.post_id}/comments`,
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            content: commentText.trim(),
-            parent_comment_id: null,
-          }),
-        },
-        true
-      );
-
-      if (result.comment) {
-        setComments(previous => [...previous, result.comment!]);
-
-        setPosts(previous => previous.map(post =>
-          post.post_id === selectedPost.post_id
-            ? { ...post, comment_count: post.comment_count + 1 }
-            : post
-        ));
-      }
-
-      setCommentText('');
-    } catch (error) {
-      Alert.alert(
-        'Comment failed',
-        error instanceof Error ? error.message : 'Please try again.'
-      );
-    } finally {
-      setCommenting(false);
-    }
-  };
-
-  const renderPost = ({ item }: { item: CommunityPost }) => {
-    const ownPost = currentUserId === item.author_id;
-
-    return (
-      <View style={styles.postCard}>
-        <View style={styles.postHeader}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>U</Text>
-          </View>
-
-          <View style={styles.authorInfo}>
-            <Text style={styles.authorName}>
-              {ownPost ? 'You' : `Member ${item.author_id.slice(0, 6)}`}
-            </Text>
-            <Text style={styles.postDate}>
-              {formatDate(item.created_at)}
-            </Text>
-          </View>
-
-          <View style={styles.typeBadge}>
-            <Text style={styles.typeBadgeText}>
-              {getTypeLabel(item.post_type)}
-            </Text>
-          </View>
-        </View>
-
-        <Text style={styles.postContent}>{item.content}</Text>
-
-        <View style={styles.postStats}>
-          <Text style={styles.statText}>
-            {item.reaction_count} reactions
-          </Text>
-          <Text style={styles.statText}>
-            {item.comment_count} comments
-          </Text>
-        </View>
-
-        <View style={styles.actionDivider} />
-
-        <View style={styles.postActions}>
-          <Pressable
-            style={styles.actionButton}
-            onPress={() => toggleReaction(item)}
-            disabled={activeAction !== null}
-          >
-            <Text style={[
-              styles.actionText,
-              item.has_reacted && styles.activeActionText,
-            ]}>
-              {item.has_reacted ? '♥  Liked' : '♡  Like'}
-            </Text>
-          </Pressable>
-
-          <Pressable
-            style={styles.actionButton}
-            onPress={() => openComments(item)}
-          >
-            <Text style={styles.actionText}>◯  Comment</Text>
-          </Pressable>
-
-          <Pressable
-            style={styles.actionButton}
-            onPress={() => toggleBookmark(item)}
-            disabled={activeAction !== null}
-          >
-            <Text style={[
-              styles.actionText,
-              item.is_bookmarked && styles.activeActionText,
-            ]}>
-              {item.is_bookmarked ? '◆  Saved' : '◇  Save'}
-            </Text>
-          </Pressable>
-        </View>
-      </View>
+  const toggleLike = (id: string) => {
+    setPosts(previous =>
+      previous.map(post =>
+        post.id === id
+          ? {
+              ...post,
+              liked: !post.liked,
+              likes: Math.max(0, post.likes + (post.liked ? -1 : 1)),
+            }
+          : post
+      )
     );
   };
+
+  const toggleSave = (id: string) => {
+    setPosts(previous =>
+      previous.map(post =>
+        post.id === id ? { ...post, saved: !post.saved } : post
+      )
+    );
+  };
+
+  const sendComment = () => {
+    const content = commentText.trim();
+
+    if (!content || !commentsPostId) return;
+
+    const newComment: Comment = {
+      id: Date.now().toString(),
+      author: 'You',
+      content,
+      time: 'Just now',
+      replies: [],
+    };
+
+    setPosts(previous =>
+      previous.map(post =>
+        post.id === commentsPostId
+          ? { ...post, comments: [...post.comments, newComment] }
+          : post
+      )
+    );
+
+    setCommentText('');
+  };
+
+  const editPost = (post: Post) => {
+    setComposerText(post.content);
+    setSelectedType(post.type);
+    setEditingId(post.id);
+    setOptionsPostId(null);
+    setFilter('all');
+  };
+
+  const deletePost = (id: string) => {
+    Alert.alert('Delete post', 'Delete this post from the local preview?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          setPosts(previous => previous.filter(post => post.id !== id));
+          setOptionsPostId(null);
+        },
+      },
+    ]);
+  };
+
+  const reportPost = () => {
+    setOptionsPostId(null);
+    Alert.alert(
+      'Report',
+      'This is a UI preview. Report submission is not connected.'
+    );
+  };
+
+  const renderPost = ({ item }: { item: Post }) => (
+    <View style={styles.postCard}>
+      <View style={styles.postHeader}>
+        <View style={styles.avatar}>
+          <Text style={styles.avatarText}>{item.initials}</Text>
+        </View>
+
+        <View style={styles.authorInfo}>
+          <Text style={styles.authorName}>{item.author}</Text>
+          <Text style={styles.postTime}>{item.time}</Text>
+        </View>
+
+        <View style={styles.typeBadge}>
+          <Text style={styles.typeBadgeText}>
+            {typeLabel(item.type)}
+          </Text>
+        </View>
+
+        <Pressable
+          style={styles.moreButton}
+          onPress={() => setOptionsPostId(item.id)}
+        >
+          <Text style={styles.moreText}>•••</Text>
+        </Pressable>
+      </View>
+
+      <Text style={styles.postContent}>{item.content}</Text>
+
+      <View style={styles.postStats}>
+        <Text style={styles.statText}>
+          {item.likes} likes
+        </Text>
+        <Text style={styles.statText}>
+          {item.comments.length} comments
+        </Text>
+      </View>
+
+      <View style={styles.divider} />
+
+      <View style={styles.actions}>
+        <Pressable
+          style={styles.actionButton}
+          onPress={() => toggleLike(item.id)}
+        >
+          <Text style={[
+            styles.actionText,
+            item.liked && styles.activeText,
+          ]}>
+            {item.liked ? '♥  Liked' : '♡  Like'}
+          </Text>
+        </Pressable>
+
+        <Pressable
+          style={styles.actionButton}
+          onPress={() => setCommentsPostId(item.id)}
+        >
+          <Text style={styles.actionText}>◯  Comment</Text>
+        </Pressable>
+
+        <Pressable
+          style={styles.actionButton}
+          onPress={() => toggleSave(item.id)}
+        >
+          <Text style={[
+            styles.actionText,
+            item.saved && styles.activeText,
+          ]}>
+            {item.saved ? '◆  Saved' : '◇  Save'}
+          </Text>
+        </Pressable>
+      </View>
+    </View>
+  );
 
   return (
     <SafeAreaView style={styles.container}>
@@ -522,59 +298,60 @@ export default function CommunityScreen() {
           </Text>
         </View>
 
-        <View style={styles.headerIndicator}>
-          <View style={styles.onlineDot} />
-          <Text style={styles.headerIndicatorText}>Community</Text>
+        <View style={styles.headerMark}>
+          <Text style={styles.headerMarkText}>UT-VL</Text>
         </View>
       </View>
 
       <FlatList
-        data={posts}
-        keyExtractor={item => item.post_id}
+        data={visiblePosts}
+        keyExtractor={item => item.id}
         renderItem={renderPost}
-        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.feedContent}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={refresh}
-            tintColor="#FFFFFF"
-          />
-        }
-        onEndReached={() => {
-          if (hasMore && !loading && !loadingMore) {
-            loadPosts(false);
-          }
-        }}
-        onEndReachedThreshold={0.5}
         ListHeaderComponent={
           <View>
             <View style={styles.intro}>
               <Text style={styles.introTitle}>
-                A space for ideas and progress.
+                Ideas become possibilities.
               </Text>
               <Text style={styles.introDescription}>
-                Share what you're learning, ask questions and exchange ideas
-                with the community.
+                Learn together, ask questions, share progress and
+                turn meaningful ideas into real work.
               </Text>
             </View>
 
             <View style={styles.composer}>
-              <Text style={styles.composerTitle}>Create a post</Text>
+              <View style={styles.composerHeader}>
+                <Text style={styles.sectionTitle}>
+                  {editingId ? 'Edit your post' : 'Create a post'}
+                </Text>
+
+                {editingId && (
+                  <Pressable
+                    onPress={() => {
+                      setEditingId(null);
+                      setComposerText('');
+                    }}
+                  >
+                    <Text style={styles.cancelText}>Cancel edit</Text>
+                  </Pressable>
+                )}
+              </View>
 
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.typeSelector}
               >
-                {POST_TYPES.map(type => (
+                {TYPES.filter(item => item.id !== 'all').map(type => (
                   <Pressable
                     key={type.id}
-                    onPress={() => setSelectedType(type.id)}
+                    onPress={() => setSelectedType(type.id as PostType)}
                     style={[
                       styles.typeOption,
-                      selectedType === type.id && styles.selectedTypeOption,
+                      selectedType === type.id && styles.selectedType,
                     ]}
                   >
                     <Text style={[
@@ -590,7 +367,7 @@ export default function CommunityScreen() {
               <TextInput
                 value={composerText}
                 onChangeText={setComposerText}
-                placeholder="What's on your mind?"
+                placeholder="Share an idea, question or discovery..."
                 placeholderTextColor="#777777"
                 multiline
                 maxLength={10000}
@@ -604,64 +381,77 @@ export default function CommunityScreen() {
                 </Text>
 
                 <Pressable
+                  onPress={publishPost}
+                  disabled={!composerText.trim() || posting}
                   style={[
                     styles.publishButton,
-                    (!composerText.trim() || posting) && styles.disabledButton,
+                    (!composerText.trim() || posting) &&
+                      styles.disabledButton,
                   ]}
-                  onPress={createPost}
-                  disabled={!composerText.trim() || posting}
                 >
                   {posting ? (
-                    <ActivityIndicator color="#000000" size="small" />
+                    <ActivityIndicator color="#000000" />
                   ) : (
-                    <Text style={styles.publishButtonText}>Publish</Text>
+                    <Text style={styles.publishText}>
+                      {editingId ? 'Save changes' : 'Publish'}
+                    </Text>
                   )}
                 </Pressable>
               </View>
             </View>
 
             <View style={styles.feedHeading}>
-              <Text style={styles.feedTitle}>Latest discussions</Text>
-              <Text style={styles.feedSubtitle}>
-                {posts.length} posts loaded
-              </Text>
+              <View>
+                <Text style={styles.sectionTitle}>Explore the community</Text>
+                <Text style={styles.feedSubtitle}>
+                  {visiblePosts.length} posts
+                </Text>
+              </View>
             </View>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.filterList}
+            >
+              {TYPES.map(type => (
+                <Pressable
+                  key={type.id}
+                  onPress={() => setFilter(type.id)}
+                  style={[
+                    styles.filterOption,
+                    filter === type.id && styles.activeFilter,
+                  ]}
+                >
+                  <Text style={[
+                    styles.filterText,
+                    filter === type.id && styles.activeFilterText,
+                  ]}>
+                    {type.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
           </View>
         }
         ListEmptyComponent={
-          loading ? (
-            <ActivityIndicator
-              color="#FFFFFF"
-              size="large"
-              style={styles.loader}
-            />
-          ) : (
-            <View style={styles.emptyState}>
-              <Text style={styles.emptyTitle}>It's quiet here.</Text>
-              <Text style={styles.emptyDescription}>
-                Start the first discussion and give the community something
-                valuable to explore.
-              </Text>
-            </View>
-          )
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyTitle}>Nothing here yet.</Text>
+            <Text style={styles.emptyDescription}>
+              Start a discussion or choose another category.
+            </Text>
+          </View>
         }
-        ListFooterComponent={
-          loadingMore ? (
-            <ActivityIndicator
-              color="#FFFFFF"
-              style={styles.footerLoader}
-            />
-          ) : (
-            <View style={styles.bottomSpace} />
-          )
-        }
+        ListFooterComponent={<View style={{ height: 30 }} />}
       />
 
+      {/* Comments modal */}
+
       <Modal
-        visible={commentsVisible}
+        visible={commentsPostId !== null}
         animationType="slide"
         presentationStyle="pageSheet"
-        onRequestClose={() => setCommentsVisible(false)}
+        onRequestClose={() => setCommentsPostId(null)}
       >
         <SafeAreaView style={styles.modalContainer}>
           <KeyboardAvoidingView
@@ -670,8 +460,8 @@ export default function CommunityScreen() {
           >
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Comments</Text>
-              <Pressable onPress={() => setCommentsVisible(false)}>
-                <Text style={styles.closeButton}>Close</Text>
+              <Pressable onPress={() => setCommentsPostId(null)}>
+                <Text style={styles.closeText}>Close</Text>
               </Pressable>
             </View>
 
@@ -679,28 +469,32 @@ export default function CommunityScreen() {
               style={styles.commentsList}
               keyboardShouldPersistTaps="handled"
             >
-              {commentsLoading ? (
-                <ActivityIndicator color="#FFFFFF" style={styles.loader} />
-              ) : comments.length === 0 ? (
-                <Text style={styles.noComments}>
-                  No comments yet. Start the conversation.
-                </Text>
-              ) : (
-                comments.map(comment => (
-                  <View key={comment.comment_id} style={styles.commentCard}>
-                    <Text style={styles.commentAuthor}>
-                      {comment.author_id === currentUserId
-                        ? 'You'
-                        : `Member ${comment.author_id.slice(0, 6)}`}
-                    </Text>
-                    <Text style={styles.commentContent}>
-                      {comment.content}
-                    </Text>
-                    <Text style={styles.commentDate}>
-                      {formatDate(comment.created_at)}
-                    </Text>
+              {selectedPost?.comments.length ? (
+                selectedPost.comments.map(comment => (
+                  <View key={comment.id} style={styles.commentCard}>
+                    <View style={styles.commentAvatar}>
+                      <Text style={styles.avatarText}>Y</Text>
+                    </View>
+                    <View style={styles.commentBody}>
+                      <Text style={styles.commentAuthor}>
+                        {comment.author}
+                      </Text>
+                      <Text style={styles.commentContent}>
+                        {comment.content}
+                      </Text>
+                      <Text style={styles.commentDate}>
+                        {comment.time}
+                      </Text>
+                    </View>
                   </View>
                 ))
+              ) : (
+                <View style={styles.emptyState}>
+                  <Text style={styles.emptyTitle}>Start a conversation.</Text>
+                  <Text style={styles.emptyDescription}>
+                    Be the first to comment on this post.
+                  </Text>
+                </View>
               )}
             </ScrollView>
 
@@ -716,32 +510,75 @@ export default function CommunityScreen() {
               />
 
               <Pressable
+                onPress={sendComment}
+                disabled={!commentText.trim()}
                 style={[
-                  styles.commentSendButton,
-                  (!commentText.trim() || commenting) && styles.disabledButton,
+                  styles.sendButton,
+                  !commentText.trim() && styles.disabledButton,
                 ]}
-                onPress={submitComment}
-                disabled={!commentText.trim() || commenting}
               >
-                {commenting ? (
-                  <ActivityIndicator color="#000000" size="small" />
-                ) : (
-                  <Text style={styles.publishButtonText}>Send</Text>
-                )}
+                <Text style={styles.publishText}>Send</Text>
               </Pressable>
             </View>
           </KeyboardAvoidingView>
         </SafeAreaView>
+      </Modal>
+
+      {/* Post options modal */}
+
+      <Modal
+        visible={optionsPostId !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setOptionsPostId(null)}
+      >
+        <Pressable
+          style={styles.overlay}
+          onPress={() => setOptionsPostId(null)}
+        >
+          <Pressable style={styles.optionsSheet} onPress={() => {}}>
+            <Text style={styles.optionsTitle}>Post options</Text>
+
+            {optionsPost?.author === 'You' && (
+              <>
+                <Pressable
+                  style={styles.optionRow}
+                  onPress={() => optionsPost && editPost(optionsPost)}
+                >
+                  <Text style={styles.optionText}>Edit post</Text>
+                </Pressable>
+
+                <Pressable
+                  style={styles.optionRow}
+                  onPress={() =>
+                    optionsPost && deletePost(optionsPost.id)
+                  }
+                >
+                  <Text style={styles.deleteText}>Delete post</Text>
+                </Pressable>
+              </>
+            )}
+
+            <Pressable style={styles.optionRow} onPress={reportPost}>
+              <Text style={styles.optionText}>Report post</Text>
+            </Pressable>
+
+            <Pressable
+              style={styles.optionRow}
+              onPress={() => setOptionsPostId(null)}
+            >
+              <Text style={styles.cancelText}>Cancel</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
       </Modal>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#000000',
-  },
+  container: { flex: 1, backgroundColor: '#000000' },
+
   header: {
     minHeight: 76,
     paddingHorizontal: 20,
@@ -752,55 +589,26 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#202020',
   },
-  headerTitle: {
-    color: '#FFFFFF',
-    fontSize: 24,
-    fontWeight: '800',
+  headerTitle: { color: '#FFFFFF', fontSize: 24, fontWeight: '800' },
+  headerSubtitle: { color: '#929292', fontSize: 12, marginTop: 3 },
+  headerMark: {
+    backgroundColor: '#171717',
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+    borderRadius: 9,
   },
-  headerSubtitle: {
-    color: '#929292',
-    fontSize: 12,
-    marginTop: 3,
-  },
-  headerIndicator: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    backgroundColor: '#151515',
-    paddingHorizontal: 11,
-    paddingVertical: 8,
-    borderRadius: 20,
-  },
-  onlineDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: '#FFFFFF',
-  },
-  headerIndicatorText: {
-    color: '#CCCCCC',
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  feedContent: {
-    paddingHorizontal: 15,
-    paddingBottom: 20,
-  },
-  intro: {
-    paddingTop: 22,
-    paddingBottom: 18,
-  },
-  introTitle: {
-    color: '#FFFFFF',
-    fontSize: 19,
-    fontWeight: '700',
-  },
+  headerMarkText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
+
+  feedContent: { paddingHorizontal: 15, paddingBottom: 20 },
+  intro: { paddingTop: 23, paddingBottom: 19 },
+  introTitle: { color: '#FFFFFF', fontSize: 20, fontWeight: '800' },
   introDescription: {
     color: '#929292',
     fontSize: 13,
-    lineHeight: 20,
-    marginTop: 7,
+    lineHeight: 21,
+    marginTop: 8,
   },
+
   composer: {
     backgroundColor: '#101010',
     borderWidth: 1,
@@ -808,16 +616,14 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 15,
   },
-  composerTitle: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 13,
+  composerHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
-  typeSelector: {
-    gap: 8,
-    paddingBottom: 12,
-  },
+  sectionTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  cancelText: { color: '#AAAAAA', fontSize: 12, fontWeight: '600' },
+  typeSelector: { gap: 8, paddingVertical: 14 },
   typeOption: {
     borderWidth: 1,
     borderColor: '#303030',
@@ -826,18 +632,9 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 20,
   },
-  selectedTypeOption: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#FFFFFF',
-  },
-  typeOptionText: {
-    color: '#B0B0B0',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  selectedTypeText: {
-    color: '#000000',
-  },
+  selectedType: { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
+  typeOptionText: { color: '#B0B0B0', fontSize: 11, fontWeight: '600' },
+  selectedTypeText: { color: '#000000' },
   composerInput: {
     minHeight: 105,
     maxHeight: 220,
@@ -856,10 +653,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 13,
   },
-  characterCount: {
-    color: '#777777',
-    fontSize: 11,
-  },
+  characterCount: { color: '#777777', fontSize: 11 },
   publishButton: {
     backgroundColor: '#FFFFFF',
     minWidth: 90,
@@ -869,30 +663,23 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     borderRadius: 22,
   },
-  publishButtonText: {
-    color: '#000000',
-    fontSize: 13,
-    fontWeight: '800',
+  publishText: { color: '#000000', fontSize: 13, fontWeight: '800' },
+  disabledButton: { opacity: 0.4 },
+
+  feedHeading: { marginTop: 27, marginBottom: 13 },
+  feedSubtitle: { color: '#777777', fontSize: 11, marginTop: 5 },
+  filterList: { gap: 8, paddingBottom: 16 },
+  filterOption: {
+    borderWidth: 1,
+    borderColor: '#292929',
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 20,
   },
-  disabledButton: {
-    opacity: 0.4,
-  },
-  feedHeading: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 27,
-    marginBottom: 13,
-  },
-  feedTitle: {
-    color: '#FFFFFF',
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  feedSubtitle: {
-    color: '#777777',
-    fontSize: 11,
-  },
+  activeFilter: { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
+  filterText: { color: '#999999', fontSize: 11, fontWeight: '600' },
+  activeFilterText: { color: '#000000' },
+
   postCard: {
     backgroundColor: '#101010',
     borderWidth: 1,
@@ -901,10 +688,7 @@ const styles = StyleSheet.create({
     padding: 15,
     marginBottom: 12,
   },
-  postHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
+  postHeader: { flexDirection: 'row', alignItems: 'center' },
   avatar: {
     width: 39,
     height: 39,
@@ -913,36 +697,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  authorInfo: {
-    flex: 1,
-    marginLeft: 10,
-  },
-  authorName: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  postDate: {
-    color: '#777777',
-    fontSize: 11,
-    marginTop: 4,
-  },
+  avatarText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  authorInfo: { flex: 1, marginLeft: 10 },
+  authorName: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
+  postTime: { color: '#777777', fontSize: 11, marginTop: 4 },
   typeBadge: {
     backgroundColor: '#202020',
     borderRadius: 15,
-    paddingHorizontal: 10,
+    paddingHorizontal: 9,
     paddingVertical: 6,
   },
-  typeBadgeText: {
-    color: '#BBBBBB',
-    fontSize: 10,
-    fontWeight: '600',
-  },
+  typeBadgeText: { color: '#BBBBBB', fontSize: 9, fontWeight: '600' },
+  moreButton: { paddingHorizontal: 9, paddingVertical: 5 },
+  moreText: { color: '#AAAAAA', fontSize: 17 },
   postContent: {
     color: '#E5E5E5',
     fontSize: 14,
@@ -955,45 +722,23 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingBottom: 12,
   },
-  statText: {
-    color: '#858585',
-    fontSize: 11,
-  },
-  actionDivider: {
-    height: 1,
-    backgroundColor: '#292929',
-  },
-  postActions: {
+  statText: { color: '#858585', fontSize: 11 },
+  divider: { height: 1, backgroundColor: '#292929' },
+  actions: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     paddingTop: 13,
   },
-  actionButton: {
-    paddingVertical: 5,
-    paddingHorizontal: 3,
-  },
-  actionText: {
-    color: '#A0A0A0',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  activeActionText: {
-    color: '#FFFFFF',
-  },
-  loader: {
-    marginTop: 40,
-    marginBottom: 40,
-  },
+  actionButton: { paddingVertical: 5, paddingHorizontal: 3 },
+  actionText: { color: '#A0A0A0', fontSize: 12, fontWeight: '600' },
+  activeText: { color: '#FFFFFF' },
+
   emptyState: {
     paddingVertical: 45,
     alignItems: 'center',
     paddingHorizontal: 20,
   },
-  emptyTitle: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '700',
-  },
+  emptyTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
   emptyDescription: {
     color: '#888888',
     fontSize: 13,
@@ -1001,16 +746,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 9,
   },
-  footerLoader: {
-    paddingVertical: 20,
-  },
-  bottomSpace: {
-    height: 25,
-  },
-  modalContainer: {
-    flex: 1,
-    backgroundColor: '#000000',
-  },
+
+  modalContainer: { flex: 1, backgroundColor: '#000000' },
   modalHeader: {
     height: 60,
     paddingHorizontal: 18,
@@ -1020,47 +757,32 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  modalTitle: {
-    color: '#FFFFFF',
-    fontSize: 19,
-    fontWeight: '700',
-  },
-  closeButton: {
-    color: '#CCCCCC',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  commentsList: {
-    flex: 1,
-    paddingHorizontal: 16,
-  },
-  noComments: {
-    color: '#888888',
-    textAlign: 'center',
-    marginTop: 50,
-    fontSize: 14,
-  },
+  modalTitle: { color: '#FFFFFF', fontSize: 19, fontWeight: '700' },
+  closeText: { color: '#CCCCCC', fontSize: 14 },
+  commentsList: { flex: 1, paddingHorizontal: 16 },
   commentCard: {
+    flexDirection: 'row',
     paddingVertical: 15,
     borderBottomWidth: 1,
     borderBottomColor: '#222222',
   },
-  commentAuthor: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 13,
+  commentAvatar: {
+    width: 34,
+    height: 34,
+    borderRadius: 18,
+    backgroundColor: '#292929',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+  commentBody: { flex: 1, marginLeft: 10 },
+  commentAuthor: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
   commentContent: {
     color: '#D0D0D0',
     fontSize: 14,
     lineHeight: 21,
     marginTop: 7,
   },
-  commentDate: {
-    color: '#777777',
-    fontSize: 10,
-    marginTop: 7,
-  },
+  commentDate: { color: '#777777', fontSize: 10, marginTop: 7 },
   commentComposer: {
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -1080,7 +802,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 13,
   },
-  commentSendButton: {
+  sendButton: {
     height: 43,
     minWidth: 65,
     backgroundColor: '#FFFFFF',
@@ -1089,4 +811,30 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 12,
   },
+
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    justifyContent: 'flex-end',
+  },
+  optionsSheet: {
+    backgroundColor: '#151515',
+    padding: 20,
+    paddingBottom: 35,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+  },
+  optionsTitle: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
+    marginBottom: 12,
+  },
+  optionRow: {
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#292929',
+  },
+  optionText: { color: '#FFFFFF', fontSize: 14 },
+  deleteText: { color: '#FFFFFF', fontSize: 14 },
 });
