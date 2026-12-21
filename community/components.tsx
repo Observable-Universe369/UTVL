@@ -1,5 +1,5 @@
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -14,7 +14,6 @@ import Animated, {
   withSequence,
   withSpring,
   withTiming,
-  Easing,
 } from 'react-native-reanimated';
 
 // --------------------------------------------------
@@ -122,7 +121,10 @@ export function CommunitySearch({
       />
 
       {value.length > 0 && (
-        <Pressable onPress={() => onChangeText('')}>
+        <Pressable
+          onPress={() => onChangeText('')}
+          hitSlop={10}
+        >
           <Text style={styles.clearText}>×</Text>
         </Pressable>
       )}
@@ -254,7 +256,7 @@ function InsightMotion({ trigger }: { trigger: number }) {
 
     scale.value = 0;
     rotate.value = -25;
-    opacity.value = 1;
+    opacity.value = 0;
     translateY.value = 5;
 
     scale.value = withSequence(
@@ -283,7 +285,7 @@ function InsightMotion({ trigger }: { trigger: number }) {
       withTiming(1, { duration: 450 }),
       withTiming(0, { duration: 300 })
     );
-  }, [trigger]);
+  }, [trigger, opacity, rotate, scale, translateY]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
@@ -326,7 +328,7 @@ export function DiscussionCard({
   onSave,
 }: DiscussionCardProps) {
   const previousLiked = useRef(discussion.isLiked ?? false);
-  const [animationTrigger, setAnimationTrigger] = React.useState(0);
+  const [animationTrigger, setAnimationTrigger] = useState(0);
 
   useEffect(() => {
     const currentlyLiked = discussion.isLiked ?? false;
