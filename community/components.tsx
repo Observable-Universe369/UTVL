@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
@@ -9,6 +8,7 @@ import {
 } from 'react-native';
 
 import Animated, {
+  cancelAnimation,
   useSharedValue,
   useAnimatedStyle,
   withSequence,
@@ -81,7 +81,7 @@ export function SectionHeader({
     <View style={styles.sectionHeader}>
       <Text style={styles.sectionTitle}>{title}</Text>
 
-      {actionLabel && (
+      {actionLabel && onAction && (
         <Pressable onPress={onAction} hitSlop={10}>
           <Text style={styles.actionText}>{actionLabel}</Text>
         </Pressable>
@@ -118,12 +118,16 @@ export function CommunitySearch({
         selectionColor={COLORS.text}
         returnKeyType="search"
         autoCorrect={false}
+        autoCapitalize="none"
+        underlineColorAndroid="transparent"
       />
 
       {value.length > 0 && (
         <Pressable
           onPress={() => onChangeText('')}
           hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="Clear search"
         >
           <Text style={styles.clearText}>×</Text>
         </Pressable>
@@ -150,9 +154,12 @@ export function CategoryChip({
   return (
     <Pressable
       onPress={onPress}
-      style={[
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      style={({ pressed }) => [
         styles.categoryChip,
         selected && styles.categoryChipSelected,
+        pressed && styles.pressed,
       ]}
     >
       <Text
@@ -185,6 +192,7 @@ export function CommunityCard({
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole="button"
       style={({ pressed }) => [
         styles.communityCard,
         pressed && styles.pressed,
@@ -222,9 +230,16 @@ export function CommunityCard({
             event.stopPropagation();
             onJoin();
           }}
-          style={[
+          accessibilityRole="button"
+          accessibilityLabel={
+            community.isJoined
+              ? `Leave ${community.name}`
+              : `Join ${community.name}`
+          }
+          style={({ pressed }) => [
             styles.joinButton,
             community.isJoined && styles.joinedButton,
+            pressed && styles.pressed,
           ]}
         >
           <Text
@@ -253,6 +268,11 @@ function InsightMotion({ trigger }: { trigger: number }) {
 
   useEffect(() => {
     if (trigger === 0) return;
+
+    cancelAnimation(scale);
+    cancelAnimation(rotate);
+    cancelAnimation(opacity);
+    cancelAnimation(translateY);
 
     scale.value = 0;
     rotate.value = -25;
@@ -285,7 +305,14 @@ function InsightMotion({ trigger }: { trigger: number }) {
       withTiming(1, { duration: 450 }),
       withTiming(0, { duration: 300 })
     );
-  }, [trigger, opacity, rotate, scale, translateY]);
+
+    return () => {
+      cancelAnimation(scale);
+      cancelAnimation(rotate);
+      cancelAnimation(opacity);
+      cancelAnimation(translateY);
+    };
+  }, [trigger, scale, rotate, opacity, translateY]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
@@ -343,6 +370,7 @@ export function DiscussionCard({
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole="button"
       style={({ pressed }) => [
         styles.discussionCard,
         pressed && styles.pressed,
@@ -371,6 +399,10 @@ export function DiscussionCard({
             onSave();
           }}
           hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={
+            discussion.isSaved ? 'Unsave discussion' : 'Save discussion'
+          }
         >
           <Text style={styles.saveIcon}>
             {discussion.isSaved ? '◆' : '◇'}
@@ -396,6 +428,10 @@ export function DiscussionCard({
             onLike();
           }}
           style={styles.footerAction}
+          accessibilityRole="button"
+          accessibilityLabel={
+            discussion.isLiked ? 'Unlike discussion' : 'Like discussion'
+          }
         >
           <View style={styles.likeAnimationContainer}>
             <Text
@@ -411,7 +447,7 @@ export function DiscussionCard({
           </View>
 
           <Text style={styles.footerText}>
-            {discussion.reactions}
+            {discussion.reactions.toLocaleString()}
           </Text>
         </Pressable>
 
@@ -421,16 +457,21 @@ export function DiscussionCard({
             onReply();
           }}
           style={styles.footerAction}
+          accessibilityRole="button"
+          accessibilityLabel={`${discussion.replies} replies`}
         >
           <Text style={styles.footerIcon}>◯</Text>
+
           <Text style={styles.footerText}>
-            {discussion.replies} replies
+            {discussion.replies.toLocaleString()} replies
           </Text>
         </Pressable>
 
         <View style={styles.footerSpacer} />
 
-        <Text style={styles.readMore}>View discussion →</Text>
+        <Text style={styles.readMore}>
+          View discussion →
+        </Text>
       </View>
     </Pressable>
   );
@@ -450,12 +491,14 @@ export function CreateDiscussionButton({
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole="button"
       style={({ pressed }) => [
         styles.createButton,
         pressed && styles.pressed,
       ]}
     >
       <Text style={styles.createButtonIcon}>＋</Text>
+
       <Text style={styles.createButtonText}>
         Start a discussion
       </Text>
@@ -486,7 +529,9 @@ export function EmptyState({
         <Text style={styles.emptyIcon}>◇</Text>
       </View>
 
-      <Text style={styles.emptyTitle}>{title}</Text>
+      <Text style={styles.emptyTitle}>
+        {title}
+      </Text>
 
       <Text style={styles.emptyDescription}>
         {description}
@@ -495,7 +540,11 @@ export function EmptyState({
       {actionLabel && onAction && (
         <Pressable
           onPress={onAction}
-          style={styles.emptyAction}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.emptyAction,
+            pressed && styles.pressed,
+          ]}
         >
           <Text style={styles.emptyActionText}>
             {actionLabel}
