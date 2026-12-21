@@ -1,4 +1,3 @@
-
 import React, {
   memo,
   useCallback,
@@ -25,62 +24,61 @@ import {
 
 import { router } from 'expo-router';
 
-const API_URL =
-  'https://utvl-edge-api.irraakfinance.workers.dev';
-
+const API_URL = 'https://utvl-edge-api.irraakfinance.workers.dev';
 const PAGE_SIZE = 20;
 
 const COLORS = {
   background: '#000000',
   surface: '#101010',
-  surfaceLight: '#181818',
-  border: '#252525',
+  surfaceRaised: '#171717',
   text: '#FFFFFF',
   secondary: '#A1A1A1',
   muted: '#666666',
+  border: '#252525',
+  active: '#FFFFFF',
+  activeText: '#000000',
+  error: '#FF7777',
 };
 
 type Video = {
-  video_id?: string;
-  youtube_id?: string;
-  title?: string;
+  id: string;
+  title: string;
   description?: string;
   thumbnail_url?: string;
-  source_url?: string;
+  thumbnail?: string;
+  channel_title?: string;
+  channel?: string;
+  duration?: string | number;
   category?: string;
-  topics?: string | string[];
-  language?: string;
-  channel_name?: string;
-  duration_seconds?: number;
-  usefulness_score?: number;
-  quality_score?: number;
-  relevance_score?: number;
-  featured?: boolean;
-  [key: string]: any;
+  published_at?: string;
+  view_count?: number;
+  [key: string]: unknown;
 };
 
 type Session = {
-  session_id: string;
+  id: string;
+  [key: string]: unknown;
 };
 
 type FeedResponse = {
   success?: boolean;
-  error?: string;
   videos?: Video[];
-  count?: number;
   total?: number;
   pagination?: {
     hasMore?: boolean;
-    nextOffset?: number | null;
+    nextOffset?: number;
+    total?: number;
   };
+  session?: Session;
+  error?: string;
+  message?: string;
 };
 
 const CATEGORIES = [
-  'For You',
+  'All',
   'AI',
   'Science',
   'Technology',
-  'Computer Science',
   'Business',
   'Finance',
   'Mathematics',
@@ -88,98 +86,44 @@ const CATEGORIES = [
 ];
 
 const MOODS = [
-  'Focused',
   'Curious',
+  'Focused',
+  'Motivated',
   'Relaxed',
-  'Low energy',
 ];
 
 const SITUATIONS = [
-  'Studying',
-  'Building a project',
-  'Preparing for an exam',
-  'Exploring freely',
-  'Taking a short break',
+  'Free time',
+  'Before studying',
+  'Learning something new',
+  'Exploring ideas',
 ];
 
 const DIFFICULTIES = [
   'Beginner',
   'Intermediate',
   'Advanced',
-  'Expert',
 ];
 
 const GOALS = [
-  'Learn something',
-  'Build a skill',
-  'Solve problems',
-  'Explore ideas',
+  'Discover knowledge',
+  'Learn a skill',
+  'Understand a concept',
+  'Explore a subject',
 ];
 
-const TIME_OPTIONS = [5, 10, 20, 30, 60];
-
-function normalize(value: unknown): string {
-  return String(value ?? '').toLowerCase().trim();
-}
-
-function getVideoKey(video: Video): string {
-  return String(
-    video.video_id ??
-    video.youtube_id ??
-    video.source_url ??
-    video.title ??
-    ''
-  );
-}
-
-function getVideoId(video: Video): string | null {
-  if (video.youtube_id) return video.youtube_id;
-  if (video.video_id) return video.video_id;
-
-  const url = video.source_url ?? '';
-
-  const match = String(url).match(
-    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
-  );
-
-  return match?.[1] ?? null;
-}
-
-function getThumbnail(video: Video): string | undefined {
-  if (video.thumbnail_url) return video.thumbnail_url;
-
-  const id = getVideoId(video);
-
-  return id
-    ? `https://img.youtube.com/vi/${id}/hqdefault.jpg`
-    : undefined;
-}
-
-function formatDuration(seconds?: number): string {
-  if (
-    typeof seconds !== 'number' ||
-    !Number.isFinite(seconds) ||
-    seconds <= 0
-  ) {
-    return '';
-  }
-
-  const minutes = Math.floor(seconds / 60);
-  const remaining = Math.floor(seconds % 60);
-
-  return `${minutes}:${String(remaining).padStart(2, '0')}`;
-}
+const TIME_OPTIONS = [5, 10, 15, 20, 30, 45, 60];
 
 async function requestJSON<T>(
-  url: string,
-  options?: RequestInit
+  path: string,
+  options: RequestInit = {},
 ): Promise<T> {
-  const response = await fetch(url, {
+  const response = await fetch(`${API_URL}${path}`, {
     ...options,
     headers: {
       Accept: 'application/json',
       'Content-Type': 'application/json',
-      ...options?.headers,
+      ...options.headers,
     },
   });
 
@@ -191,127 +135,140 @@ async function requestJSON<T>(
     throw new Error('The server returned an invalid response.');
   }
 
-  if (!response.ok || result.success === false) {
+  if (!response.ok || result?.success === false) {
     throw new Error(
-      result.error || `Request failed (${response.status}).`
+      result?.error ||
+        result?.message ||
+        `Request failed (${response.status}).`,
     );
   }
 
   return result as T;
 }
 
-function Chip({
-  label,
-  selected,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={[styles.chip, selected && styles.chipSelected]}
-    >
-      <Text
-        style={[
-          styles.chipText,
-          selected && styles.chipTextSelected,
-        ]}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
+function getThumbnail(video: Video): string | undefined {
+  return video.thumbnail_url || video.thumbnail;
 }
 
-const VideoCard = memo(function VideoCard({
-  video,
-  onPress,
-}: {
-  video: Video;
-  onPress: (video: Video) => void;
-}) {
-  const thumbnail = getThumbnail(video);
-  const duration = formatDuration(video.duration_seconds);
+function getChannel(video: Video): string {
+  return video.channel_title || video.channel || 'UT-VL';
+}
 
-  return (
-    <Pressable
-      style={styles.videoCard}
-      onPress={() => onPress(video)}
-    >
-      <View style={styles.thumbnailContainer}>
-        {thumbnail ? (
-          <Image
-            source={{ uri: thumbnail }}
-            style={styles.thumbnail}
-            resizeMode="cover"
-          />
-        ) : (
-          <View style={styles.thumbnailPlaceholder}>
-            <Text style={styles.placeholderText}>UT-VL</Text>
+function getDuration(video: Video): string {
+  if (typeof video.duration === 'string') {
+    return video.duration;
+  }
+
+  if (typeof video.duration === 'number') {
+    const minutes = Math.floor(video.duration / 60);
+    const seconds = video.duration % 60;
+
+    return `${minutes}:${String(seconds).padStart(2, '0')}`;
+  }
+
+  return '';
+}
+
+function formatViews(value?: number): string {
+  if (!value || value <= 0) return '';
+
+  if (value >= 1_000_000) {
+    return `${(value / 1_000_000).toFixed(1)}M views`;
+  }
+
+  if (value >= 1_000) {
+    return `${(value / 1_000).toFixed(1)}K views`;
+  }
+
+  return `${value} views`;
+}
+
+const VideoCard = memo(
+  ({
+    video,
+    onPress,
+  }: {
+    video: Video;
+    onPress: (video: Video) => void;
+  }) => {
+    const thumbnail = getThumbnail(video);
+    const duration = getDuration(video);
+    const views = formatViews(video.view_count);
+
+    return (
+      <Pressable
+        style={styles.videoCard}
+        onPress={() => onPress(video)}
+      >
+        <View style={styles.thumbnailContainer}>
+          {thumbnail ? (
+            <Image
+              source={{ uri: thumbnail }}
+              style={styles.thumbnail}
+              resizeMode="cover"
+            />
+          ) : (
+            <View style={styles.thumbnailPlaceholder}>
+              <Text style={styles.placeholderText}>UT-VL</Text>
+            </View>
+          )}
+
+          {duration ? (
+            <View style={styles.durationBadge}>
+              <Text style={styles.durationText}>{duration}</Text>
+            </View>
+          ) : null}
+        </View>
+
+        <View style={styles.videoInformation}>
+          <View style={styles.videoText}>
+            <Text style={styles.videoTitle} numberOfLines={2}>
+              {video.title || 'Untitled video'}
+            </Text>
+
+            <Text style={styles.videoChannel} numberOfLines={1}>
+              {getChannel(video)}
+            </Text>
+
+            {views ? (
+              <Text style={styles.videoMetadata}>{views}</Text>
+            ) : null}
           </View>
-        )}
 
-        {!!duration && (
-          <View style={styles.durationBadge}>
-            <Text style={styles.durationText}>{duration}</Text>
-          </View>
-        )}
-      </View>
-
-      <View style={styles.videoInformation}>
-        <Text style={styles.videoTitle} numberOfLines={2}>
-          {video.title || 'Untitled video'}
-        </Text>
-
-        {!!video.channel_name && (
-          <Text style={styles.channelText} numberOfLines={1}>
-            {video.channel_name}
-          </Text>
-        )}
-
-        {!!video.category && (
-          <Text style={styles.categoryText}>
-            {video.category}
-          </Text>
-        )}
-      </View>
-    </Pressable>
-  );
-});
+          <Text style={styles.videoMenu}>•••</Text>
+        </View>
+      </Pressable>
+    );
+  },
+);
 
 export default function HomeScreen() {
   const [videos, setVideos] = useState<Video[]>([]);
-
-  const [mood, setMood] = useState('');
-  const [situation, setSituation] = useState('');
-  const [difficulty, setDifficulty] = useState('');
-  const [goal, setGoal] = useState('');
-  const [availableTime, setAvailableTime] = useState<number | null>(null);
-
   const [session, setSession] = useState<Session | null>(null);
 
-  const [category, setCategory] = useState('For You');
+  const [mood, setMood] = useState('Curious');
+  const [situation, setSituation] = useState('Free time');
+  const [difficulty, setDifficulty] = useState('Beginner');
+  const [goal, setGoal] = useState('Discover knowledge');
+  const [availableTime, setAvailableTime] = useState(15);
+
+  const [category, setCategory] = useState('All');
+
   const [search, setSearch] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
 
   const [loading, setLoading] = useState(false);
-  const [creatingSession, setCreatingSession] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [creatingSession, setCreatingSession] = useState(false);
 
-  const [error, setError] = useState('');
   const [hasMore, setHasMore] = useState(false);
-  const [total, setTotal] = useState(0);
+  const [error, setError] = useState('');
 
   const offsetRef = useRef(0);
   const requestIdRef = useRef(0);
-  const sessionRequestRef = useRef(false);
+  const fetchingMoreRef = useRef(false);
   const mountedRef = useRef(true);
-
-  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -322,51 +279,67 @@ export default function HomeScreen() {
     };
   }, []);
 
-  const preferencesComplete =
-    !!mood &&
-    !!situation &&
-    !!difficulty &&
-    !!goal &&
-    availableTime !== null;
-
   const fetchRecommendations = useCallback(
-    async (
-      sessionId: string,
-      selectedCategory: string,
-      query: string,
-      reset: boolean
-    ) => {
+    async ({
+      reset = false,
+      targetSession,
+      targetCategory,
+      targetSearch,
+    }: {
+      reset?: boolean;
+      targetSession?: Session | null;
+      targetCategory?: string;
+      targetSearch?: string;
+    } = {}) => {
+      const activeSession =
+        targetSession !== undefined ? targetSession : session;
+
+      if (!activeSession?.id) {
+        return;
+      }
+
+      if (!reset && fetchingMoreRef.current) {
+        return;
+      }
+
       const requestId = ++requestIdRef.current;
+      const requestedOffset = reset ? 0 : offsetRef.current;
 
       if (reset) {
-        offsetRef.current = 0;
-        setVideos([]);
+        fetchingMoreRef.current = false;
         setLoading(true);
-        setError('');
         setHasMore(false);
+        offsetRef.current = 0;
       } else {
+        fetchingMoreRef.current = true;
         setLoadingMore(true);
       }
 
-      const requestedOffset = reset ? 0 : offsetRef.current;
+      setError('');
+
+      const activeCategory =
+        targetCategory !== undefined ? targetCategory : category;
+
+      const activeSearch =
+        targetSearch !== undefined ? targetSearch : appliedSearch;
 
       try {
-        const params = new URLSearchParams({
-          session_id: sessionId,
-          limit: String(PAGE_SIZE),
-          offset: String(requestedOffset),
-        });
+        const params = new URLSearchParams();
 
-        if (selectedCategory !== 'For You') {
-          params.set('category', selectedCategory);
+        params.set('session_id', activeSession.id);
+        params.set('limit', String(PAGE_SIZE));
+        params.set('offset', String(requestedOffset));
+
+        if (activeCategory !== 'All') {
+          params.set('category', activeCategory);
         }
 
-        if (query.trim()) {
-          params.set('search', query.trim());
+        if (activeSearch.trim()) {
+          params.set('q', activeSearch.trim());
         }
 
         const result = await requestJSON<FeedResponse>(
-          `${API_URL}/api/recommendations?${params.toString()}`
+          `/api/recommendations?${params.toString()}`,
         );
 
         if (
@@ -376,45 +349,46 @@ export default function HomeScreen() {
           return;
         }
 
-        if (!Array.isArray(result.videos)) {
-          throw new Error('Invalid recommendation response.');
-        }
-
-        const incoming = result.videos;
+        const incomingVideos = Array.isArray(result.videos)
+          ? result.videos
+          : [];
 
         setVideos(previous => {
-          if (reset) return incoming;
+          if (reset) {
+            return incomingVideos;
+          }
 
-          const existing = new Set(
-            previous.map(getVideoKey)
+          const existingIds = new Set(
+            previous.map(video => video.id),
           );
 
-          return [
-            ...previous,
-            ...incoming.filter(
-              video => !existing.has(getVideoKey(video))
-            ),
-          ];
+          const uniqueIncoming = incomingVideos.filter(
+            video => !existingIds.has(video.id),
+          );
+
+          return [...previous, ...uniqueIncoming];
         });
 
-        offsetRef.current = requestedOffset + incoming.length;
+        const nextOffset =
+          typeof result.pagination?.nextOffset === 'number'
+            ? result.pagination.nextOffset
+            : requestedOffset + incomingVideos.length;
+
+        offsetRef.current = nextOffset;
 
         setHasMore(
-          result.pagination?.hasMore === true
+          result.pagination?.hasMore === true &&
+            incomingVideos.length > 0,
         );
-
-        setTotal(
-          typeof result.total === 'number'
-            ? result.total
-            : incoming.length
-        );
-      } catch (err: any) {
+      } catch (err) {
         if (
           mountedRef.current &&
           requestId === requestIdRef.current
         ) {
           setError(
-            err?.message || 'Unable to retrieve recommendations.'
+            err instanceof Error
+              ? err.message
+              : 'Unable to load recommendations.',
           );
         }
       } finally {
@@ -425,673 +399,711 @@ export default function HomeScreen() {
           setLoading(false);
           setLoadingMore(false);
           setRefreshing(false);
+          fetchingMoreRef.current = false;
         }
       }
     },
-    []
+    [session, category, appliedSearch],
   );
 
-  useEffect(() => {
-    if (!session) return;
-
-    fetchRecommendations(
-      session.session_id,
-      category,
-      appliedSearch,
-      true
-    );
-  }, [
-    session,
-    category,
-    appliedSearch,
-    reloadKey,
-    fetchRecommendations,
-  ]);
-
   const createLearningSession = useCallback(async () => {
-    if (!preferencesComplete || sessionRequestRef.current) {
-      return;
-    }
-
-    sessionRequestRef.current = true;
     setCreatingSession(true);
     setError('');
 
     try {
       const result = await requestJSON<{
-        success: boolean;
-        session: Session;
-      }>(
-        `${API_URL}/api/recommendations/sessions`,
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            mood,
-            situation,
-            difficulty,
-            goal,
-            available_time_minutes: availableTime,
-          }),
-        }
-      );
+        success?: boolean;
+        session?: Session;
+      }>('/api/recommendations/sessions', {
+        method: 'POST',
+        body: JSON.stringify({
+          mood,
+          situation,
+          difficulty,
+          goal,
+          available_time_minutes: availableTime,
+        }),
+      });
 
-      if (!result.session?.session_id) {
-        throw new Error('The server did not return a session ID.');
+      if (!result.session?.id) {
+        throw new Error('The server did not return a valid session.');
       }
 
       if (!mountedRef.current) return;
 
       setSession(result.session);
-      setCategory('For You');
+      setCategory('All');
       setSearch('');
       setAppliedSearch('');
       setVideos([]);
-    } catch (err: any) {
+      offsetRef.current = 0;
+
+      await fetchRecommendations({
+        reset: true,
+        targetSession: result.session,
+        targetCategory: 'All',
+        targetSearch: '',
+      });
+    } catch (err) {
       if (mountedRef.current) {
         setError(
-          err?.message || 'Unable to create your learning session.'
+          err instanceof Error
+            ? err.message
+            : 'Unable to start your learning session.',
         );
       }
     } finally {
-      sessionRequestRef.current = false;
-
       if (mountedRef.current) {
         setCreatingSession(false);
       }
     }
   }, [
-    preferencesComplete,
     mood,
     situation,
     difficulty,
     goal,
     availableTime,
+    fetchRecommendations,
   ]);
 
   const loadMore = useCallback(() => {
     if (
       !session ||
-      !hasMore ||
       loading ||
-      loadingMore
+      loadingMore ||
+      fetchingMoreRef.current ||
+      !hasMore
     ) {
       return;
     }
 
-    fetchRecommendations(
-      session.session_id,
-      category,
-      appliedSearch,
-      false
-    );
+    fetchRecommendations({ reset: false });
   }, [
     session,
-    hasMore,
     loading,
     loadingMore,
-    category,
-    appliedSearch,
+    hasMore,
     fetchRecommendations,
   ]);
 
-  const refresh = useCallback(() => {
+  const refreshFeed = useCallback(async () => {
     if (!session) return;
 
     setRefreshing(true);
-    setReloadKey(value => value + 1);
-  }, [session]);
 
-  const submitSearch = useCallback(() => {
+    await fetchRecommendations({ reset: true });
+  }, [session, fetchRecommendations]);
+
+  const applySearch = useCallback(() => {
     Keyboard.dismiss();
+
     setAppliedSearch(search.trim());
-  }, [search]);
+    offsetRef.current = 0;
+
+    fetchRecommendations({
+      reset: true,
+      targetSearch: search.trim(),
+    });
+  }, [search, fetchRecommendations]);
+
+  const clearSearch = useCallback(() => {
+    setSearch('');
+    setAppliedSearch('');
+    offsetRef.current = 0;
+
+    fetchRecommendations({
+      reset: true,
+      targetSearch: '',
+    });
+  }, [fetchRecommendations]);
+
+  const selectCategory = useCallback(
+    (nextCategory: string) => {
+      setCategory(nextCategory);
+      offsetRef.current = 0;
+
+      fetchRecommendations({
+        reset: true,
+        targetCategory: nextCategory,
+      });
+    },
+    [fetchRecommendations],
+  );
 
   const openVideo = useCallback((video: Video) => {
-    const id = getVideoId(video);
-
-    if (!id) {
-      setError('This video does not have a supported video ID.');
-      return;
-    }
+    if (!video.id) return;
 
     router.push({
       pathname: '/video',
       params: {
-        id,
-        title: video.title ?? '',
+        id: video.id,
+        title: video.title || 'Video',
       },
     });
   }, []);
 
-  const renderPreferenceGroup = (
+  const renderVideo = useCallback(
+    ({ item }: { item: Video }) => (
+      <VideoCard video={item} onPress={openVideo} />
+    ),
+    [openVideo],
+  );
+
+  const renderOptionGroup = (
     title: string,
     options: string[],
     selected: string,
-    onSelect: (value: string) => void
+    onSelect: (value: string) => void,
   ) => (
-    <View style={styles.preferenceGroup}>
-      <Text style={styles.preferenceLabel}>{title}</Text>
+    <View style={styles.optionSection}>
+      <Text style={styles.sectionLabel}>{title}</Text>
 
-      <View style={styles.chipContainer}>
-        {options.map(option => (
-          <Chip
-            key={option}
-            label={option}
-            selected={selected === option}
-            onPress={() => onSelect(option)}
-          />
-        ))}
-      </View>
-    </View>
-  );
+      <View style={styles.optionList}>
+        {options.map(option => {
+          const active = selected === option;
 
-  const renderSessionSetup = () => (
-    <View style={styles.personalizationPanel}>
-      <Text style={styles.panelTitle}>
-        Your learning session
-      </Text>
-
-      <Text style={styles.panelDescription}>
-        Tell UT-VL what you need right now. Your recommendations
-        will be ranked using these session preferences.
-      </Text>
-
-      {renderPreferenceGroup(
-        '01. How are you feeling?',
-        MOODS,
-        mood,
-        setMood
-      )}
-
-      {renderPreferenceGroup(
-        '02. What is your current situation?',
-        SITUATIONS,
-        situation,
-        setSituation
-      )}
-
-      {renderPreferenceGroup(
-        '03. Choose your difficulty level',
-        DIFFICULTIES,
-        difficulty,
-        setDifficulty
-      )}
-
-      {renderPreferenceGroup(
-        '04. What do you want to accomplish?',
-        GOALS,
-        goal,
-        setGoal
-      )}
-
-      <View style={styles.preferenceGroup}>
-        <Text style={styles.preferenceLabel}>
-          05. How much time do you have?
-        </Text>
-
-        <View style={styles.chipContainer}>
-          {TIME_OPTIONS.map(minutes => (
-            <Chip
-              key={minutes}
-              label={`${minutes} min`}
-              selected={availableTime === minutes}
-              onPress={() => setAvailableTime(minutes)}
-            />
-          ))}
-        </View>
-      </View>
-
-      <Pressable
-        style={[
-          styles.startButton,
-          (!preferencesComplete || creatingSession) &&
-            styles.startButtonDisabled,
-        ]}
-        disabled={!preferencesComplete || creatingSession}
-        onPress={createLearningSession}
-      >
-        {creatingSession ? (
-          <ActivityIndicator color="#000000" />
-        ) : (
-          <Text style={styles.startButtonText}>
-            Build my learning feed
-          </Text>
-        )}
-      </Pressable>
-
-      <Text style={styles.setupFootnote}>
-        All five preferences are required for each new session.
-      </Text>
-    </View>
-  );
-
-  const header = useMemo(() => (
-    <View style={styles.header}>
-      <View style={styles.brandRow}>
-        <View>
-          <Text style={styles.brand}>UT-VL</Text>
-          <Text style={styles.tagline}>
-            Use your time for value.
-          </Text>
-        </View>
-      </View>
-
-      {renderSessionSetup()}
-
-      {session && (
-        <>
-          <View style={styles.activeSessionRow}>
-            <View>
-              <Text style={styles.activeSessionTitle}>
-                Your personalized feed
-              </Text>
-
-              <Text style={styles.feedSubtitle}>
-                {mood} · {difficulty} · {availableTime} min
-              </Text>
-            </View>
-
+          return (
             <Pressable
-              style={styles.changeSessionButton}
-              onPress={() => {
-                setSession(null);
-                setVideos([]);
-                setError('');
-                setSearch('');
-                setAppliedSearch('');
-                setCategory('For You');
-                setMood('');
-                setSituation('');
-                setDifficulty('');
-                setGoal('');
-                setAvailableTime(null);
-              }}
+              key={option}
+              onPress={() => onSelect(option)}
+              style={[
+                styles.optionChip,
+                active && styles.optionChipActive,
+              ]}
             >
-              <Text style={styles.changeSessionText}>
-                New session
+              <Text
+                style={[
+                  styles.optionText,
+                  active && styles.optionTextActive,
+                ]}
+              >
+                {option}
               </Text>
             </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+
+  const renderTimeOptions = () => (
+    <View style={styles.optionSection}>
+      <Text style={styles.sectionLabel}>Available time</Text>
+
+      <View style={styles.optionList}>
+        {TIME_OPTIONS.map(time => {
+          const active = availableTime === time;
+
+          return (
+            <Pressable
+              key={time}
+              onPress={() => setAvailableTime(time)}
+              style={[
+                styles.optionChip,
+                active && styles.optionChipActive,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.optionText,
+                  active && styles.optionTextActive,
+                ]}
+              >
+                {time} min
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+
+  const header = useMemo(
+    () => (
+      <View>
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.brand}>UT-VL</Text>
+            <Text style={styles.tagline}>
+              Use of Time for Value of Life
+            </Text>
           </View>
+        </View>
 
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            onSubmitEditing={submitSearch}
-            placeholder="Discover something valuable..."
-            placeholderTextColor={COLORS.muted}
-            style={styles.searchInput}
-            returnKeyType="search"
-            autoCorrect={false}
-          />
+        {!session ? (
+          <View style={styles.setupContainer}>
+            <Text style={styles.heading}>
+              Discover something valuable.
+            </Text>
 
-          <Text style={styles.sectionTitle}>
-            Explore categories
-          </Text>
+            <Text style={styles.description}>
+              Tell us what you want from your time. UT-VL will
+              help you discover relevant learning videos.
+            </Text>
 
-          <FlatList
-            horizontal
-            data={CATEGORIES}
-            keyExtractor={item => item}
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.horizontalList}
-            renderItem={({ item }) => (
-              <Chip
-                label={item}
-                selected={category === item}
-                onPress={() => {
-                  Keyboard.dismiss();
-                  setCategory(item);
-                }}
-              />
+            {renderOptionGroup(
+              'How are you feeling?',
+              MOODS,
+              mood,
+              setMood,
             )}
-          />
 
-          <View style={styles.feedHeading}>
-            <View>
-              <Text style={styles.sectionTitle}>
+            {renderOptionGroup(
+              'What are you doing?',
+              SITUATIONS,
+              situation,
+              setSituation,
+            )}
+
+            {renderOptionGroup(
+              'Choose your level',
+              DIFFICULTIES,
+              difficulty,
+              setDifficulty,
+            )}
+
+            {renderOptionGroup(
+              'What is your goal?',
+              GOALS,
+              goal,
+              setGoal,
+            )}
+
+            {renderTimeOptions()}
+
+            <Pressable
+              style={[
+                styles.primaryButton,
+                creatingSession && styles.disabledButton,
+              ]}
+              onPress={createLearningSession}
+              disabled={creatingSession}
+            >
+              {creatingSession ? (
+                <ActivityIndicator color="#000000" />
+              ) : (
+                <Text style={styles.primaryButtonText}>
+                  Discover videos
+                </Text>
+              )}
+            </Pressable>
+          </View>
+        ) : (
+          <View style={styles.feedHeader}>
+            <Text style={styles.heading}>Discover</Text>
+
+            <Text style={styles.description}>
+              Explore ideas, knowledge and useful videos.
+            </Text>
+
+            <View style={styles.searchContainer}>
+              <TextInput
+                value={search}
+                onChangeText={setSearch}
+                placeholder="Discover something valuable..."
+                placeholderTextColor={COLORS.muted}
+                style={styles.searchInput}
+                returnKeyType="search"
+                onSubmitEditing={applySearch}
+                autoCorrect={false}
+                autoCapitalize="none"
+              />
+
+              {search.length > 0 ? (
+                <Pressable
+                  onPress={clearSearch}
+                  style={styles.clearButton}
+                >
+                  <Text style={styles.clearButtonText}>×</Text>
+                </Pressable>
+              ) : null}
+
+              <Pressable
+                onPress={applySearch}
+                style={styles.searchButton}
+              >
+                <Text style={styles.searchButtonText}>Search</Text>
+              </Pressable>
+            </View>
+
+            <FlatList
+              horizontal
+              data={CATEGORIES}
+              keyExtractor={item => item}
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.categoryList}
+              keyboardShouldPersistTaps="handled"
+              renderItem={({ item }) => {
+                const active = category === item;
+
+                return (
+                  <Pressable
+                    onPress={() => selectCategory(item)}
+                    style={[
+                      styles.categoryChip,
+                      active && styles.categoryChipActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.categoryText,
+                        active && styles.categoryTextActive,
+                      ]}
+                    >
+                      {item}
+                    </Text>
+                  </Pressable>
+                );
+              }}
+            />
+
+            <View style={styles.feedSectionHeader}>
+              <Text style={styles.feedSectionTitle}>
                 Recommended for you
               </Text>
 
-              <Text style={styles.feedSubtitle}>
-                Ranked using your current learning session
-              </Text>
+              <Pressable
+                onPress={() => {
+                  setSession(null);
+                  setVideos([]);
+                  setError('');
+                  setCategory('All');
+                  setSearch('');
+                  setAppliedSearch('');
+                  offsetRef.current = 0;
+                  requestIdRef.current += 1;
+                }}
+              >
+                <Text style={styles.changePreferences}>
+                  New session
+                </Text>
+              </Pressable>
             </View>
+          </View>
+        )}
 
-            <Text style={styles.resultCount}>
-              {total}
+        {error ? (
+          <View style={styles.errorContainer}>
+            <Text style={styles.errorText}>{error}</Text>
+
+            {session ? (
+              <Pressable
+                onPress={() => fetchRecommendations({ reset: true })}
+              >
+                <Text style={styles.retryText}>Try again</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+
+        {session && loading && videos.length === 0 ? (
+          <View style={styles.initialLoading}>
+            <ActivityIndicator
+              size="large"
+              color={COLORS.text}
+            />
+            <Text style={styles.loadingText}>
+              Finding valuable videos...
             </Text>
           </View>
-        </>
-      )}
-    </View>
-  ), [
-    session,
-    mood,
-    difficulty,
-    availableTime,
-    search,
-    category,
-    total,
-    creatingSession,
-    preferencesComplete,
-    createLearningSession,
-  ]);
+        ) : null}
 
-  const renderItem = useCallback(
-    ({ item }: { item: Video }) => (
-      <VideoCard
-        video={item}
-        onPress={openVideo}
-      />
+        {session && !loading && videos.length === 0 && !error ? (
+          <View style={styles.emptyContainer}>
+            <Text style={styles.emptyTitle}>
+              No videos found
+            </Text>
+            <Text style={styles.emptyDescription}>
+              Try another category or search term.
+            </Text>
+          </View>
+        ) : null}
+      </View>
     ),
-    [openVideo]
-  );
-
-  const keyExtractor = useCallback(
-    (item: Video) => getVideoKey(item),
-    []
+    [
+      session,
+      mood,
+      situation,
+      difficulty,
+      goal,
+      availableTime,
+      creatingSession,
+      search,
+      category,
+      loading,
+      videos.length,
+      error,
+      applySearch,
+      clearSearch,
+      selectCategory,
+      createLearningSession,
+      fetchRecommendations,
+    ],
   );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.safeArea}>
       <StatusBar
         barStyle="light-content"
-        backgroundColor="#000000"
+        backgroundColor={COLORS.background}
       />
 
       <FlatList
         data={session ? videos : []}
-        keyExtractor={keyExtractor}
-        renderItem={renderItem}
+        keyExtractor={item => item.id}
+        renderItem={renderVideo}
         ListHeaderComponent={header}
-        contentContainerStyle={styles.feedContent}
+        ListFooterComponent={
+          session && loadingMore ? (
+            <View style={styles.footerLoading}>
+              <ActivityIndicator color={COLORS.text} />
+              <Text style={styles.loadingText}>
+                Loading more videos...
+              </Text>
+            </View>
+          ) : null
+        }
+        contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={refresh}
-            tintColor="#FFFFFF"
-          />
-        }
         onEndReached={loadMore}
-        onEndReachedThreshold={0.5}
-        ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            {creatingSession || loading ? (
-              <>
-                <ActivityIndicator
-                  size="large"
-                  color="#FFFFFF"
-                />
-
-                <Text style={styles.emptyDescription}>
-                  Preparing your recommendations...
-                </Text>
-              </>
-            ) : error ? (
-              <>
-                <Text style={styles.emptyTitle}>
-                  Something went wrong
-                </Text>
-
-                <Text style={styles.emptyDescription}>
-                  {error}
-                </Text>
-
-                <Pressable
-                  style={styles.retryButton}
-                  onPress={() => {
-                    if (session) {
-                      refresh();
-                    } else {
-                      setError('');
-                    }
-                  }}
-                >
-                  <Text style={styles.retryText}>
-                    Try again
-                  </Text>
-                </Pressable>
-              </>
-            ) : session ? (
-              <>
-                <Text style={styles.emptyTitle}>
-                  No matching videos
-                </Text>
-
-                <Text style={styles.emptyDescription}>
-                  Try another category or search term.
-                </Text>
-              </>
-            ) : null}
-          </View>
-        }
-        ListFooterComponent={
-          loadingMore ? (
-            <ActivityIndicator
-              style={styles.footerLoader}
-              color="#FFFFFF"
+        onEndReachedThreshold={0.6}
+        refreshControl={
+          session ? (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refreshFeed}
+              tintColor={COLORS.text}
+              colors={[COLORS.text]}
+              progressBackgroundColor={COLORS.surface}
             />
-          ) : (
-            <View style={styles.footerSpace} />
-          )
+          ) : undefined
         }
+        initialNumToRender={5}
+        maxToRenderPerBatch={6}
+        windowSize={7}
+        removeClippedSubviews
       />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
     backgroundColor: COLORS.background,
   },
 
-  feedContent: {
-    paddingBottom: 30,
+  listContent: {
+    paddingBottom: 36,
   },
 
   header: {
-    paddingTop: 12,
-  },
-
-  brandRow: {
     paddingHorizontal: 18,
+    paddingTop: 14,
     paddingBottom: 18,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
   },
 
   brand: {
     color: COLORS.text,
     fontSize: 25,
     fontWeight: '800',
-    letterSpacing: 1,
+    letterSpacing: -0.8,
   },
 
   tagline: {
-    color: COLORS.secondary,
-    fontSize: 12,
+    color: COLORS.muted,
+    fontSize: 11,
     marginTop: 3,
   },
 
-  personalizationPanel: {
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 15,
-    marginHorizontal: 15,
-    padding: 15,
+  setupContainer: {
+    paddingHorizontal: 18,
+    paddingTop: 26,
+    paddingBottom: 28,
+  },
+
+  heading: {
+    color: COLORS.text,
+    fontSize: 27,
+    fontWeight: '800',
+    letterSpacing: -0.8,
+  },
+
+  description: {
+    color: COLORS.secondary,
+    fontSize: 14,
+    lineHeight: 21,
+    marginTop: 9,
     marginBottom: 24,
   },
 
-  panelTitle: {
+  optionSection: {
+    marginBottom: 23,
+  },
+
+  sectionLabel: {
     color: COLORS.text,
-    fontSize: 18,
+    fontSize: 14,
     fontWeight: '700',
+    marginBottom: 11,
   },
 
-  panelDescription: {
-    color: COLORS.secondary,
-    fontSize: 12,
-    lineHeight: 19,
-    marginTop: 6,
-    marginBottom: 8,
-  },
-
-  preferenceGroup: {
-    marginTop: 15,
-  },
-
-  preferenceLabel: {
-    color: COLORS.text,
-    fontSize: 13,
-    fontWeight: '600',
-    marginBottom: 10,
-  },
-
-  chipContainer: {
+  optionList: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    gap: 8,
   },
 
-  chip: {
-    paddingHorizontal: 13,
-    paddingVertical: 9,
-    borderRadius: 9,
-    backgroundColor: COLORS.surfaceLight,
+  optionChip: {
     borderWidth: 1,
     borderColor: COLORS.border,
-    marginRight: 8,
-    marginBottom: 8,
+    backgroundColor: COLORS.surface,
+    borderRadius: 9,
+    paddingHorizontal: 13,
+    paddingVertical: 10,
   },
 
-  chipSelected: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#FFFFFF',
+  optionChipActive: {
+    backgroundColor: COLORS.active,
+    borderColor: COLORS.active,
   },
 
-  chipText: {
+  optionText: {
     color: COLORS.secondary,
     fontSize: 12,
     fontWeight: '600',
   },
 
-  chipTextSelected: {
-    color: '#000000',
+  optionTextActive: {
+    color: COLORS.activeText,
   },
 
-  startButton: {
-    minHeight: 48,
-    marginTop: 18,
-    backgroundColor: '#FFFFFF',
+  primaryButton: {
+    height: 52,
     borderRadius: 10,
+    backgroundColor: COLORS.active,
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
+    marginTop: 8,
   },
 
-  startButtonDisabled: {
-    opacity: 0.4,
+  disabledButton: {
+    opacity: 0.6,
   },
 
-  startButtonText: {
-    color: '#000000',
+  primaryButtonText: {
+    color: COLORS.activeText,
+    fontSize: 15,
     fontWeight: '800',
-    fontSize: 14,
   },
 
-  setupFootnote: {
-    color: COLORS.muted,
-    fontSize: 10,
-    textAlign: 'center',
-    marginTop: 12,
+  feedHeader: {
+    paddingHorizontal: 18,
+    paddingTop: 24,
   },
 
-  activeSessionRow: {
+  searchContainer: {
+    minHeight: 49,
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 17,
-    marginBottom: 18,
-  },
-
-  activeSessionTitle: {
-    color: COLORS.text,
-    fontSize: 17,
-    fontWeight: '700',
-  },
-
-  feedSubtitle: {
-    color: COLORS.secondary,
-    fontSize: 11,
-    marginTop: 5,
-  },
-
-  changeSessionButton: {
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 8,
-    paddingHorizontal: 11,
-    paddingVertical: 8,
-  },
-
-  changeSessionText: {
-    color: COLORS.text,
-    fontSize: 11,
-    fontWeight: '600',
-  },
-
-  searchInput: {
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    color: COLORS.text,
-    height: 48,
-    borderRadius: 12,
-    marginHorizontal: 16,
-    paddingHorizontal: 15,
-    fontSize: 14,
-    marginBottom: 22,
+    borderRadius: 10,
+    paddingLeft: 13,
+    marginBottom: 19,
   },
 
-  sectionTitle: {
+  searchInput: {
+    flex: 1,
     color: COLORS.text,
-    fontSize: 17,
-    fontWeight: '700',
-    paddingHorizontal: 17,
-    marginBottom: 10,
+    fontSize: 13,
+    paddingVertical: 12,
   },
 
-  horizontalList: {
+  clearButton: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+
+  clearButtonText: {
+    color: COLORS.secondary,
+    fontSize: 22,
+  },
+
+  searchButton: {
     paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+
+  searchButtonText: {
+    color: COLORS.text,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+
+  categoryList: {
+    gap: 8,
     paddingBottom: 20,
   },
 
-  feedHeading: {
+  categoryChip: {
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+  },
+
+  categoryChipActive: {
+    backgroundColor: COLORS.active,
+    borderColor: COLORS.active,
+  },
+
+  categoryText: {
+    color: COLORS.secondary,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+
+  categoryTextActive: {
+    color: COLORS.activeText,
+  },
+
+  feedSectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingRight: 18,
-    marginBottom: 12,
+    marginBottom: 16,
   },
 
-  resultCount: {
+  feedSectionTitle: {
+    color: COLORS.text,
+    fontSize: 18,
+    fontWeight: '800',
+  },
+
+  changePreferences: {
     color: COLORS.secondary,
     fontSize: 12,
+    fontWeight: '600',
   },
 
   videoCard: {
-    marginHorizontal: 15,
-    marginBottom: 22,
+    marginBottom: 23,
   },
 
   thumbnailContainer: {
     width: '100%',
     aspectRatio: 16 / 9,
     backgroundColor: COLORS.surface,
-    borderRadius: 12,
     overflow: 'hidden',
+    position: 'relative',
   },
 
   thumbnail: {
@@ -1101,59 +1113,91 @@ const styles = StyleSheet.create({
 
   thumbnailPlaceholder: {
     flex: 1,
-    justifyContent: 'center',
     alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.surfaceRaised,
   },
 
   placeholderText: {
-    color: COLORS.secondary,
+    color: COLORS.muted,
+    fontSize: 18,
     fontWeight: '800',
-    fontSize: 20,
+    letterSpacing: 2,
   },
 
   durationBadge: {
     position: 'absolute',
-    right: 8,
-    bottom: 8,
-    backgroundColor: '#000000',
-    paddingHorizontal: 7,
+    right: 9,
+    bottom: 9,
+    backgroundColor: '#000000CC',
+    borderRadius: 4,
+    paddingHorizontal: 6,
     paddingVertical: 4,
-    borderRadius: 5,
   },
 
   durationText: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '600',
+    color: COLORS.text,
+    fontSize: 10,
+    fontWeight: '700',
   },
 
   videoInformation: {
-    paddingTop: 10,
-    paddingHorizontal: 2,
+    flexDirection: 'row',
+    paddingHorizontal: 14,
+    paddingTop: 11,
+    alignItems: 'flex-start',
+  },
+
+  videoText: {
+    flex: 1,
+    paddingRight: 10,
   },
 
   videoTitle: {
     color: COLORS.text,
-    fontSize: 15,
-    lineHeight: 21,
-    fontWeight: '600',
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '700',
   },
 
-  channelText: {
+  videoChannel: {
     color: COLORS.secondary,
-    fontSize: 12,
-    marginTop: 5,
+    fontSize: 11,
+    marginTop: 6,
   },
 
-  categoryText: {
+  videoMetadata: {
     color: COLORS.muted,
-    fontSize: 11,
+    fontSize: 10,
     marginTop: 4,
   },
 
-  emptyContainer: {
-    paddingHorizontal: 25,
+  videoMenu: {
+    color: COLORS.secondary,
+    fontSize: 17,
+    paddingHorizontal: 4,
+  },
+
+  initialLoading: {
     paddingVertical: 45,
+    alignItems: 'center',
+    gap: 12,
+  },
+
+  loadingText: {
+    color: COLORS.secondary,
+    fontSize: 12,
+  },
+
+  footerLoading: {
+    paddingVertical: 24,
+    alignItems: 'center',
+    gap: 10,
+  },
+
+  emptyContainer: {
+    paddingHorizontal: 22,
+    paddingVertical: 38,
     alignItems: 'center',
   },
 
@@ -1165,30 +1209,31 @@ const styles = StyleSheet.create({
 
   emptyDescription: {
     color: COLORS.secondary,
-    fontSize: 13,
+    fontSize: 12,
+    marginTop: 7,
     textAlign: 'center',
-    marginTop: 10,
-    lineHeight: 20,
   },
 
-  retryButton: {
-    marginTop: 17,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 8,
+  errorContainer: {
+    marginHorizontal: 18,
+    marginVertical: 12,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#5B2929',
+    backgroundColor: '#1B1010',
+    borderRadius: 9,
+  },
+
+  errorText: {
+    color: COLORS.error,
+    fontSize: 12,
+    lineHeight: 18,
   },
 
   retryText: {
-    color: '#000000',
+    color: COLORS.text,
+    fontSize: 12,
     fontWeight: '700',
-  },
-
-  footerLoader: {
-    marginVertical: 25,
-  },
-
-  footerSpace: {
-    height: 25,
+    marginTop: 10,
   },
 });
