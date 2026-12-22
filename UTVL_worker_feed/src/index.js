@@ -1,882 +1,1269 @@
 
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { neon } from "@neondatabase/serverless";
 
-import {
-  ActivityIndicator,
-  Animated,
-  Image,
-  Linking,
-  Pressable,
-  RefreshControl,
-  SafeAreaView,
-  ScrollView,
-  StatusBar,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+const MAX_LIMIT = 50;
+const DEFAULT_LIMIT = 20;
+const MAX_CANDIDATES = 1000;
+const CACHE_SECONDS = 60;
 
-const COLORS = {
-  background: '#000000',
-  surface: '#080808',
-  text: '#FFFFFF',
-  secondary: '#A1A1A1',
-  muted: '#666666',
-  border: '#202020',
-  error: '#FF7777',
+const COMMUNITY_POSTS_PATH = "/api/community/posts";
+
+const POST_TYPES = [
+  "discussion",
+  "question",
+  "idea",
+  "announcement"
+];
+
+const REACTION_TYPES = [
+  "like",
+  "insightful",
+  "helpful",
+  "celebrate"
+];
+
+const GOAL_TERMS = {
+  explore: ["discovery", "research", "exploration", "ideas", "science"],
+  "understand a concept": ["explained", "concept", "fundamentals", "theory", "lesson"],
+  "build a project": ["project", "build", "implementation", "practical", "coding"],
+  "learn a new skill": ["tutorial", "skill", "programming", "coding", "learning"],
+  "career development": ["career", "professional", "industry", "business", "skills"],
+  "research a topic": ["research", "study", "theory", "analysis", "scientific"]
 };
 
-const API_BASE =
-  'https://utvl-edge-api.irraakfinance.workers.dev/api/videos';
-
-const CATEGORIES = [
-  'For You',
-  'Artificial Intelligence',
-  'Science',
-  'Technology',
-  'Business',
-  'Finance',
-  'Mathematics',
-  'Physics',
-];
-
-const GOALS = [
-  'Explore',
-  'Understand a concept',
-  'Build a Project',
-  'Learn a new Skill',
-  'Career Development',
-  'Research a Topic',
-];
-
-const DURATIONS = [
-  { label: 'Any length', value: 'any' },
-  { label: 'Under 5 min', value: 'under_5' },
-  { label: '5–15 min', value: '5_15' },
-  { label: '15–30 min', value: '15_30' },
-  { label: '30–60 min', value: '30_60' },
-  { label: '60+ min', value: 'over_60' },
-];
-
-type Video = {
-  video_id: string;
-  source?: string;
-  source_url: string;
-  title: string;
-  published_at?: string;
-  description?: string;
-  category?: string;
-  topics?: string[] | Record<string, unknown>;
-  language?: string;
-  channel_name?: string;
-  thumbnail_url?: string;
-  duration_seconds?: number | null;
-  usefulness_score?: number;
-  quality_score?: number;
-  relevance_score?: number;
-  featured?: boolean;
+const CATEGORY_ALIASES = {
+  "artificial intelligence": ["artificial intelligence", "ai", "machine learning", "deep learning"],
+  science: ["science", "scientific"],
+  technology: ["technology", "computer", "engineering"],
+  business: ["business", "entrepreneurship", "startup"],
+  finance: ["finance", "financial", "economics"],
+  mathematics: ["mathematics", "math", "algebra", "calculus"],
+  physics: ["physics", "quantum", "mechanics", "cosmology"]
 };
 
-type FeedResponse = {
-  success: boolean;
-  service?: string;
-  count?: number;
-  filters?: {
-    search: string;
-    category: string;
-    goal: string;
-    duration: string;
+function json(data, status, cors, extra = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      ...cors,
+      "Content-Type": "application/json; charset=utf-8",
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "no-store",
+      ...extra
+    }
+  });
+}
+
+function getCorsHeaders(origin, env) {
+  const allowed = (env.ALLOWED_ORIGINS || "")
+    .split(",")
+    .map(value => value.trim())
+    .filter(Boolean);
+
+  const headers = {
+    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin"
   };
-  videos: Video[];
-  error?: string;
-};
 
-function formatDuration(seconds?: number | null): string {
-  if (seconds == null || !Number.isFinite(seconds) || seconds < 0) {
-    return '';
+  if (origin && allowed.includes(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
   }
 
-  const total = Math.floor(seconds);
-  const minutes = Math.floor(total / 60);
-  const remainingSeconds = total % 60;
-
-  if (minutes >= 60) {
-    const hours = Math.floor(minutes / 60);
-    const remainingMinutes = minutes % 60;
-    return `${hours}:${String(remainingMinutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
-  }
-
-  return `${minutes}:${String(remainingSeconds).padStart(2, '0')}`;
+  return headers;
 }
 
-function buildFeedUrl(
-  search: string,
-  category: string,
-  goal: string,
-  duration: string,
-): string {
-  const params = [
-    'limit=20',
-  ];
-
-  if (search.trim()) {
-    params.push(`q=${encodeURIComponent(search.trim())}`);
+function getSql(env) {
+  if (!env.DATABASE_URL) {
+    throw new Error("DATABASE_URL is not configured.");
   }
 
-  if (category && category !== 'For You') {
-    params.push(`category=${encodeURIComponent(category)}`);
-  }
-
-  if (goal) {
-    params.push(`goal=${encodeURIComponent(goal)}`);
-  }
-
-  if (duration !== 'any') {
-    params.push(`duration=${encodeURIComponent(duration)}`);
-  }
-
-  return `${API_BASE}?${params.join('&')}`;
+  return neon(env.DATABASE_URL);
 }
 
-export default function HomeScreen() {
-  const [search, setSearch] = useState('');
-  const [activeCategory, setActiveCategory] = useState('For You');
-  const [activeGoal, setActiveGoal] = useState('');
-  const [activeDuration, setActiveDuration] = useState('any');
+function cleanText(value, max = 200) {
+  if (typeof value !== "string") return "";
+  return value.trim().slice(0, max);
+}
 
-  const [videos, setVideos] = useState<Video[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+function normalize(value) {
+  return String(value ?? "").toLowerCase().trim();
+}
 
-  const requestId = useRef(0);
-  const scrollY = useRef(new Animated.Value(0)).current;
+function isUUID(value) {
+  return typeof value === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+}
 
-  const headerHeight = scrollY.interpolate({
-    inputRange: [0, 260],
-    outputRange: [310, 0],
-    extrapolate: 'clamp',
-  });
+function getIntegerParam(value, fallback, min, max) {
+  if (value === null || value.trim() === "") return fallback;
 
-  const headerOpacity = scrollY.interpolate({
-    inputRange: [0, 180, 260],
-    outputRange: [1, 0.2, 0],
-    extrapolate: 'clamp',
-  });
+  const parsed = Number(value);
 
-  const feedUrl = useMemo(
-    () =>
-      buildFeedUrl(
-        search,
-        activeCategory,
-        activeGoal,
-        activeDuration,
-      ),
-    [search, activeCategory, activeGoal, activeDuration],
-  );
+  if (!Number.isSafeInteger(parsed)) return fallback;
 
-  const loadVideos = useCallback(
-    async (isRefresh = false) => {
-      const currentRequest = ++requestId.current;
+  return Math.min(max, Math.max(min, parsed));
+}
 
-      try {
-        if (isRefresh) {
-          setRefreshing(true);
-        } else {
-          setLoading(true);
-        }
+function parseBody(value) {
+  try {
+    return value && typeof value === "object" ? value : null;
+  } catch {
+    return null;
+  }
+}
 
-        setError(null);
+// ==================================================
+// SUPABASE AUTHENTICATION
+// ==================================================
 
-        const response = await fetch(feedUrl, {
-          method: 'GET',
-          headers: {
-            Accept: 'application/json',
-          },
-        });
+async function authenticate(request, env) {
+  const authorization = request.headers.get("Authorization") || "";
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
 
-        if (!response.ok) {
-          throw new Error(`Feed request failed (${response.status}).`);
-        }
+  if (!match) return null;
 
-        const data: FeedResponse = await response.json();
+  const supabaseUrl = env.SUPABASE_URL;
+  const apiKey = env.SUPABASE_ANON_KEY ||
+    env.SUPABASE_PUBLISHABLE_KEY;
 
-        if (
-          !data ||
-          data.success !== true ||
-          !Array.isArray(data.videos)
-        ) {
-          throw new Error(
-            data?.error || 'The server returned an invalid video feed.',
-          );
-        }
+  if (!supabaseUrl || !apiKey) {
+    throw new Error("Supabase authentication configuration missing.");
+  }
 
-        if (currentRequest !== requestId.current) {
-          return;
-        }
-
-        const validVideos = data.videos.filter(
-          (video) =>
-            video &&
-            typeof video.video_id === 'string' &&
-            typeof video.title === 'string' &&
-            typeof video.source_url === 'string',
-        );
-
-        setVideos(validVideos);
-      } catch (err) {
-        if (currentRequest !== requestId.current) {
-          return;
-        }
-
-        setError(
-          err instanceof Error
-            ? err.message
-            : 'Unable to load videos.',
-        );
-      } finally {
-        if (currentRequest === requestId.current) {
-          setLoading(false);
-          setRefreshing(false);
-        }
+  const response = await fetch(
+    `${supabaseUrl.replace(/\/$/, "")}/auth/v1/user`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${match[1]}`,
+        apikey: apiKey
       }
-    },
-    [feedUrl],
+    }
   );
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      loadVideos();
-    }, search.trim() ? 400 : 150);
+  if (!response.ok) return null;
 
-    return () => clearTimeout(timer);
-  }, [loadVideos, search]);
+  const user = await response.json();
 
-  const openVideo = useCallback(async (video: Video) => {
-    const videoUrl = video.source_url;
+  if (!user || !isUUID(user.id)) return null;
 
-    if (!videoUrl) {
-      setError('This video does not have a playback URL.');
-      return;
+  return { id: user.id };
+}
+
+async function requireUser(request, env, cors) {
+  const user = await authenticate(request, env);
+
+  if (!user) {
+    return {
+      user: null,
+      response: json({
+        success: false,
+        error: "Authentication required. Please sign in."
+      }, 401, cors)
+    };
+  }
+
+  return { user, response: null };
+}
+
+// ==================================================
+// COMMUNITY: POSTS
+// ==================================================
+
+async function getCommunityPosts(url, request, env, cors) {
+  const sql = getSql(env);
+
+  const limit = getIntegerParam(
+    url.searchParams.get("limit"),
+    DEFAULT_LIMIT,
+    1,
+    MAX_LIMIT
+  );
+
+  const offset = getIntegerParam(
+    url.searchParams.get("offset"),
+    0,
+    0,
+    1000000
+  );
+
+  const user = await authenticate(request, env);
+
+  const rows = await sql`
+    SELECT
+      p.post_id,
+      p.author_id,
+      p.content,
+      p.post_type,
+      p.visibility,
+      p.created_at,
+      p.updated_at,
+
+      (
+        SELECT COUNT(*)::int
+        FROM public.community_comments c
+        WHERE c.post_id = p.post_id
+      ) AS comment_count,
+
+      (
+        SELECT COUNT(*)::int
+        FROM public.community_reactions r
+        WHERE r.post_id = p.post_id
+      ) AS reaction_count,
+
+      (
+        SELECT COUNT(*)::int
+        FROM public.community_reactions r
+        WHERE r.post_id = p.post_id
+          AND r.reaction_type = 'like'
+      ) AS like_count,
+
+      EXISTS (
+        SELECT 1
+        FROM public.community_reactions r
+        WHERE r.post_id = p.post_id
+          AND r.user_id = ${user?.id ?? null}::uuid
+      ) AS has_reacted,
+
+      EXISTS (
+        SELECT 1
+        FROM public.community_bookmarks b
+        WHERE b.post_id = p.post_id
+          AND b.user_id = ${user?.id ?? null}::uuid
+      ) AS is_bookmarked
+
+    FROM public.community_posts p
+    WHERE p.visibility = 'public'
+    ORDER BY p.created_at DESC, p.post_id DESC
+    LIMIT ${limit + 1}
+    OFFSET ${offset}
+  `;
+
+  const posts = rows.slice(0, limit);
+
+  return json({
+    success: true,
+    count: posts.length,
+    pagination: {
+      limit,
+      offset,
+      hasMore: rows.length > limit,
+      nextOffset: offset + posts.length
+    },
+    posts
+  }, 200, cors);
+}
+
+async function createCommunityPost(request, env, cors) {
+  const auth = await requireUser(request, env, cors);
+  if (auth.response) return auth.response;
+
+  let body;
+
+  try {
+    body = parseBody(await request.json());
+  } catch {
+    return json({ success: false, error: "Invalid JSON." }, 400, cors);
+  }
+
+  if (!body) {
+    return json({ success: false, error: "Invalid request body." }, 400, cors);
+  }
+
+  const content = cleanText(body.content, 10000);
+  const postType = cleanText(body.post_type || "discussion", 30);
+
+  if (!content) {
+    return json({
+      success: false,
+      error: "Post content is required."
+    }, 400, cors);
+  }
+
+  if (!POST_TYPES.includes(postType)) {
+    return json({
+      success: false,
+      error: "Invalid post type."
+    }, 400, cors);
+  }
+
+  const sql = getSql(env);
+
+  const rows = await sql`
+    INSERT INTO public.community_posts (
+      author_id,
+      content,
+      post_type,
+      visibility
+    )
+    VALUES (
+      ${auth.user.id}::uuid,
+      ${content},
+      ${postType},
+      'public'
+    )
+    RETURNING *
+  `;
+
+  return json({
+    success: true,
+    post: rows[0]
+  }, 201, cors);
+}
+
+// ==================================================
+// COMMUNITY: COMMENTS
+// ==================================================
+
+async function getCommunityComments(postId, url, env, cors) {
+  const sql = getSql(env);
+
+  const limit = getIntegerParam(
+    url.searchParams.get("limit"),
+    DEFAULT_LIMIT,
+    1,
+    MAX_LIMIT
+  );
+
+  const offset = getIntegerParam(
+    url.searchParams.get("offset"),
+    0,
+    0,
+    1000000
+  );
+
+  const posts = await sql`
+    SELECT post_id
+    FROM public.community_posts
+    WHERE post_id = ${postId}::uuid
+      AND visibility = 'public'
+    LIMIT 1
+  `;
+
+  if (!posts.length) {
+    return json({
+      success: false,
+      error: "Post not found."
+    }, 404, cors);
+  }
+
+  const rows = await sql`
+    SELECT
+      comment_id,
+      post_id,
+      author_id,
+      parent_comment_id,
+      content,
+      created_at,
+      updated_at
+    FROM public.community_comments
+    WHERE post_id = ${postId}::uuid
+    ORDER BY created_at ASC
+    LIMIT ${limit + 1}
+    OFFSET ${offset}
+  `;
+
+  const comments = rows.slice(0, limit);
+
+  return json({
+    success: true,
+    count: comments.length,
+    pagination: {
+      limit,
+      offset,
+      hasMore: rows.length > limit,
+      nextOffset: offset + comments.length
+    },
+    comments
+  }, 200, cors);
+}
+
+async function createCommunityComment(postId, request, env, cors) {
+  const auth = await requireUser(request, env, cors);
+  if (auth.response) return auth.response;
+
+  let body;
+
+  try {
+    body = parseBody(await request.json());
+  } catch {
+    return json({ success: false, error: "Invalid JSON." }, 400, cors);
+  }
+
+  if (!body) {
+    return json({ success: false, error: "Invalid request body." }, 400, cors);
+  }
+
+  const content = cleanText(body.content, 5000);
+  const parentId = body.parent_comment_id || null;
+
+  if (!content) {
+    return json({
+      success: false,
+      error: "Comment content is required."
+    }, 400, cors);
+  }
+
+  if (parentId !== null && !isUUID(parentId)) {
+    return json({
+      success: false,
+      error: "Invalid parent comment ID."
+    }, 400, cors);
+  }
+
+  const sql = getSql(env);
+
+  const posts = await sql`
+    SELECT post_id
+    FROM public.community_posts
+    WHERE post_id = ${postId}::uuid
+      AND visibility = 'public'
+    LIMIT 1
+  `;
+
+  if (!posts.length) {
+    return json({ success: false, error: "Post not found." }, 404, cors);
+  }
+
+  if (parentId) {
+    const parents = await sql`
+      SELECT comment_id
+      FROM public.community_comments
+      WHERE comment_id = ${parentId}::uuid
+        AND post_id = ${postId}::uuid
+      LIMIT 1
+    `;
+
+    if (!parents.length) {
+      return json({
+        success: false,
+        error: "Parent comment not found in this post."
+      }, 404, cors);
+    }
+  }
+
+  const rows = await sql`
+    INSERT INTO public.community_comments (
+      post_id,
+      author_id,
+      parent_comment_id,
+      content
+    )
+    VALUES (
+      ${postId}::uuid,
+      ${auth.user.id}::uuid,
+      ${parentId}::uuid,
+      ${content}
+    )
+    RETURNING *
+  `;
+
+  return json({
+    success: true,
+    comment: rows[0]
+  }, 201, cors);
+}
+
+// ==================================================
+// COMMUNITY: REACTIONS
+// ==================================================
+
+async function createReaction(postId, request, env, cors) {
+  const auth = await requireUser(request, env, cors);
+  if (auth.response) return auth.response;
+
+  let body;
+
+  try {
+    body = parseBody(await request.json());
+  } catch {
+    return json({ success: false, error: "Invalid JSON." }, 400, cors);
+  }
+
+  const reactionType = cleanText(body?.reaction_type || "like", 30);
+
+  if (!REACTION_TYPES.includes(reactionType)) {
+    return json({
+      success: false,
+      error: "Invalid reaction type."
+    }, 400, cors);
+  }
+
+  const sql = getSql(env);
+
+  const posts = await sql`
+    SELECT post_id
+    FROM public.community_posts
+    WHERE post_id = ${postId}::uuid
+      AND visibility = 'public'
+    LIMIT 1
+  `;
+
+  if (!posts.length) {
+    return json({ success: false, error: "Post not found." }, 404, cors);
+  }
+
+  const rows = await sql`
+    INSERT INTO public.community_reactions (
+      post_id,
+      user_id,
+      reaction_type
+    )
+    VALUES (
+      ${postId}::uuid,
+      ${auth.user.id}::uuid,
+      ${reactionType}
+    )
+    ON CONFLICT (post_id, user_id)
+    DO UPDATE SET
+      reaction_type = EXCLUDED.reaction_type,
+      updated_at = NOW()
+    RETURNING *
+  `;
+
+  return json({
+    success: true,
+    reaction: rows[0]
+  }, 200, cors);
+}
+
+async function deleteReaction(postId, request, env, cors) {
+  const auth = await requireUser(request, env, cors);
+  if (auth.response) return auth.response;
+
+  const sql = getSql(env);
+
+  await sql`
+    DELETE FROM public.community_reactions
+    WHERE post_id = ${postId}::uuid
+      AND user_id = ${auth.user.id}::uuid
+  `;
+
+  return json({ success: true }, 200, cors);
+}
+
+// ==================================================
+// COMMUNITY: BOOKMARKS
+// ==================================================
+
+async function createBookmark(postId, request, env, cors) {
+  const auth = await requireUser(request, env, cors);
+  if (auth.response) return auth.response;
+
+  const sql = getSql(env);
+
+  const posts = await sql`
+    SELECT post_id
+    FROM public.community_posts
+    WHERE post_id = ${postId}::uuid
+      AND visibility = 'public'
+    LIMIT 1
+  `;
+
+  if (!posts.length) {
+    return json({ success: false, error: "Post not found." }, 404, cors);
+  }
+
+  const rows = await sql`
+    INSERT INTO public.community_bookmarks (
+      post_id,
+      user_id
+    )
+    VALUES (
+      ${postId}::uuid,
+      ${auth.user.id}::uuid
+    )
+    ON CONFLICT (post_id, user_id) DO NOTHING
+    RETURNING *
+  `;
+
+  return json({
+    success: true,
+    bookmarked: true,
+    bookmark: rows[0] || null
+  }, 200, cors);
+}
+
+async function deleteBookmark(postId, request, env, cors) {
+  const auth = await requireUser(request, env, cors);
+  if (auth.response) return auth.response;
+
+  const sql = getSql(env);
+
+  await sql`
+    DELETE FROM public.community_bookmarks
+    WHERE post_id = ${postId}::uuid
+      AND user_id = ${auth.user.id}::uuid
+  `;
+
+  return json({
+    success: true,
+    bookmarked: false
+  }, 200, cors);
+}
+
+// ==================================================
+// COMMUNITY ROUTER
+// ==================================================
+
+async function handleCommunity(request, url, env, cors) {
+  const path = url.pathname;
+  const method = request.method;
+
+  if (path === COMMUNITY_POSTS_PATH) {
+    if (method === "GET") {
+      return getCommunityPosts(url, request, env, cors);
     }
 
-    if (!/^https?:\/\//i.test(videoUrl)) {
-      setError('This video has an invalid playback URL.');
-      return;
+    if (method === "POST") {
+      return createCommunityPost(request, env, cors);
+    }
+
+    return json({
+      success: false,
+      error: "Method not allowed."
+    }, 405, cors);
+  }
+
+  const match = path.match(
+    /^\/api\/community\/posts\/([0-9a-f-]{36})(?:\/(comments|reactions|bookmarks))?$/i
+  );
+
+  if (!match || !isUUID(match[1])) {
+    return json({
+      success: false,
+      error: "Community endpoint not found."
+    }, 404, cors);
+  }
+
+  const postId = match[1];
+  const resource = match[2];
+
+  if (!resource) {
+    return json({
+      success: false,
+      error: "Endpoint not found."
+    }, 404, cors);
+  }
+
+  if (resource === "comments") {
+    if (method === "GET") {
+      return getCommunityComments(postId, url, env, cors);
+    }
+
+    if (method === "POST") {
+      return createCommunityComment(postId, request, env, cors);
+    }
+  }
+
+  if (resource === "reactions") {
+    if (method === "POST") {
+      return createReaction(postId, request, env, cors);
+    }
+
+    if (method === "DELETE") {
+      return deleteReaction(postId, request, env, cors);
+    }
+  }
+
+  if (resource === "bookmarks") {
+    if (method === "POST") {
+      return createBookmark(postId, request, env, cors);
+    }
+
+    if (method === "DELETE") {
+      return deleteBookmark(postId, request, env, cors);
+    }
+  }
+
+  return json({
+    success: false,
+    error: "Method not allowed."
+  }, 405, cors);
+}
+
+// ==================================================
+// VIDEO SYSTEM
+// ==================================================
+
+function getVideoText(video) {
+  const topics = Array.isArray(video.topics)
+    ? video.topics.join(" ")
+    : typeof video.topics === "object" && video.topics !== null
+      ? JSON.stringify(video.topics)
+      : String(video.topics || "");
+
+  return normalize([
+    video.title,
+    video.description,
+    video.category,
+    topics,
+    video.language,
+    video.channel_name,
+    video.source
+  ].join(" "));
+}
+
+function getDuration(video) {
+  const value = Number(video.duration_seconds);
+
+  return Number.isFinite(value) && value > 0
+    ? value
+    : null;
+}
+
+function matchesSearch(video, search) {
+  if (!search) return true;
+
+  const content = getVideoText(video);
+  const words = normalize(search).split(/\s+/).filter(Boolean);
+
+  return words.every(word => content.includes(word));
+}
+
+function matchesCategory(video, category) {
+  if (!category || category === "for you") return true;
+
+  const content = getVideoText(video);
+  const aliases = CATEGORY_ALIASES[category] || [category];
+
+  return aliases.some(term => content.includes(term));
+}
+
+function matchesGoal(video, goal) {
+  if (!goal) return true;
+
+  const content = getVideoText(video);
+  const terms = GOAL_TERMS[goal] || [goal];
+
+  return terms.some(term => content.includes(term));
+}
+
+function matchesDuration(video, duration) {
+  if (!duration || duration === "any") return true;
+
+  const seconds = getDuration(video);
+
+  if (seconds === null) return false;
+
+  switch (duration) {
+    case "under_5":
+      return seconds < 300;
+
+    case "5_15":
+      return seconds >= 300 && seconds < 900;
+
+    case "15_30":
+      return seconds >= 900 && seconds < 1800;
+
+    case "30_60":
+      return seconds >= 1800 && seconds < 3600;
+
+    case "over_60":
+      return seconds >= 3600;
+
+    default:
+      return true;
+  }
+}
+
+async function fetchApprovedVideos(env) {
+  const sql = getSql(env);
+
+  return await sql`
+    SELECT
+      video_id,
+      source,
+      source_url,
+      title,
+      published_at,
+      description,
+      category,
+      topics,
+      language,
+      channel_name,
+      thumbnail_url,
+      duration_seconds,
+      usefulness_score,
+      quality_score,
+      relevance_score,
+      approved,
+      featured,
+      updated_at
+    FROM public.utility_videos
+    WHERE approved = TRUE
+    ORDER BY
+      featured DESC,
+      usefulness_score DESC,
+      quality_score DESC,
+      updated_at DESC
+    LIMIT ${MAX_CANDIDATES}
+  `;
+}
+
+async function getVideos(url, env, cors) {
+  const limit = getIntegerParam(
+    url.searchParams.get("limit"),
+    DEFAULT_LIMIT,
+    1,
+    MAX_LIMIT
+  );
+
+  const offset = getIntegerParam(
+    url.searchParams.get("offset"),
+    0,
+    0,
+    1000000
+  );
+
+  const search = cleanText(
+    url.searchParams.get("q") ||
+    url.searchParams.get("search") ||
+    "",
+    200
+  );
+
+  const category = normalize(
+    url.searchParams.get("category")
+  );
+
+  const goal = normalize(
+    url.searchParams.get("goal")
+  );
+
+  const duration = normalize(
+    url.searchParams.get("duration") || "any"
+  );
+
+  const candidates = await fetchApprovedVideos(env);
+
+  const filtered = candidates.filter(video =>
+    matchesSearch(video, search) &&
+    matchesCategory(video, category) &&
+    matchesGoal(video, goal) &&
+    matchesDuration(video, duration)
+  );
+
+  const videos = filtered.slice(offset, offset + limit);
+
+  const hasMore = offset + videos.length < filtered.length;
+
+  return json({
+    success: true,
+    service: "UT-VL Edge API",
+    count: videos.length,
+    total: filtered.length,
+    filters: {
+      search,
+      category: category || "For You",
+      goal,
+      duration
+    },
+    pagination: {
+      limit,
+      offset,
+      hasMore,
+      nextOffset: hasMore ? offset + videos.length : null
+    },
+    videos
+  }, 200, cors, {
+    "Cache-Control": `public, max-age=${CACHE_SECONDS}`
+  });
+}
+
+// ==================================================
+// PERSONALIZED RECOMMENDATIONS
+// ==================================================
+
+const PREFERENCE_TERMS = {
+  mood: {
+    focused: [
+      "programming",
+      "mathematics",
+      "coding",
+      "algorithm",
+      "engineering",
+      "computer science",
+      "deep learning"
+    ],
+    curious: [
+      "discovery",
+      "astronomy",
+      "research",
+      "universe",
+      "exploration",
+      "science",
+      "theory"
+    ],
+    relaxed: [
+      "nature",
+      "documentary",
+      "creativity",
+      "design",
+      "explained",
+      "history"
+    ],
+    "low energy": [
+      "beginner",
+      "basics",
+      "introduction",
+      "simple",
+      "fundamentals",
+      "explained"
+    ]
+  },
+  goal: {
+    "learn something": [
+      "lesson",
+      "lecture",
+      "explained",
+      "introduction",
+      "education",
+      "fundamentals"
+    ],
+    "build a skill": [
+      "tutorial",
+      "project",
+      "programming",
+      "coding",
+      "practical",
+      "build",
+      "implementation"
+    ],
+    "solve problems": [
+      "problem",
+      "challenge",
+      "algorithm",
+      "mathematics",
+      "solution",
+      "puzzle"
+    ],
+    "explore ideas": [
+      "discovery",
+      "research",
+      "theory",
+      "ideas",
+      "future",
+      "universe",
+      "innovation"
+    ]
+  }
+};
+
+function getPreferenceTerms(type, value) {
+  const key = normalize(value);
+
+  return PREFERENCE_TERMS[type]?.[key] ||
+    key.split(/[\s,]+/).filter(word => word.length > 2);
+}
+
+function scoreVideo(video, session) {
+  const content = getVideoText(video);
+  let score = 0;
+
+  for (const term of getPreferenceTerms("mood", session.mood)) {
+    if (content.includes(term)) score += 3;
+  }
+
+  for (const term of getPreferenceTerms("goal", session.goal)) {
+    if (content.includes(term)) score += 4;
+  }
+
+  for (
+    const term of normalize(session.situation)
+      .split(/[\s,]+/)
+      .filter(word => word.length > 2)
+  ) {
+    if (content.includes(term)) score += 1;
+  }
+
+  const difficulty = normalize(session.difficulty);
+
+  if (difficulty && content.includes(difficulty)) {
+    score += 5;
+  }
+
+  const duration = getDuration(video);
+  const availableSeconds = Number(session.available_time_minutes) * 60;
+
+  if (duration !== null && availableSeconds > 0) {
+    if (duration <= availableSeconds) {
+      score += 5;
+      score += Math.max(
+        0,
+        2 - Math.abs(availableSeconds - duration) / availableSeconds
+      );
+    } else {
+      score -= Math.min(
+        8,
+        (duration - availableSeconds) / availableSeconds * 4
+      );
+    }
+  }
+
+  score += Number(video.usefulness_score || 0) * 5;
+  score += Number(video.quality_score || 0) * 3;
+  score += Number(video.relevance_score || 0) * 2;
+
+  if (video.featured === true) score += 1;
+
+  return score;
+}
+
+async function createSession(request, env, cors) {
+  let body;
+
+  try {
+    body = parseBody(await request.json());
+  } catch {
+    return json({
+      success: false,
+      error: "Invalid JSON body."
+    }, 400, cors);
+  }
+
+  if (!body) {
+    return json({
+      success: false,
+      error: "Invalid request body."
+    }, 400, cors);
+  }
+
+  const mood = cleanText(body.mood, 80);
+  const situation = cleanText(body.situation, 200);
+  const goal = cleanText(body.goal, 100);
+  const difficulty = cleanText(body.difficulty, 80);
+  const availableTime = Number(body.available_time_minutes);
+
+  if (
+    !mood ||
+    !situation ||
+    !goal ||
+    !difficulty ||
+    ![5, 10, 20, 30, 60].includes(availableTime)
+  ) {
+    return json({
+      success: false,
+      error: "All five session preferences are required."
+    }, 400, cors);
+  }
+
+  const sql = getSql(env);
+
+  const rows = await sql`
+    INSERT INTO public.user_video_sessions (
+      mood,
+      available_time_minutes,
+      situation,
+      goal,
+      difficulty
+    )
+    VALUES (
+      ${mood},
+      ${availableTime},
+      ${situation},
+      ${goal},
+      ${difficulty}
+    )
+    RETURNING
+      session_id,
+      mood,
+      available_time_minutes,
+      situation,
+      goal,
+      difficulty,
+      created_at
+  `;
+
+  return json({
+    success: true,
+    session: rows[0]
+  }, 201, cors);
+}
+
+async function getRecommendations(url, env, cors) {
+  const sessionId = cleanText(
+    url.searchParams.get("session_id"),
+    50
+  );
+
+  if (!isUUID(sessionId)) {
+    return json({
+      success: false,
+      error: "A valid session_id is required."
+    }, 400, cors);
+  }
+
+  const limit = getIntegerParam(
+    url.searchParams.get("limit"),
+    DEFAULT_LIMIT,
+    1,
+    MAX_LIMIT
+  );
+
+  const offset = getIntegerParam(
+    url.searchParams.get("offset"),
+    0,
+    0,
+    1000000
+  );
+
+  const sql = getSql(env);
+
+  const sessions = await sql`
+    SELECT
+      session_id,
+      mood,
+      available_time_minutes,
+      situation,
+      goal,
+      difficulty
+    FROM public.user_video_sessions
+    WHERE session_id = ${sessionId}::uuid
+    LIMIT 1
+  `;
+
+  if (!sessions.length) {
+    return json({
+      success: false,
+      error: "Learning session not found."
+    }, 404, cors);
+  }
+
+  const candidates = await fetchApprovedVideos(env);
+
+  const search = normalize(url.searchParams.get("search"));
+  const category = normalize(url.searchParams.get("category"));
+
+  const ranked = candidates
+    .filter(video => {
+      if (search && !matchesSearch(video, search)) return false;
+      if (category && !matchesCategory(video, category)) return false;
+      return true;
+    })
+    .map((video, index) => ({
+      video,
+      score: scoreVideo(video, sessions[0]),
+      index
+    }))
+    .sort((a, b) => b.score - a.score || a.index - b.index);
+
+  const page = ranked.slice(offset, offset + limit);
+
+  const hasMore = offset + page.length < ranked.length;
+
+  return json({
+    success: true,
+    session_id: sessions[0].session_id,
+    count: page.length,
+    total: ranked.length,
+    pagination: {
+      limit,
+      offset,
+      hasMore,
+      nextOffset: hasMore ? offset + page.length : null
+    },
+    videos: page.map(item => item.video)
+  }, 200, cors);
+}
+
+// ==================================================
+// HEALTH CHECK
+// ==================================================
+
+function getHealth(cors) {
+  return json({
+    success: true,
+    service: "UT-VL Edge API",
+    status: "operational",
+    version: "2.0.0"
+  }, 200, cors);
+}
+
+// ==================================================
+// MAIN CLOUDFLARE WORKER
+// ==================================================
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const origin = request.headers.get("Origin");
+    const cors = getCorsHeaders(origin, env);
+
+    if (origin && !cors["Access-Control-Allow-Origin"]) {
+      return json({
+        success: false,
+        error: "Origin not allowed."
+      }, 403, cors);
+    }
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: cors
+      });
     }
 
     try {
-      const supported = await Linking.canOpenURL(videoUrl);
-
-      if (!supported) {
-        setError('Unable to open this video URL.');
-        return;
+      if (
+        url.pathname === "/api/health" &&
+        request.method === "GET"
+      ) {
+        return getHealth(cors);
       }
 
-      await Linking.openURL(videoUrl);
-    } catch {
-      setError('Video playback could not be opened.');
+      if (url.pathname.startsWith("/api/community/")) {
+        return await handleCommunity(request, url, env, cors);
+      }
+
+      if (
+        url.pathname === "/api/videos" &&
+        request.method === "GET"
+      ) {
+        return await getVideos(url, env, cors);
+      }
+
+      if (
+        url.pathname === "/api/recommendations/sessions" &&
+        request.method === "POST"
+      ) {
+        return await createSession(request, env, cors);
+      }
+
+      if (
+        url.pathname === "/api/recommendations" &&
+        request.method === "GET"
+      ) {
+        return await getRecommendations(url, env, cors);
+      }
+
+      const knownPaths = [
+        "/api/videos",
+        "/api/recommendations",
+        "/api/recommendations/sessions"
+      ];
+
+      if (knownPaths.includes(url.pathname)) {
+        return json({
+          success: false,
+          error: "Method not allowed."
+        }, 405, cors);
+      }
+
+      return json({
+        success: false,
+        error: "Endpoint not found."
+      }, 404, cors);
+
+    } catch (error) {
+      console.error("UT-VL Edge API error:", error);
+
+      return json({
+        success: false,
+        error: "The service is temporarily unavailable."
+      }, 503, cors);
     }
-  }, []);
-
-  const renderFilter = (
-    label: string,
-    selected: boolean,
-    onPress: () => void,
-  ) => (
-    <Pressable
-      key={label}
-      onPress={onPress}
-      style={[
-        styles.filterChip,
-        selected && styles.activeFilterChip,
-      ]}
-    >
-      <Text
-        style={[
-          styles.filterText,
-          selected && styles.activeFilterText,
-        ]}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
-
-  const renderVideo = (video: Video) => {
-    const duration = formatDuration(video.duration_seconds);
-
-    return (
-      <Pressable
-        key={video.video_id}
-        style={styles.videoCard}
-        onPress={() => openVideo(video)}
-      >
-        <View style={styles.thumbnailContainer}>
-          {video.thumbnail_url ? (
-            <Image
-              source={{ uri: video.thumbnail_url }}
-              style={styles.thumbnail}
-              resizeMode="cover"
-            />
-          ) : (
-            <View style={styles.thumbnailFallback}>
-              <Text style={styles.fallbackText}>UT·VL</Text>
-            </View>
-          )}
-
-          <View style={styles.playOverlay}>
-            <Text style={styles.playSymbol}>▶</Text>
-          </View>
-
-          {!!duration && (
-            <View style={styles.duration}>
-              <Text style={styles.durationText}>{duration}</Text>
-            </View>
-          )}
-        </View>
-
-        <View style={styles.videoInformation}>
-          <View style={styles.videoText}>
-            <Text style={styles.videoTitle} numberOfLines={2}>
-              {video.title}
-            </Text>
-
-            <Text style={styles.creator} numberOfLines={1}>
-              {video.channel_name || 'UT-VL Creator'}
-              {video.category ? ` · ${video.category}` : ''}
-            </Text>
-          </View>
-
-          {video.featured && (
-            <Text style={styles.featuredLabel}>FEATURED</Text>
-          )}
-        </View>
-      </Pressable>
-    );
-  };
-
-  return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar
-        barStyle="light-content"
-        backgroundColor="#000000"
-      />
-
-      <Animated.View
-        style={[
-          styles.collapsibleHeader,
-          {
-            height: headerHeight,
-            opacity: headerOpacity,
-          },
-        ]}
-      >
-        <View style={styles.topBar}>
-          <View>
-            <Text style={styles.logo}>UT·VL</Text>
-            <Text style={styles.tagline}>
-              USE OF TIME FOR VALUE OF LIFE
-            </Text>
-          </View>
-
-          <View style={styles.profileButton}>
-            <Text style={styles.profileText}>U</Text>
-          </View>
-        </View>
-
-        <View style={styles.searchContainer}>
-          <Text style={styles.searchIcon}>⌕</Text>
-
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            placeholder="Discover something valuable..."
-            placeholderTextColor="#777777"
-            style={styles.searchInput}
-            returnKeyType="search"
-            autoCorrect={false}
-            autoCapitalize="none"
-          />
-
-          {search.length > 0 && (
-            <Pressable onPress={() => setSearch({} as string)}>
-              <Text style={styles.clearSearch}>✕</Text>
-            </Pressable>
-          )}
-        </View>
-
-        <Text style={styles.filterHeading}>CATEGORIES</Text>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterContainer}
-        >
-          {CATEGORIES.map((category) =>
-            renderFilter(
-              category,
-              activeCategory === category,
-              () => setActiveCategory(category),
-            ),
-          )}
-        </ScrollView>
-
-        <Text style={styles.filterHeading}>LEARNING GOAL</Text>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterContainer}
-        >
-          {renderFilter('No goal', !activeGoal, () => setActiveGoal(''))}
-
-          {GOALS.map((goal) =>
-            renderFilter(
-              goal,
-              activeGoal === goal,
-              () => setActiveGoal(goal),
-            ),
-          )}
-        </ScrollView>
-
-        <Text style={styles.filterHeading}>VIDEO LENGTH</Text>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterContainer}
-        >
-          {DURATIONS.map((duration) =>
-            renderFilter(
-              duration.label,
-              activeDuration === duration.value,
-              () => setActiveDuration(duration.value),
-            ),
-          )}
-        </ScrollView>
-      </Animated.View>
-
-      <Animated.ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.feed}
-        scrollEventThrottle={16}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => loadVideos(true)}
-            tintColor="#FFFFFF"
-          />
-        }
-        onScroll={Animated.event(
-          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-          { useNativeDriver: false },
-        )}
-      >
-        <View style={styles.feedHeading}>
-          <Text style={styles.sectionTitle}>
-            {search.trim() ? 'Search Results' : 'Discover'}
-          </Text>
-
-          <Text style={styles.sectionSubtitle}>
-            Knowledge worth your time.
-          </Text>
-        </View>
-
-        {loading && videos.length === 0 ? (
-          <View style={styles.stateContainer}>
-            <ActivityIndicator size="large" color="#FFFFFF" />
-            <Text style={styles.stateText}>
-              Loading your knowledge feed...
-            </Text>
-          </View>
-        ) : error && videos.length === 0 ? (
-          <View style={styles.stateContainer}>
-            <Text style={styles.emptyTitle}>
-              Unable to load videos
-            </Text>
-
-            <Text style={styles.emptySubtitle}>{error}</Text>
-
-            <Pressable
-              style={styles.retryButton}
-              onPress={() => loadVideos()}
-            >
-              <Text style={styles.retryText}>Try again</Text>
-            </Pressable>
-          </View>
-        ) : videos.length > 0 ? (
-          <>
-            {videos.map(renderVideo)}
-
-            {loading && (
-              <ActivityIndicator
-                size="small"
-                color="#FFFFFF"
-                style={styles.refreshIndicator}
-              />
-            )}
-          </>
-        ) : (
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyTitle}>
-              No videos available
-            </Text>
-
-            <Text style={styles.emptySubtitle}>
-              Approved videos matching your filters will appear here.
-            </Text>
-
-            <Pressable
-              style={styles.retryButton}
-              onPress={() => {
-                setSearch('');
-                setActiveCategory('For You');
-                setActiveGoal('');
-                setActiveDuration('any');
-              }}
-            >
-              <Text style={styles.retryText}>Clear filters</Text>
-            </Pressable>
-          </View>
-        )}
-
-        {error && videos.length > 0 && (
-          <Text style={styles.errorText}>{error}</Text>
-        )}
-
-        <View style={styles.endOfFeed}>
-          <View style={styles.endLine} />
-          <Text style={styles.endText}>UT·VL</Text>
-          <View style={styles.endLine} />
-        </View>
-      </Animated.ScrollView>
-    </SafeAreaView>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-
-  collapsibleHeader: {
-    overflow: 'hidden',
-    backgroundColor: COLORS.background,
-  },
-
-  topBar: {
-    height: 58,
-    paddingHorizontal: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-
-  logo: {
-    color: COLORS.text,
-    fontSize: 25,
-    fontWeight: '900',
-    letterSpacing: -1,
-  },
-
-  tagline: {
-    color: COLORS.muted,
-    fontSize: 8,
-    letterSpacing: 1.1,
-    marginTop: 2,
-  },
-
-  profileButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  profileText: {
-    color: COLORS.text,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-
-  searchContainer: {
-    height: 43,
-    marginHorizontal: 16,
-    marginTop: 4,
-    marginBottom: 9,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 11,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-  },
-
-  searchIcon: {
-    color: COLORS.text,
-    fontSize: 24,
-    marginRight: 9,
-  },
-
-  searchInput: {
-    flex: 1,
-    color: COLORS.text,
-    fontSize: 13,
-    height: '100%',
-  },
-
-  clearSearch: {
-    color: COLORS.secondary,
-    fontSize: 17,
-    padding: 5,
-  },
-
-  filterHeading: {
-    color: COLORS.muted,
-    fontSize: 9,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-    paddingHorizontal: 17,
-    marginTop: 3,
-    marginBottom: 5,
-  },
-
-  filterContainer: {
-    paddingHorizontal: 15,
-    paddingBottom: 8,
-    gap: 7,
-  },
-
-  filterChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 18,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-
-  activeFilterChip: {
-    backgroundColor: COLORS.text,
-    borderColor: COLORS.text,
-  },
-
-  filterText: {
-    color: COLORS.secondary,
-    fontSize: 10,
-    fontWeight: '500',
-  },
-
-  activeFilterText: {
-    color: COLORS.background,
-    fontWeight: '700',
-  },
-
-  feed: {
-    paddingBottom: 30,
-  },
-
-  feedHeading: {
-    paddingHorizontal: 17,
-    paddingTop: 14,
-    paddingBottom: 15,
-  },
-
-  sectionTitle: {
-    color: COLORS.text,
-    fontSize: 23,
-    fontWeight: '800',
-    letterSpacing: -0.5,
-  },
-
-  sectionSubtitle: {
-    color: COLORS.secondary,
-    fontSize: 12,
-    marginTop: 5,
-  },
-
-  videoCard: {
-    marginBottom: 24,
-  },
-
-  thumbnailContainer: {
-    width: '100%',
-    aspectRatio: 16 / 9,
-    backgroundColor: COLORS.surface,
-    position: 'relative',
-  },
-
-  thumbnail: {
-    width: '100%',
-    height: '100%',
-  },
-
-  thumbnailFallback: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  fallbackText: {
-    color: COLORS.text,
-    fontSize: 20,
-    fontWeight: '900',
-  },
-
-  playOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  playSymbol: {
-    color: '#FFFFFF',
-    fontSize: 27,
-    textShadowColor: '#000000',
-    textShadowRadius: 8,
-  },
-
-  duration: {
-    position: 'absolute',
-    right: 10,
-    bottom: 10,
-    backgroundColor: '#000000',
-    paddingHorizontal: 7,
-    paddingVertical: 4,
-    borderRadius: 4,
-  },
-
-  durationText: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '600',
-  },
-
-  videoInformation: {
-    paddingHorizontal: 14,
-    paddingTop: 11,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-  },
-
-  videoText: {
-    flex: 1,
-  },
-
-  videoTitle: {
-    color: COLORS.text,
-    fontSize: 15,
-    fontWeight: '700',
-    lineHeight: 21,
-  },
-
-  creator: {
-    color: COLORS.secondary,
-    fontSize: 11,
-    marginTop: 6,
-  },
-
-  featuredLabel: {
-    color: COLORS.secondary,
-    fontSize: 8,
-    fontWeight: '700',
-    marginLeft: 8,
-  },
-
-  stateContainer: {
-    paddingVertical: 70,
-    paddingHorizontal: 25,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  stateText: {
-    color: COLORS.secondary,
-    fontSize: 12,
-    marginTop: 15,
-  },
-
-  retryButton: {
-    marginTop: 18,
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 8,
-  },
-
-  retryText: {
-    color: '#000000',
-    fontWeight: '700',
-    fontSize: 12,
-  },
-
-  errorText: {
-    color: COLORS.error,
-    fontSize: 11,
-    textAlign: 'center',
-    padding: 12,
-  },
-
-  emptyState: {
-    paddingVertical: 75,
-    alignItems: 'center',
-    paddingHorizontal: 20,
-  },
-
-  emptyTitle: {
-    color: COLORS.text,
-    fontSize: 17,
-    fontWeight: '700',
-  },
-
-  emptySubtitle: {
-    color: COLORS.secondary,
-    fontSize: 12,
-    marginTop: 8,
-    textAlign: 'center',
-  },
-
-  refreshIndicator: {
-    marginVertical: 18,
-  },
-
-  endOfFeed: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 30,
-    gap: 15,
-    paddingVertical: 25,
-  },
-
-  endLine: {
-    height: 1,
-    backgroundColor: COLORS.border,
-    flex: 1,
-  },
-
-  endText: {
-    color: COLORS.muted,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 2,
-  },
-});
+  }
+};
