@@ -1,963 +1,1275 @@
-import React, { useEffect, useRef, useState } from 'react';
+
+import React, { useMemo, useState } from 'react';
 import {
+  SafeAreaView,
+  StatusBar,
   View,
   Text,
   TextInput,
   Pressable,
+  ScrollView,
+  FlatList,
   StyleSheet,
 } from 'react-native';
 
-import Animated, {
-  cancelAnimation,
-  useSharedValue,
-  useAnimatedStyle,
-  withSequence,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
+type Section = 'Feed' | 'Groups' | 'Teams' | 'Projects' | 'Discover';
+type PostType = 'Discussion' | 'Question' | 'Learning' | 'Achievement';
 
-// --------------------------------------------------
-// DESIGN SYSTEM
-// --------------------------------------------------
+interface Post {
+  id: string;
+  author: string;
+  role: string;
+  time: string;
+  type: PostType;
+  content: string;
+  likes: number;
+  comments: number;
+  liked?: boolean;
+  source?: string;
+}
+
+interface CommunityGroup {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  members: string;
+}
+
+interface Team {
+  id: string;
+  name: string;
+  focus: string;
+  description: string;
+  members: number;
+  openRoles: string;
+}
+
+interface Project {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  creator: string;
+  contributors: number;
+}
+
+interface Creator {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  followers: string;
+  impact: string;
+}
 
 const COLORS = {
   background: '#000000',
-  surface: '#0A0A0A',
-  elevated: '#111111',
-  border: '#222222',
-  text: '#FFFFFF',
+  surface: '#101010',
+  elevated: '#171717',
+  border: '#252525',
+  white: '#FFFFFF',
   secondary: '#A0A0A0',
-  muted: '#666666',
-  accent: '#FFFFFF',
+  muted: '#707070',
 };
 
-// --------------------------------------------------
-// SHARED TYPES
-// --------------------------------------------------
+const SECTIONS: Section[] = [
+  'Feed',
+  'Groups',
+  'Teams',
+  'Projects',
+  'Discover',
+];
 
-export type CommunityCategory = {
-  id: string;
-  name: string;
-};
+const INITIAL_POSTS: Post[] = [
+  {
+    id: '1',
+    author: 'UT-VL Community',
+    role: 'Community announcement',
+    time: 'Welcome',
+    type: 'Achievement',
+    content:
+      'Welcome to UT-VL Community. Learn together, exchange knowledge, collaborate with others and turn what you learn into meaningful projects.',
+    likes: 0,
+    comments: 0,
+  },
+  {
+    id: '2',
+    author: 'Alex Morgan',
+    role: 'Learner',
+    time: '2 hours ago',
+    type: 'Learning',
+    content:
+      'I have been exploring machine learning fundamentals and started building a small project to understand how classification models work. Looking for people interested in learning and experimenting together.',
+    likes: 24,
+    comments: 8,
+    source: 'Learning source: Machine Learning fundamentals',
+  },
+  {
+    id: '3',
+    author: 'Technology Circle',
+    role: 'Community member',
+    time: '5 hours ago',
+    type: 'Question',
+    content:
+      'What skills should someone focus on when starting to build real-world AI applications? I would like to hear practical experiences from people who have built projects.',
+    likes: 16,
+    comments: 12,
+  },
+];
 
-export type CommunityData = {
-  id: string;
-  name: string;
-  description: string;
-  category: string;
-  members: number;
-  isJoined?: boolean;
-};
+const GROUPS: CommunityGroup[] = [
+  {
+    id: 'g1',
+    name: 'Artificial Intelligence',
+    category: 'Technology',
+    description:
+      'Explore AI, machine learning, research, models and practical applications.',
+    members: '12.4K',
+  },
+  {
+    id: 'g2',
+    name: 'Future Entrepreneurs',
+    category: 'Business',
+    description:
+      'Discuss startups, business models, innovation and building companies.',
+    members: '8.2K',
+  },
+  {
+    id: 'g3',
+    name: 'Science Explorers',
+    category: 'Science',
+    description:
+      'A place for scientific discoveries, questions and collaborative learning.',
+    members: '6.7K',
+  },
+  {
+    id: 'g4',
+    name: 'Finance and Markets',
+    category: 'Finance',
+    description:
+      'Learn about markets, financial systems, companies and economics.',
+    members: '9.1K',
+  },
+];
 
-export type DiscussionData = {
-  id: string;
-  author: string;
-  community: string;
-  time: string;
-  title: string;
-  content: string;
-  replies: number;
-  reactions: number;
-  isLiked?: boolean;
-  isSaved?: boolean;
-};
+const TEAMS: Team[] = [
+  {
+    id: 't1',
+    name: 'NextGen AI Lab',
+    focus: 'Artificial Intelligence',
+    description:
+      'Building practical AI tools and exploring intelligent systems.',
+    members: 8,
+    openRoles: '2 roles open',
+  },
+  {
+    id: 't2',
+    name: 'Open Science Initiative',
+    focus: 'Research and Science',
+    description:
+      'A collaborative team working on accessible science projects.',
+    members: 12,
+    openRoles: '3 roles open',
+  },
+  {
+    id: 't3',
+    name: 'Future Builders',
+    focus: 'Technology and Startups',
+    description:
+      'Turning useful ideas into products through collaborative work.',
+    members: 6,
+    openRoles: '1 role open',
+  },
+];
 
-// --------------------------------------------------
-// SECTION HEADER
-// --------------------------------------------------
+const PROJECTS: Project[] = [
+  {
+    id: 'p1',
+    name: 'AI Study Assistant',
+    category: 'Artificial Intelligence',
+    description:
+      'An experimental assistant designed to help learners understand complex subjects.',
+    creator: 'NextGen AI Lab',
+    contributors: 5,
+  },
+  {
+    id: 'p2',
+    name: 'Open Knowledge Map',
+    category: 'Education',
+    description:
+      'Connecting learning resources, concepts and practical projects.',
+    creator: 'Independent learners',
+    contributors: 4,
+  },
+  {
+    id: 'p3',
+    name: 'Climate Data Explorer',
+    category: 'Science',
+    description:
+      'Exploring environmental datasets and making scientific information accessible.',
+    creator: 'Open Science Initiative',
+    contributors: 7,
+  },
+];
 
-type SectionHeaderProps = {
-  title: string;
-  actionLabel?: string;
-  onAction?: () => void;
-};
+const CREATORS: Creator[] = [
+  {
+    id: 'c1',
+    name: 'Science and Technology',
+    category: 'Science',
+    description:
+      'Educational content covering discoveries, technology and scientific ideas.',
+    followers: '245K',
+    impact: 'Learning creator',
+  },
+  {
+    id: 'c2',
+    name: 'AI Learning Network',
+    category: 'Artificial Intelligence',
+    description:
+      'Helping people understand AI concepts and practical applications.',
+    followers: '180K',
+    impact: 'Technology creator',
+  },
+  {
+    id: 'c3',
+    name: 'Business Explained',
+    category: 'Business',
+    description:
+      'Exploring business fundamentals, companies and entrepreneurship.',
+    followers: '98K',
+    impact: 'Business creator',
+  },
+];
 
-export function SectionHeader({
-  title,
-  actionLabel,
-  onAction,
-}: SectionHeaderProps) {
-  return (
-    <View style={styles.sectionHeader}>
-      <Text style={styles.sectionTitle}>{title}</Text>
+const POST_FILTERS = [
+  'All',
+  'Discussion',
+  'Question',
+  'Learning',
+  'Achievement',
+];
 
-      {actionLabel && onAction && (
-        <Pressable onPress={onAction} hitSlop={10}>
-          <Text style={styles.actionText}>{actionLabel}</Text>
-        </Pressable>
-      )}
-    </View>
-  );
-}
-
-// --------------------------------------------------
-// COMMUNITY SEARCH
-// --------------------------------------------------
-
-type SearchFieldProps = {
-  value: string;
-  onChangeText: (value: string) => void;
-  placeholder?: string;
-};
-
-export function CommunitySearch({
-  value,
-  onChangeText,
-  placeholder = 'Search discussions, communities...',
-}: SearchFieldProps) {
-  return (
-    <View style={styles.searchContainer}>
-      <Text style={styles.searchIcon}>⌕</Text>
-
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={COLORS.muted}
-        style={styles.searchInput}
-        selectionColor={COLORS.text}
-        returnKeyType="search"
-        autoCorrect={false}
-        autoCapitalize="none"
-        underlineColorAndroid="transparent"
-      />
-
-      {value.length > 0 && (
-        <Pressable
-          onPress={() => onChangeText('')}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel="Clear search"
-        >
-          <Text style={styles.clearText}>×</Text>
-        </Pressable>
-      )}
-    </View>
-  );
-}
-
-// --------------------------------------------------
-// CATEGORY SELECTOR
-// --------------------------------------------------
-
-type CategoryChipProps = {
-  label: string;
-  selected?: boolean;
-  onPress: () => void;
-};
-
-export function CategoryChip({
+function Avatar({
   label,
-  selected = false,
-  onPress,
-}: CategoryChipProps) {
+  size = 42,
+}: {
+  label: string;
+  size?: number;
+}) {
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      style={({ pressed }) => [
-        styles.categoryChip,
-        selected && styles.categoryChipSelected,
-        pressed && styles.pressed,
+    <View
+      style={[
+        styles.avatar,
+        { width: size, height: size, borderRadius: size / 2 },
       ]}
     >
-      <Text
-        style={[
-          styles.categoryText,
-          selected && styles.categoryTextSelected,
-        ]}
-      >
-        {label}
+      <Text style={[styles.avatarText, { fontSize: size * 0.38 }]}>
+        {label.slice(0, 1).toUpperCase()}
       </Text>
-    </Pressable>
+    </View>
   );
 }
 
-// --------------------------------------------------
-// COMMUNITY CARD
-// --------------------------------------------------
-
-type CommunityCardProps = {
-  community: CommunityData;
-  onPress: () => void;
-  onJoin: () => void;
-};
-
-export function CommunityCard({
-  community,
-  onPress,
-  onJoin,
-}: CommunityCardProps) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={({ pressed }) => [
-        styles.communityCard,
-        pressed && styles.pressed,
-      ]}
-    >
-      <View style={styles.communityTop}>
-        <View style={styles.communityAvatar}>
-          <Text style={styles.communityInitial}>
-            {community.name.charAt(0).toUpperCase()}
-          </Text>
-        </View>
-
-        <View style={styles.communityInfo}>
-          <Text style={styles.communityName}>
-            {community.name}
-          </Text>
-
-          <Text style={styles.communityCategory}>
-            {community.category}
-          </Text>
-        </View>
-      </View>
-
-      <Text style={styles.communityDescription}>
-        {community.description}
-      </Text>
-
-      <View style={styles.communityBottom}>
-        <Text style={styles.memberCount}>
-          {community.members.toLocaleString()} members
-        </Text>
-
-        <Pressable
-          onPress={(event) => {
-            event.stopPropagation();
-            onJoin();
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={
-            community.isJoined
-              ? `Leave ${community.name}`
-              : `Join ${community.name}`
-          }
-          style={({ pressed }) => [
-            styles.joinButton,
-            community.isJoined && styles.joinedButton,
-            pressed && styles.pressed,
-          ]}
-        >
-          <Text
-            style={[
-              styles.joinButtonText,
-              community.isJoined && styles.joinedButtonText,
-            ]}
-          >
-            {community.isJoined ? 'Joined' : 'Join'}
-          </Text>
-        </Pressable>
-      </View>
-    </Pressable>
-  );
-}
-
-// --------------------------------------------------
-// INSIGHT MOTION ANIMATION
-// --------------------------------------------------
-
-function InsightMotion({ trigger }: { trigger: number }) {
-  const scale = useSharedValue(0);
-  const rotate = useSharedValue(-25);
-  const opacity = useSharedValue(0);
-  const translateY = useSharedValue(5);
-
-  useEffect(() => {
-    if (trigger === 0) return;
-
-    cancelAnimation(scale);
-    cancelAnimation(rotate);
-    cancelAnimation(opacity);
-    cancelAnimation(translateY);
-
-    scale.value = 0;
-    rotate.value = -25;
-    opacity.value = 0;
-    translateY.value = 5;
-
-    scale.value = withSequence(
-      withSpring(1.35, {
-        damping: 5,
-        stiffness: 220,
-      }),
-      withSpring(1, {
-        damping: 8,
-      })
-    );
-
-    rotate.value = withSequence(
-      withSpring(18),
-      withSpring(-12),
-      withSpring(0)
-    );
-
-    translateY.value = withSequence(
-      withSpring(-25),
-      withTiming(-42, { duration: 450 })
-    );
-
-    opacity.value = withSequence(
-      withTiming(1, { duration: 100 }),
-      withTiming(1, { duration: 450 }),
-      withTiming(0, { duration: 300 })
-    );
-
-    return () => {
-      cancelAnimation(scale);
-      cancelAnimation(rotate);
-      cancelAnimation(opacity);
-      cancelAnimation(translateY);
-    };
-  }, [trigger, scale, rotate, opacity, translateY]);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
-    transform: [
-      { translateY: translateY.value },
-      { scale: scale.value },
-      { rotate: `${rotate.value}deg` },
-    ],
-  }));
-
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={[styles.insightMotion, animatedStyle]}
-    >
-      <Text style={styles.motionSpark}>✦</Text>
-      <Text style={styles.motionNote}>♫</Text>
-      <Text style={styles.motionSmallSpark}>✧</Text>
-    </Animated.View>
-  );
-}
-
-// --------------------------------------------------
-// DISCUSSION CARD
-// --------------------------------------------------
-
-type DiscussionCardProps = {
-  discussion: DiscussionData;
-  onPress: () => void;
-  onLike: () => void;
-  onReply: () => void;
-  onSave: () => void;
-};
-
-export function DiscussionCard({
-  discussion,
-  onPress,
-  onLike,
-  onReply,
-  onSave,
-}: DiscussionCardProps) {
-  const previousLiked = useRef(discussion.isLiked ?? false);
-  const [animationTrigger, setAnimationTrigger] = useState(0);
-
-  useEffect(() => {
-    const currentlyLiked = discussion.isLiked ?? false;
-
-    if (currentlyLiked && !previousLiked.current) {
-      setAnimationTrigger((current) => current + 1);
-    }
-
-    previousLiked.current = currentlyLiked;
-  }, [discussion.isLiked]);
-
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={({ pressed }) => [
-        styles.discussionCard,
-        pressed && styles.pressed,
-      ]}
-    >
-      <View style={styles.discussionHeader}>
-        <View style={styles.authorAvatar}>
-          <Text style={styles.avatarLetter}>
-            {discussion.author.charAt(0).toUpperCase()}
-          </Text>
-        </View>
-
-        <View style={styles.authorInfo}>
-          <Text style={styles.authorName}>
-            {discussion.author}
-          </Text>
-
-          <Text style={styles.discussionMeta}>
-            {discussion.community} · {discussion.time}
-          </Text>
-        </View>
-
-        <Pressable
-          onPress={(event) => {
-            event.stopPropagation();
-            onSave();
-          }}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel={
-            discussion.isSaved ? 'Unsave discussion' : 'Save discussion'
-          }
-        >
-          <Text style={styles.saveIcon}>
-            {discussion.isSaved ? '◆' : '◇'}
-          </Text>
-        </Pressable>
-      </View>
-
-      <Text style={styles.discussionTitle}>
-        {discussion.title}
-      </Text>
-
-      <Text
-        style={styles.discussionContent}
-        numberOfLines={4}
-      >
-        {discussion.content}
-      </Text>
-
-      <View style={styles.discussionFooter}>
-        <Pressable
-          onPress={(event) => {
-            event.stopPropagation();
-            onLike();
-          }}
-          style={styles.footerAction}
-          accessibilityRole="button"
-          accessibilityLabel={
-            discussion.isLiked ? 'Unlike discussion' : 'Like discussion'
-          }
-        >
-          <View style={styles.likeAnimationContainer}>
-            <Text
-              style={[
-                styles.footerIcon,
-                discussion.isLiked && styles.activeIcon,
-              ]}
-            >
-              {discussion.isLiked ? '👍' : '♡'}
-            </Text>
-
-            <InsightMotion trigger={animationTrigger} />
-          </View>
-
-          <Text style={styles.footerText}>
-            {discussion.reactions.toLocaleString()}
-          </Text>
-        </Pressable>
-
-        <Pressable
-          onPress={(event) => {
-            event.stopPropagation();
-            onReply();
-          }}
-          style={styles.footerAction}
-          accessibilityRole="button"
-          accessibilityLabel={`${discussion.replies} replies`}
-        >
-          <Text style={styles.footerIcon}>◯</Text>
-
-          <Text style={styles.footerText}>
-            {discussion.replies.toLocaleString()} replies
-          </Text>
-        </Pressable>
-
-        <View style={styles.footerSpacer} />
-
-        <Text style={styles.readMore}>
-          View discussion →
-        </Text>
-      </View>
-    </Pressable>
-  );
-}
-
-// --------------------------------------------------
-// CREATE DISCUSSION BUTTON
-// --------------------------------------------------
-
-type CreateDiscussionButtonProps = {
-  onPress: () => void;
-};
-
-export function CreateDiscussionButton({
-  onPress,
-}: CreateDiscussionButtonProps) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={({ pressed }) => [
-        styles.createButton,
-        pressed && styles.pressed,
-      ]}
-    >
-      <Text style={styles.createButtonIcon}>＋</Text>
-
-      <Text style={styles.createButtonText}>
-        Start a discussion
-      </Text>
-    </Pressable>
-  );
-}
-
-// --------------------------------------------------
-// EMPTY STATE
-// --------------------------------------------------
-
-type EmptyStateProps = {
+function SectionHeading({
+  title,
+  subtitle,
+}: {
   title: string;
-  description: string;
-  actionLabel?: string;
-  onAction?: () => void;
-};
+  subtitle?: string;
+}) {
+  return (
+    <View style={styles.sectionHeading}>
+      <Text style={styles.sectionHeadingTitle}>{title}</Text>
+      {subtitle ? (
+        <Text style={styles.sectionHeadingSubtitle}>{subtitle}</Text>
+      ) : null}
+    </View>
+  );
+}
 
-export function EmptyState({
+function EmptyMessage({
   title,
   description,
-  actionLabel,
-  onAction,
-}: EmptyStateProps) {
+}: {
+  title: string;
+  description: string;
+}) {
   return (
-    <View style={styles.emptyContainer}>
-      <View style={styles.emptyIconContainer}>
-        <Text style={styles.emptyIcon}>◇</Text>
-      </View>
-
-      <Text style={styles.emptyTitle}>
-        {title}
-      </Text>
-
-      <Text style={styles.emptyDescription}>
-        {description}
-      </Text>
-
-      {actionLabel && onAction && (
-        <Pressable
-          onPress={onAction}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.emptyAction,
-            pressed && styles.pressed,
-          ]}
-        >
-          <Text style={styles.emptyActionText}>
-            {actionLabel}
-          </Text>
-        </Pressable>
-      )}
+    <View style={styles.emptyState}>
+      <Text style={styles.emptyTitle}>{title}</Text>
+      <Text style={styles.emptyDescription}>{description}</Text>
     </View>
   );
 }
 
-// --------------------------------------------------
-// STYLES
-// --------------------------------------------------
+export default function CommunityScreen() {
+  const [section, setSection] = useState<Section>('Feed');
+  const [posts, setPosts] = useState<Post[]>(INITIAL_POSTS);
+  const [filter, setFilter] = useState('All');
+  const [search, setSearch] = useState('');
+  const [draft, setDraft] = useState('');
+  const [postType, setPostType] = useState<PostType>('Discussion');
+
+  const visiblePosts = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    return posts.filter(post => {
+      const matchesFilter =
+        filter === 'All' || post.type === filter;
+
+      const matchesSearch =
+        !query ||
+        post.content.toLowerCase().includes(query) ||
+        post.author.toLowerCase().includes(query);
+
+      return matchesFilter && matchesSearch;
+    });
+  }, [posts, filter, search]);
+
+  const publishPost = () => {
+    const content = draft.trim();
+    if (!content) return;
+
+    const newPost: Post = {
+      id: `${Date.now()}`,
+      author: 'You',
+      role: 'Community member',
+      time: 'Just now',
+      type: postType,
+      content,
+      likes: 0,
+      comments: 0,
+    };
+
+    setPosts(previous => [newPost, ...previous]);
+    setDraft('');
+    setPostType('Discussion');
+    setFilter('All');
+  };
+
+  const toggleLike = (id: string) => {
+    setPosts(previous =>
+      previous.map(post =>
+        post.id === id
+          ? {
+              ...post,
+              liked: !post.liked,
+              likes: Math.max(
+                0,
+                post.likes + (post.liked ? -1 : 1),
+              ),
+            }
+          : post,
+      ),
+    );
+  };
+
+  const renderPost = ({ item }: { item: Post }) => (
+    <View style={styles.postCard}>
+      <View style={styles.postHeader}>
+        <Avatar label={item.author} />
+        <View style={styles.postAuthorInfo}>
+          <Text style={styles.postAuthor}>{item.author}</Text>
+          <Text style={styles.postMeta}>
+            {item.role} · {item.time}
+          </Text>
+        </View>
+        <View style={styles.postTypeBadge}>
+          <Text style={styles.postTypeText}>{item.type}</Text>
+        </View>
+      </View>
+
+      <Text style={styles.postContent}>{item.content}</Text>
+
+      {item.source ? (
+        <View style={styles.sourceBox}>
+          <Text style={styles.sourceText}>{item.source}</Text>
+        </View>
+      ) : null}
+
+      <View style={styles.postStats}>
+        <Text style={styles.statText}>{item.likes} likes</Text>
+        <Text style={styles.statText}>{item.comments} comments</Text>
+      </View>
+
+      <View style={styles.postDivider} />
+
+      <View style={styles.postActions}>
+        <Pressable
+          style={styles.postAction}
+          onPress={() => toggleLike(item.id)}
+        >
+          <Text style={item.liked ? styles.activeAction : styles.actionText}>
+            {item.liked ? '♥  Liked' : '♡  Like'}
+          </Text>
+        </Pressable>
+
+        <Pressable style={styles.postAction}>
+          <Text style={styles.actionText}>◯  Comment</Text>
+        </Pressable>
+
+        <Pressable style={styles.postAction}>
+          <Text style={styles.actionText}>◇  Share</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+
+  const renderFeed = () => (
+    <>
+      <View style={styles.welcome}>
+        <Text style={styles.welcomeTitle}>
+          Knowledge connects us.
+        </Text>
+        <Text style={styles.welcomeDescription}>
+          Share what you learn, meet curious minds and build
+          something meaningful together.
+        </Text>
+      </View>
+
+      <View style={styles.composer}>
+        <View style={styles.composerTop}>
+          <Avatar label="You" size={38} />
+          <Text style={styles.composerPrompt}>
+            What have you learned or discovered?
+          </Text>
+        </View>
+
+        <TextInput
+          value={draft}
+          onChangeText={setDraft}
+          placeholder="Share an idea, ask a question or tell us what you are building..."
+          placeholderTextColor={COLORS.muted}
+          multiline
+          maxLength={10000}
+          textAlignVertical="top"
+          style={styles.composerInput}
+        />
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.composerTypes}
+        >
+          {(['Discussion', 'Question', 'Learning', 'Achievement'] as PostType[])
+            .map(type => (
+              <Pressable
+                key={type}
+                onPress={() => setPostType(type)}
+                style={[
+                  styles.composerType,
+                  postType === type && styles.composerTypeActive,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.composerTypeText,
+                    postType === type && styles.composerTypeTextActive,
+                  ]}
+                >
+                  {type}
+                </Text>
+              </Pressable>
+            ))}
+        </ScrollView>
+
+        <View style={styles.composerBottom}>
+          <Text style={styles.characterCount}>
+            {draft.length}/10000
+          </Text>
+          <Pressable
+            onPress={publishPost}
+            disabled={!draft.trim()}
+            style={[
+              styles.publishButton,
+              !draft.trim() && styles.disabledButton,
+            ]}
+          >
+            <Text style={styles.publishButtonText}>Publish</Text>
+          </Pressable>
+        </View>
+      </View>
+
+      <SectionHeading
+        title="Community feed"
+        subtitle={`${visiblePosts.length} posts`}
+      />
+
+      <TextInput
+        value={search}
+        onChangeText={setSearch}
+        placeholder="Search posts and discussions..."
+        placeholderTextColor={COLORS.muted}
+        style={styles.searchInput}
+      />
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.filterRow}
+      >
+        {POST_FILTERS.map(value => (
+          <Pressable
+            key={value}
+            onPress={() => setFilter(value)}
+            style={[
+              styles.filterChip,
+              filter === value && styles.filterChipActive,
+            ]}
+          >
+            <Text
+              style={[
+                styles.filterText,
+                filter === value && styles.filterTextActive,
+              ]}
+            >
+              {value}
+            </Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+
+      {visiblePosts.length ? (
+        <FlatList
+          data={visiblePosts}
+          renderItem={renderPost}
+          keyExtractor={item => item.id}
+          scrollEnabled={false}
+        />
+      ) : (
+        <EmptyMessage
+          title="No posts found"
+          description="Try another search or category."
+        />
+      )}
+    </>
+  );
+
+  const renderGroups = () => (
+    <>
+      <View style={styles.pageIntro}>
+        <Text style={styles.pageTitle}>Find your community.</Text>
+        <Text style={styles.pageDescription}>
+          Join people who share your interests, curiosity and goals.
+        </Text>
+      </View>
+
+      <Pressable style={styles.primaryButton}>
+        <Text style={styles.primaryButtonText}>＋  Create a group</Text>
+      </Pressable>
+
+      <SectionHeading
+        title="Explore groups"
+        subtitle="Communities built around knowledge and interests"
+      />
+
+      {GROUPS.map(group => (
+        <View key={group.id} style={styles.directoryCard}>
+          <View style={styles.directoryTop}>
+            <Avatar label={group.name} size={46} />
+            <View style={styles.directoryInfo}>
+              <Text style={styles.directoryTitle}>{group.name}</Text>
+              <Text style={styles.directoryCategory}>{group.category}</Text>
+            </View>
+          </View>
+          <Text style={styles.directoryDescription}>
+            {group.description}
+          </Text>
+          <View style={styles.directoryBottom}>
+            <Text style={styles.directoryMeta}>
+              {group.members} members
+            </Text>
+            <Pressable style={styles.outlineButton}>
+              <Text style={styles.outlineButtonText}>View group</Text>
+            </Pressable>
+          </View>
+        </View>
+      ))}
+    </>
+  );
+
+  const renderTeams = () => (
+    <>
+      <View style={styles.pageIntro}>
+        <Text style={styles.pageTitle}>Build together.</Text>
+        <Text style={styles.pageDescription}>
+          Find collaborators, form teams and work on ambitious ideas.
+        </Text>
+      </View>
+
+      <Pressable style={styles.primaryButton}>
+        <Text style={styles.primaryButtonText}>＋  Create a team</Text>
+      </Pressable>
+
+      <SectionHeading
+        title="Discover teams"
+        subtitle="People working towards shared goals"
+      />
+
+      {TEAMS.map(team => (
+        <View key={team.id} style={styles.directoryCard}>
+          <View style={styles.directoryTop}>
+            <Avatar label={team.name} size={46} />
+            <View style={styles.directoryInfo}>
+              <Text style={styles.directoryTitle}>{team.name}</Text>
+              <Text style={styles.directoryCategory}>{team.focus}</Text>
+            </View>
+          </View>
+          <Text style={styles.directoryDescription}>
+            {team.description}
+          </Text>
+          <View style={styles.teamInfoRow}>
+            <Text style={styles.directoryMeta}>
+              {team.members} members
+            </Text>
+            <Text style={styles.openRoles}>{team.openRoles}</Text>
+          </View>
+          <Pressable style={styles.outlineButton}>
+            <Text style={styles.outlineButtonText}>Explore team</Text>
+          </Pressable>
+        </View>
+      ))}
+    </>
+  );
+
+  const renderProjects = () => (
+    <>
+      <View style={styles.pageIntro}>
+        <Text style={styles.pageTitle}>Ideas into reality.</Text>
+        <Text style={styles.pageDescription}>
+          Discover projects inspired by learning and collaborate
+          with people who build.
+        </Text>
+      </View>
+
+      <Pressable style={styles.primaryButton}>
+        <Text style={styles.primaryButtonText}>＋  Publish a project</Text>
+      </Pressable>
+
+      <SectionHeading
+        title="Project showcase"
+        subtitle="Discover what the community is creating"
+      />
+
+      {PROJECTS.map(project => (
+        <View key={project.id} style={styles.projectCard}>
+          <View style={styles.projectVisual}>
+            <Text style={styles.projectVisualText}>
+              {project.category.toUpperCase()}
+            </Text>
+          </View>
+          <Text style={styles.directoryTitle}>{project.name}</Text>
+          <Text style={styles.directoryDescription}>
+            {project.description}
+          </Text>
+          <View style={styles.projectBottom}>
+            <View>
+              <Text style={styles.directoryMeta}>
+                By {project.creator}
+              </Text>
+              <Text style={styles.directoryMeta}>
+                {project.contributors} contributors
+              </Text>
+            </View>
+            <Pressable style={styles.outlineButton}>
+              <Text style={styles.outlineButtonText}>Explore</Text>
+            </Pressable>
+          </View>
+        </View>
+      ))}
+    </>
+  );
+
+  const renderDiscover = () => (
+    <>
+      <View style={styles.pageIntro}>
+        <Text style={styles.pageTitle}>Discover people.</Text>
+        <Text style={styles.pageDescription}>
+          Connect with creators, learners and people building
+          valuable things.
+        </Text>
+      </View>
+
+      <SectionHeading title="Creators to explore" />
+
+      {CREATORS.map(creator => (
+        <View key={creator.id} style={styles.directoryCard}>
+          <View style={styles.directoryTop}>
+            <Avatar label={creator.name} size={48} />
+            <View style={styles.directoryInfo}>
+              <Text style={styles.directoryTitle}>{creator.name}</Text>
+              <Text style={styles.directoryCategory}>
+                {creator.category}
+              </Text>
+            </View>
+          </View>
+          <Text style={styles.directoryDescription}>
+            {creator.description}
+          </Text>
+          <View style={styles.directoryBottom}>
+            <View>
+              <Text style={styles.directoryMeta}>
+                {creator.followers} followers
+              </Text>
+              <Text style={styles.creatorImpact}>{creator.impact}</Text>
+            </View>
+            <Pressable style={styles.outlineButton}>
+              <Text style={styles.outlineButtonText}>View profile</Text>
+            </Pressable>
+          </View>
+        </View>
+      ))}
+
+      <SectionHeading title="Explore opportunities" />
+      <View style={styles.opportunityCard}>
+        <Text style={styles.opportunityTitle}>
+          Your next opportunity starts here.
+        </Text>
+        <Text style={styles.opportunityDescription}>
+          Discover organizations, skill-based opportunities and
+          collaborations as this ecosystem grows.
+        </Text>
+        <Pressable style={styles.outlineButton}>
+          <Text style={styles.outlineButtonText}>
+            Explore organizations
+          </Text>
+        </Pressable>
+      </View>
+    </>
+  );
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor="#000000" />
+
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.headerTitle}>Community</Text>
+          <Text style={styles.headerSubtitle}>
+            Think beyond. Build together.
+          </Text>
+        </View>
+        <Pressable style={styles.messageButton}>
+          <Text style={styles.messageButtonText}>Messages</Text>
+        </Pressable>
+      </View>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.navigation}
+        contentContainerStyle={styles.navigationContent}
+      >
+        {SECTIONS.map(item => (
+          <Pressable
+            key={item}
+            onPress={() => setSection(item)}
+            style={[
+              styles.navigationItem,
+              section === item && styles.navigationItemActive,
+            ]}
+          >
+            <Text
+              style={[
+                styles.navigationText,
+                section === item && styles.navigationTextActive,
+              ]}
+            >
+              {item}
+            </Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+
+      <ScrollView
+        style={styles.content}
+        contentContainerStyle={styles.contentContainer}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {section === 'Feed' && renderFeed()}
+        {section === 'Groups' && renderGroups()}
+        {section === 'Teams' && renderTeams()}
+        {section === 'Projects' && renderProjects()}
+        {section === 'Discover' && renderDiscover()}
+        <View style={{ height: 35 }} />
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
 
 const styles = StyleSheet.create({
-  sectionHeader: {
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  header: {
+    minHeight: 76,
+    paddingHorizontal: 18,
+    paddingVertical: 13,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
   },
-
-  sectionTitle: {
-    color: COLORS.text,
-    fontSize: 19,
-    fontWeight: '700',
-    letterSpacing: -0.4,
+  headerTitle: {
+    color: COLORS.white,
+    fontSize: 23,
+    fontWeight: '800',
   },
-
-  actionText: {
+  headerSubtitle: {
     color: COLORS.secondary,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-
-  searchContainer: {
-    height: 50,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 14,
-    marginBottom: 20,
-  },
-
-  searchIcon: {
-    color: COLORS.secondary,
-    fontSize: 25,
-    marginRight: 10,
-  },
-
-  searchInput: {
-    flex: 1,
-    color: COLORS.text,
-    fontSize: 14,
-    paddingVertical: 0,
-  },
-
-  clearText: {
-    color: COLORS.secondary,
-    fontSize: 22,
-    paddingLeft: 8,
-  },
-
-  categoryChip: {
-    paddingHorizontal: 17,
-    paddingVertical: 10,
-    borderRadius: 30,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.background,
-    marginRight: 9,
-  },
-
-  categoryChipSelected: {
-    backgroundColor: COLORS.text,
-    borderColor: COLORS.text,
-  },
-
-  categoryText: {
-    color: COLORS.secondary,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-
-  categoryTextSelected: {
-    color: COLORS.background,
-  },
-
-  communityCard: {
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 17,
-    padding: 16,
-    marginBottom: 12,
-  },
-
-  communityTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-
-  communityAvatar: {
-    width: 47,
-    height: 47,
-    borderRadius: 14,
-    backgroundColor: COLORS.elevated,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  communityInitial: {
-    color: COLORS.text,
-    fontSize: 20,
-    fontWeight: '700',
-  },
-
-  communityInfo: {
-    flex: 1,
-    marginLeft: 12,
-  },
-
-  communityName: {
-    color: COLORS.text,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-
-  communityCategory: {
-    color: COLORS.muted,
-    fontSize: 12,
+    fontSize: 11,
     marginTop: 4,
   },
-
-  communityDescription: {
+  messageButton: {
+    paddingHorizontal: 15,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 20,
+    backgroundColor: COLORS.surface,
+  },
+  messageButtonText: {
+    color: COLORS.white,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  navigation: {
+    maxHeight: 53,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  navigationContent: {
+    paddingHorizontal: 13,
+    alignItems: 'center',
+    gap: 5,
+  },
+  navigationItem: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 20,
+  },
+  navigationItemActive: {
+    backgroundColor: COLORS.white,
+  },
+  navigationText: {
+    color: COLORS.secondary,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  navigationTextActive: {
+    color: COLORS.background,
+  },
+  content: {
+    flex: 1,
+  },
+  contentContainer: {
+    paddingHorizontal: 15,
+    paddingTop: 17,
+  },
+  welcome: {
+    paddingVertical: 9,
+    marginBottom: 16,
+  },
+  welcomeTitle: {
+    color: COLORS.white,
+    fontSize: 21,
+    fontWeight: '800',
+    letterSpacing: -0.5,
+  },
+  welcomeDescription: {
     color: COLORS.secondary,
     fontSize: 13,
     lineHeight: 20,
-    marginTop: 14,
+    marginTop: 7,
   },
-
-  communityBottom: {
+  composer: {
+    padding: 14,
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    marginBottom: 27,
+  },
+  composerTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  composerPrompt: {
+    color: COLORS.white,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  avatar: {
+    backgroundColor: '#292929',
+    borderWidth: 1,
+    borderColor: '#383838',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: {
+    color: COLORS.white,
+    fontWeight: '800',
+  },
+  composerInput: {
+    minHeight: 90,
+    maxHeight: 180,
+    color: COLORS.white,
+    fontSize: 13,
+    lineHeight: 21,
+    marginTop: 13,
+    padding: 11,
+    backgroundColor: '#080808',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  composerTypes: {
+    gap: 7,
+    paddingVertical: 12,
+  },
+  composerType: {
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 20,
+  },
+  composerTypeActive: {
+    backgroundColor: COLORS.white,
+    borderColor: COLORS.white,
+  },
+  composerTypeText: {
+    color: COLORS.secondary,
+    fontSize: 10,
+    fontWeight: '600',
+  },
+  composerTypeTextActive: {
+    color: COLORS.background,
+  },
+  composerBottom: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 17,
-    paddingTop: 13,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
   },
-
-  memberCount: {
+  characterCount: {
     color: COLORS.muted,
-    fontSize: 12,
+    fontSize: 10,
   },
-
-  joinButton: {
-    minWidth: 78,
-    alignItems: 'center',
-    paddingHorizontal: 15,
-    paddingVertical: 8,
+  publishButton: {
+    backgroundColor: COLORS.white,
     borderRadius: 20,
-    backgroundColor: COLORS.text,
+    paddingHorizontal: 19,
+    paddingVertical: 10,
   },
-
-  joinedButton: {
-    backgroundColor: COLORS.elevated,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-
-  joinButtonText: {
+  publishButtonText: {
     color: COLORS.background,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '800',
   },
-
-  joinedButtonText: {
-    color: COLORS.text,
+  disabledButton: {
+    opacity: 0.4,
   },
-
-  discussionCard: {
-    backgroundColor: COLORS.background,
+  sectionHeading: {
+    marginTop: 5,
+    marginBottom: 14,
+  },
+  sectionHeadingTitle: {
+    color: COLORS.white,
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  sectionHeadingSubtitle: {
+    color: COLORS.muted,
+    fontSize: 11,
+    marginTop: 5,
+  },
+  searchInput: {
+    height: 45,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 17,
-    padding: 16,
-    marginBottom: 13,
+    backgroundColor: COLORS.surface,
+    paddingHorizontal: 13,
+    color: COLORS.white,
+    fontSize: 12,
+    marginBottom: 12,
   },
-
-  discussionHeader: {
+  filterRow: {
+    gap: 7,
+    paddingBottom: 15,
+  },
+  filterChip: {
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+  },
+  filterChipActive: {
+    backgroundColor: COLORS.white,
+    borderColor: COLORS.white,
+  },
+  filterText: {
+    color: COLORS.secondary,
+    fontSize: 10,
+    fontWeight: '600',
+  },
+  filterTextActive: {
+    color: COLORS.background,
+  },
+  postCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 14,
+    marginBottom: 12,
+  },
+  postHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 15,
   },
-
-  authorAvatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 20,
-    backgroundColor: COLORS.elevated,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  avatarLetter: {
-    color: COLORS.text,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-
-  authorInfo: {
+  postAuthorInfo: {
     flex: 1,
     marginLeft: 10,
   },
-
-  authorName: {
-    color: COLORS.text,
+  postAuthor: {
+    color: COLORS.white,
     fontSize: 13,
     fontWeight: '700',
   },
-
-  discussionMeta: {
+  postMeta: {
+    color: COLORS.muted,
+    fontSize: 10,
+    marginTop: 4,
+  },
+  postTypeBadge: {
+    backgroundColor: '#202020',
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 15,
+  },
+  postTypeText: {
+    color: COLORS.secondary,
+    fontSize: 9,
+    fontWeight: '600',
+  },
+  postContent: {
+    color: '#E0E0E0',
+    fontSize: 13,
+    lineHeight: 21,
+    marginTop: 16,
+  },
+  sourceBox: {
+    marginTop: 12,
+    padding: 10,
+    backgroundColor: '#191919',
+    borderRadius: 9,
+    borderLeftWidth: 2,
+    borderLeftColor: '#FFFFFF',
+  },
+  sourceText: {
+    color: COLORS.secondary,
+    fontSize: 11,
+  },
+  postStats: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 17,
+    marginBottom: 11,
+  },
+  statText: {
+    color: COLORS.muted,
+    fontSize: 10,
+  },
+  postDivider: {
+    height: 1,
+    backgroundColor: COLORS.border,
+  },
+  postActions: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    paddingTop: 12,
+  },
+  postAction: {
+    paddingVertical: 4,
+  },
+  actionText: {
+    color: COLORS.secondary,
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  activeAction: {
+    color: COLORS.white,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  pageIntro: {
+    paddingVertical: 12,
+    marginBottom: 13,
+  },
+  pageTitle: {
+    color: COLORS.white,
+    fontSize: 22,
+    fontWeight: '800',
+  },
+  pageDescription: {
+    color: COLORS.secondary,
+    fontSize: 13,
+    lineHeight: 21,
+    marginTop: 8,
+  },
+  primaryButton: {
+    backgroundColor: COLORS.white,
+    borderRadius: 12,
+    paddingVertical: 14,
+    alignItems: 'center',
+    marginBottom: 27,
+  },
+  primaryButtonText: {
+    color: COLORS.background,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  directoryCard: {
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 15,
+    padding: 15,
+    marginBottom: 12,
+  },
+  directoryTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  directoryInfo: {
+    flex: 1,
+    marginLeft: 11,
+  },
+  directoryTitle: {
+    color: COLORS.white,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  directoryCategory: {
     color: COLORS.muted,
     fontSize: 11,
     marginTop: 4,
   },
-
-  saveIcon: {
+  directoryDescription: {
     color: COLORS.secondary,
-    fontSize: 21,
-    paddingHorizontal: 5,
+    fontSize: 12,
+    lineHeight: 19,
+    marginTop: 14,
   },
-
-  discussionTitle: {
-    color: COLORS.text,
-    fontSize: 17,
-    fontWeight: '700',
-    lineHeight: 24,
-    marginBottom: 8,
-  },
-
-  discussionContent: {
-    color: COLORS.secondary,
-    fontSize: 13,
-    lineHeight: 21,
-  },
-
-  discussionFooter: {
+  directoryBottom: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     marginTop: 17,
-    paddingTop: 13,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
   },
-
-  footerAction: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginRight: 20,
+  directoryMeta: {
+    color: COLORS.muted,
+    fontSize: 10,
+    marginTop: 3,
   },
-
-  footerIcon: {
-    color: COLORS.secondary,
-    fontSize: 20,
-    marginRight: 6,
+  outlineButton: {
+    borderWidth: 1,
+    borderColor: '#454545',
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 20,
+    alignSelf: 'flex-start',
   },
-
-  activeIcon: {
-    color: COLORS.text,
-  },
-
-  likeAnimationContainer: {
-    position: 'relative',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: 29,
-    minHeight: 32,
-  },
-
-  insightMotion: {
-    position: 'absolute',
-    bottom: 0,
-    left: -6,
-    width: 43,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 10,
-  },
-
-  motionNote: {
-    color: '#FFFFFF',
-    fontSize: 25,
-    fontWeight: '700',
-    textShadowColor: '#FFFFFF',
-    textShadowRadius: 10,
-  },
-
-  motionSpark: {
-    position: 'absolute',
-    top: -3,
-    right: 1,
-    color: '#FFFFFF',
-    fontSize: 14,
-  },
-
-  motionSmallSpark: {
-    position: 'absolute',
-    bottom: 0,
-    left: 1,
-    color: '#FFFFFF',
-    fontSize: 12,
-  },
-
-  footerText: {
-    color: COLORS.secondary,
-    fontSize: 12,
-  },
-
-  footerSpacer: {
-    flex: 1,
-  },
-
-  readMore: {
-    color: COLORS.text,
-    fontSize: 11,
+  outlineButtonText: {
+    color: COLORS.white,
+    fontSize: 10,
     fontWeight: '600',
   },
-
-  createButton: {
-    height: 53,
-    backgroundColor: COLORS.text,
-    borderRadius: 15,
+  teamInfoRow: {
     flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginVertical: 12,
+    justifyContent: 'space-between',
+    marginTop: 15,
+    marginBottom: 13,
   },
-
-  createButtonIcon: {
-    color: COLORS.background,
-    fontSize: 23,
-    marginRight: 9,
+  openRoles: {
+    color: COLORS.white,
+    fontSize: 10,
+    fontWeight: '600',
   },
-
-  createButtonText: {
-    color: COLORS.background,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-
-  emptyContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 25,
-    paddingVertical: 45,
-  },
-
-  emptyIconContainer: {
-    width: 65,
-    height: 65,
-    borderRadius: 22,
+  projectCard: {
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 18,
+    borderRadius: 15,
+    padding: 14,
+    marginBottom: 13,
   },
-
-  emptyIcon: {
-    color: COLORS.text,
-    fontSize: 30,
+  projectVisual: {
+    height: 105,
+    backgroundColor: '#1B1B1B',
+    borderRadius: 10,
+    justifyContent: 'flex-end',
+    padding: 12,
+    marginBottom: 14,
   },
-
-  emptyTitle: {
-    color: COLORS.text,
-    fontSize: 17,
+  projectVisualText: {
+    color: '#A0A0A0',
+    fontSize: 10,
     fontWeight: '700',
-    marginBottom: 8,
+    letterSpacing: 1,
   },
-
+  projectBottom: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 15,
+  },
+  creatorImpact: {
+    color: COLORS.secondary,
+    fontSize: 10,
+    marginTop: 4,
+  },
+  opportunityCard: {
+    padding: 17,
+    backgroundColor: COLORS.surface,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    marginBottom: 15,
+  },
+  opportunityTitle: {
+    color: COLORS.white,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  opportunityDescription: {
+    color: COLORS.secondary,
+    fontSize: 12,
+    lineHeight: 20,
+    marginTop: 8,
+    marginBottom: 15,
+  },
+  emptyState: {
+    alignItems: 'center',
+    paddingVertical: 35,
+  },
+  emptyTitle: {
+    color: COLORS.white,
+    fontSize: 16,
+    fontWeight: '700',
+  },
   emptyDescription: {
     color: COLORS.muted,
-    fontSize: 13,
+    fontSize: 12,
     textAlign: 'center',
-    lineHeight: 20,
-  },
-
-  emptyAction: {
-    marginTop: 18,
-    paddingHorizontal: 20,
-    paddingVertical: 11,
-    borderRadius: 22,
-    backgroundColor: COLORS.text,
-  },
-
-  emptyActionText: {
-    color: COLORS.background,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-
-  pressed: {
-    opacity: 0.75,
+    marginTop: 7,
   },
 });
