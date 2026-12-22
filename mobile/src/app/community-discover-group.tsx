@@ -18,90 +18,10 @@ type Group = {
   name: string;
   category: string;
   description: string;
-  members: string;
-  initials: string;
+  visibility?: 'Public' | 'Private';
   featured?: boolean;
   trending?: boolean;
-  activity: string;
 };
-
-const GROUPS: Group[] = [
-  {
-    id: '1',
-    name: 'AI Research Collective',
-    category: 'AI & Machine Learning',
-    description:
-      'Explore machine learning research, exchange ideas and develop practical AI projects.',
-    members: '2.4K',
-    initials: 'AI',
-    featured: true,
-    trending: true,
-    activity: 'Active today',
-  },
-  {
-    id: '2',
-    name: 'Future Founders',
-    category: 'Business',
-    description:
-      'A space for aspiring entrepreneurs to develop ideas and build meaningful ventures.',
-    members: '1.8K',
-    initials: 'FF',
-    trending: true,
-    activity: 'Active today',
-  },
-  {
-    id: '3',
-    name: 'Physics Explorers',
-    category: 'Physics',
-    description:
-      'Discuss modern physics, quantum mechanics, cosmology and scientific discoveries.',
-    members: '986',
-    initials: 'PE',
-    featured: true,
-    activity: 'Active yesterday',
-  },
-  {
-    id: '4',
-    name: 'Technology Builders',
-    category: 'Technology',
-    description:
-      'Learn software development, engineering and emerging technologies together.',
-    members: '3.1K',
-    initials: 'TB',
-    trending: true,
-    activity: 'Active today',
-  },
-  {
-    id: '5',
-    name: 'Financial Intelligence',
-    category: 'Finance',
-    description:
-      'Understand financial systems, markets, economics and responsible investing.',
-    members: '1.2K',
-    initials: 'FI',
-    activity: 'Active today',
-  },
-  {
-    id: '6',
-    name: 'Mathematics Lab',
-    category: 'Mathematics',
-    description:
-      'Solve challenging problems and explore mathematics through collaboration.',
-    members: '754',
-    initials: 'ML',
-    activity: 'Active yesterday',
-  },
-  {
-    id: '7',
-    name: 'Creative Innovation Studio',
-    category: 'Creative Projects',
-    description:
-      'Share creative concepts, collaborate on projects and turn ideas into outcomes.',
-    members: '621',
-    initials: 'CI',
-    activity: 'Active today',
-  },
-];
 
 const CATEGORIES = [
   'All',
@@ -118,17 +38,24 @@ const CATEGORIES = [
 export default function CommunityDiscoverGroupsScreen() {
   const router = useRouter();
 
+  // Replace this empty collection with groups retrieved from your backend.
+  const [groups] = useState<Group[]>([]);
+
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [activeTab, setActiveTab] = useState('Explore');
-  const [joinedGroups, setJoinedGroups] = useState<string[]>([]);
+  const [activeTab, setActiveTab] = useState<
+    'Explore' | 'Trending' | 'Featured'
+  >('Explore');
 
   const filteredGroups = useMemo(() => {
-    return GROUPS.filter(group => {
+    return groups.filter(group => {
+      const query = search.trim().toLowerCase();
+
       const matchesSearch =
-        group.name.toLowerCase().includes(search.toLowerCase()) ||
-        group.description.toLowerCase().includes(search.toLowerCase()) ||
-        group.category.toLowerCase().includes(search.toLowerCase());
+        !query ||
+        group.name.toLowerCase().includes(query) ||
+        group.description.toLowerCase().includes(query) ||
+        group.category.toLowerCase().includes(query);
 
       const matchesCategory =
         selectedCategory === 'All' ||
@@ -141,100 +68,76 @@ export default function CommunityDiscoverGroupsScreen() {
 
       return matchesSearch && matchesCategory && matchesTab;
     });
-  }, [search, selectedCategory, activeTab]);
-
-  const toggleJoin = (id: string) => {
-    setJoinedGroups(previous =>
-      previous.includes(id)
-        ? previous.filter(item => item !== id)
-        : [...previous, id],
-    );
-  };
+  }, [groups, search, selectedCategory, activeTab]);
 
   const openGroup = (group: Group) => {
     router.push({
-      pathname: '/community-group-chat',
-      params: { groupName: group.name },
+      pathname: '/community-group-details',
+      params: {
+        groupId: group.id,
+      },
     });
   };
 
-  const renderGroup = ({ item }: { item: Group }) => {
-    const joined = joinedGroups.includes(item.id);
-
-    return (
-      <Pressable
-        style={styles.groupCard}
-        onPress={() => openGroup(item)}
-      >
-        <View style={styles.groupTop}>
-          <View style={styles.groupIdentity}>
-            <View style={styles.groupAvatar}>
-              <Text style={styles.groupAvatarText}>
-                {item.initials}
-              </Text>
-            </View>
-
-            <View style={styles.groupTitleArea}>
-              <Text style={styles.groupName} numberOfLines={1}>
-                {item.name}
-              </Text>
-              <Text style={styles.groupCategory}>
-                {item.category}
-              </Text>
-            </View>
+  const renderGroup = ({ item }: { item: Group }) => (
+    <Pressable
+      style={styles.groupCard}
+      onPress={() => openGroup(item)}
+    >
+      <View style={styles.groupTop}>
+        <View style={styles.groupIdentity}>
+          <View style={styles.groupAvatar}>
+            <Text style={styles.groupAvatarText}>
+              {item.name.substring(0, 2).toUpperCase()}
+            </Text>
           </View>
 
-          {item.featured && (
-            <View style={styles.featuredBadge}>
-              <Text style={styles.featuredText}>FEATURED</Text>
-            </View>
-          )}
+          <View style={styles.groupTitleArea}>
+            <Text style={styles.groupName} numberOfLines={1}>
+              {item.name}
+            </Text>
+
+            <Text style={styles.groupCategory}>
+              {item.category}
+            </Text>
+          </View>
         </View>
 
-        <Text style={styles.groupDescription} numberOfLines={3}>
-          {item.description}
+        {item.featured && (
+          <View style={styles.featuredBadge}>
+            <Text style={styles.featuredText}>FEATURED</Text>
+          </View>
+        )}
+      </View>
+
+      <Text style={styles.groupDescription} numberOfLines={3}>
+        {item.description}
+      </Text>
+
+      <View style={styles.groupFooter}>
+        <Text style={styles.visibilityText}>
+          {item.visibility ?? 'Group'}
         </Text>
 
-        <View style={styles.groupFooter}>
-          <View style={styles.groupMetadata}>
-            <Text style={styles.memberCount}>
-              {item.members} members
-            </Text>
-            <View style={styles.metadataDot} />
-            <Text style={styles.activityText}>
-              {item.activity}
-            </Text>
-          </View>
-
-          <Pressable
-            onPress={() => toggleJoin(item.id)}
-            style={[
-              styles.joinButton,
-              joined && styles.joinedButton,
-            ]}
-          >
-            <Text
-              style={[
-                styles.joinButtonText,
-                joined && styles.joinedButtonText,
-              ]}
-            >
-              {joined ? 'Joined' : 'Join'}
-            </Text>
-          </Pressable>
-        </View>
-      </Pressable>
-    );
-  };
+        <Text style={styles.openGroupText}>
+          View group →
+        </Text>
+      </View>
+    </Pressable>
+  );
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor="#000000" />
+      <StatusBar barStyle="light-content" />
 
       <View style={styles.header}>
-        <View>
+        <View style={styles.headerTextContainer}>
           <Text style={styles.eyebrow}>UTVL COMMUNITY</Text>
-          <Text style={styles.headerTitle}>Discover groups</Text>
+
+          <Text style={styles.headerTitle}>
+            Discover groups
+          </Text>
+
           <Text style={styles.headerSubtitle}>
             Find people who share your curiosity.
           </Text>
@@ -244,12 +147,15 @@ export default function CommunityDiscoverGroupsScreen() {
           style={styles.createButton}
           onPress={() => router.push('/community-create-group')}
         >
-          <Text style={styles.createButtonText}>＋ Create</Text>
+          <Text style={styles.createButtonText}>
+            + Create
+          </Text>
         </Pressable>
       </View>
 
       <View style={styles.searchContainer}>
         <Text style={styles.searchIcon}>⌕</Text>
+
         <TextInput
           value={search}
           onChangeText={setSearch}
@@ -258,15 +164,19 @@ export default function CommunityDiscoverGroupsScreen() {
           style={styles.searchInput}
           returnKeyType="search"
         />
+
         {search.length > 0 && (
-          <Pressable onPress={() => setSearch('')}>
+          <Pressable
+            onPress={() => setSearch('')}
+            hitSlop={10}
+          >
             <Text style={styles.clearSearch}>×</Text>
           </Pressable>
         )}
       </View>
 
       <View style={styles.tabs}>
-        {['Explore', 'Trending', 'Featured'].map(tab => {
+        {(['Explore', 'Trending', 'Featured'] as const).map(tab => {
           const selected = activeTab === tab;
 
           return (
@@ -292,7 +202,9 @@ export default function CommunityDiscoverGroupsScreen() {
       </View>
 
       <View style={styles.categorySection}>
-        <Text style={styles.categoryHeading}>EXPLORE INTERESTS</Text>
+        <Text style={styles.categoryHeading}>
+          EXPLORE INTERESTS
+        </Text>
 
         <ScrollView
           horizontal
@@ -334,6 +246,7 @@ export default function CommunityDiscoverGroupsScreen() {
                 ? 'Trending communities'
                 : 'Featured communities'}
           </Text>
+
           <Text style={styles.resultsSubtitle}>
             Discover groups and collaborate with others.
           </Text>
@@ -350,12 +263,35 @@ export default function CommunityDiscoverGroupsScreen() {
         renderItem={renderGroup}
         contentContainerStyle={styles.groupList}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
           <View style={styles.emptyState}>
-            <Text style={styles.emptyTitle}>No groups found</Text>
-            <Text style={styles.emptyDescription}>
-              Try another search or select a different category.
+            <View style={styles.emptyIcon}>
+              <Text style={styles.emptyIconText}>G</Text>
+            </View>
+
+            <Text style={styles.emptyTitle}>
+              {search.trim()
+                ? 'No matching groups'
+                : 'No groups available yet'}
             </Text>
+
+            <Text style={styles.emptyDescription}>
+              {search.trim()
+                ? 'Try a different search term or select another category.'
+                : 'Communities will appear here when group data becomes available. You can also create a new group.'}
+            </Text>
+
+            {!search.trim() && (
+              <Pressable
+                style={styles.emptyCreateButton}
+                onPress={() => router.push('/community-create-group')}
+              >
+                <Text style={styles.emptyCreateText}>
+                  Create a group
+                </Text>
+              </Pressable>
+            )}
           </View>
         }
         ListFooterComponent={
@@ -380,6 +316,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  headerTextContainer: {
+    flex: 1,
+    marginRight: 10,
   },
   eyebrow: {
     color: '#777777',
@@ -521,6 +461,7 @@ const styles = StyleSheet.create({
   groupList: {
     paddingHorizontal: 17,
     paddingBottom: 25,
+    flexGrow: 1,
   },
   groupCard: {
     backgroundColor: '#101010',
@@ -597,51 +538,35 @@ const styles = StyleSheet.create({
     borderTopColor: '#292929',
     paddingTop: 12,
   },
-  groupMetadata: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-  memberCount: {
-    color: '#AAAAAA',
-    fontSize: 9,
-  },
-  metadataDot: {
-    width: 3,
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: '#666666',
-    marginHorizontal: 7,
-  },
-  activityText: {
-    color: '#777777',
-    fontSize: 9,
-  },
-  joinButton: {
-    minWidth: 65,
-    alignItems: 'center',
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-    borderRadius: 8,
-    backgroundColor: '#FFFFFF',
-  },
-  joinedButton: {
-    backgroundColor: '#292929',
-    borderWidth: 1,
-    borderColor: '#444444',
-  },
-  joinButtonText: {
-    color: '#000000',
+  visibilityText: {
+    color: '#888888',
     fontSize: 10,
-    fontWeight: '700',
   },
-  joinedButtonText: {
+  openGroupText: {
     color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '700',
   },
   emptyState: {
     alignItems: 'center',
     paddingVertical: 55,
     paddingHorizontal: 25,
+  },
+  emptyIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 15,
+    backgroundColor: '#202020',
+    borderWidth: 1,
+    borderColor: '#333333',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 17,
+  },
+  emptyIconText: {
+    color: '#FFFFFF',
+    fontSize: 19,
+    fontWeight: '700',
   },
   emptyTitle: {
     color: '#FFFFFF',
@@ -652,8 +577,20 @@ const styles = StyleSheet.create({
     color: '#888888',
     fontSize: 11,
     textAlign: 'center',
-    lineHeight: 18,
+    lineHeight: 19,
     marginTop: 8,
+  },
+  emptyCreateButton: {
+    marginTop: 19,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 17,
+    paddingVertical: 11,
+    borderRadius: 9,
+  },
+  emptyCreateText: {
+    color: '#000000',
+    fontSize: 11,
+    fontWeight: '700',
   },
   footerNote: {
     color: '#666666',
