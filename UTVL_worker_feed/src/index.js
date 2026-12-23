@@ -59,10 +59,19 @@ function normalize(value) {
 }
 
 function getLimit(url) {
-  const value = Number(url.searchParams.get("limit"));
-  return Number.isSafeInteger(value)
-    ? Math.min(MAX_LIMIT, Math.max(1, value))
-    : DEFAULT_LIMIT;
+  const raw = url.searchParams.get("limit");
+
+  if (raw === null || raw.trim() === "") {
+    return DEFAULT_LIMIT;
+  }
+
+  const value = Number(raw);
+
+  if (!Number.isSafeInteger(value)) {
+    return DEFAULT_LIMIT;
+  }
+
+  return Math.min(MAX_LIMIT, Math.max(1, value));
 }
 
 function getOffset(url) {
