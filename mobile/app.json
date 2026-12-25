@@ -1,12 +1,14 @@
 
 {
   "expo": {
+    "name": "UT-VL",
+    "slug": "utvl-mobile-generated",
     "icon": "./assets/images/explore.png",
     "android": {
       "package": "com.anonymous.utvlmobilegenerated",
       "adaptiveIcon": {
         "backgroundColor": "#0B0D10",
-        "foregroundImage":"./assets/images/explore.png"
+        "foregroundImage": "./assets/images/explore.png"
       }
     },
     "web": {
@@ -21,7 +23,8 @@
           "image": "./assets/images/explore.png",
           "imageWidth": 120
         }
-      ]
+      ],
+      "react-native-nitro-google-signin"
     ]
   }
 }
