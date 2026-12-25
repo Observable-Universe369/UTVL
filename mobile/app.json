@@ -3,6 +3,7 @@
   "expo": {
     "icon": "./assets/images/explore.png",
     "android": {
+      "package": "com.anonymous.utvlmobilegenerated",
       "adaptiveIcon": {
         "backgroundColor": "#0B0D10",
         "foregroundImage":"./assets/images/explore.png"
