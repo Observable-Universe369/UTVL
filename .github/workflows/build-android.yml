@@ -1,6 +1,5 @@
 
-
-name: UT-VL Android Release Build
+name: UT-VL Android Production Release
 
 on:
   workflow_dispatch:
@@ -8,6 +7,10 @@ on:
 permissions:
   contents: read
   actions: read
+
+concurrency:
+  group: utvl-android-production-release
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -19,9 +22,11 @@ jobs:
       EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
       EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-      UTVL_UPLOAD_STORE_PASSWORD: ${{ secrets.UTVL_UPLOAD_STORE_PASSWORD }}
-      ENCRYPTION_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
+
+      UTVL_UPLOAD_STORE_PASSWORD: ${{ secrets.UTVL_UPLOAD_STORE_PASSWORD }}
+      UTVL_UPLOAD_KEY_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
+      ENCRYPTION_PASSWORD: ${{ secrets.UTVL_KEY_ENCRYPTION_PASSWORD }}
 
     defaults:
       run:
@@ -59,32 +64,26 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
-      - name: Regenerate Dependency Lockfile
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-
-      - name: Upload Updated Package Lock
-        uses: actions/upload-artifact@v4
-        with:
-          name: UT-VL-Updated-Package-Lock
-          path: mobile/package-lock.json
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Install Dependencies
-        run: npm ci
-
-      - name: Validate Configuration
+      - name: Validate Production Configuration
         run: |
           set -euo pipefail
 
           test -n "$EXPO_PUBLIC_SUPABASE_URL"
           test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
-          test -n "$UTVL_UPLOAD_STORE_PASSWORD"
           test -n "$EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID"
+
+          test -n "$UTVL_UPLOAD_STORE_PASSWORD"
+          test -n "$UTVL_UPLOAD_KEY_PASSWORD"
           test -n "$ENCRYPTION_PASSWORD"
+
+          test -f package.json
+          test -f package-lock.json
           test -f signing-artifact/utvl-upload.p12.enc
 
-          echo "Required configuration and encrypted key found."
+          echo "Production configuration verified."
+
+      - name: Install Dependencies
+        run: npm ci
 
       - name: Validate Expo Dependencies
         run: npm run check:expo
@@ -113,7 +112,19 @@ jobs:
 
           test -s android/app/utvl-upload.p12
 
-          echo "Encrypted upload keystore decrypted successfully."
+          echo "Upload keystore decrypted."
+
+      - name: Verify Keystore Identity
+        run: |
+          set -euo pipefail
+
+          keytool -list \
+            -keystore android/app/utvl-upload.p12 \
+            -storetype PKCS12 \
+            -storepass "$UTVL_UPLOAD_STORE_PASSWORD" \
+            -alias utvl-upload
+
+          echo "Upload keystore identity verified."
 
       - name: Configure Gradle Release Signing
         run: |
@@ -126,10 +137,55 @@ jobs:
           path = Path("android/app/build.gradle")
           source = path.read_text()
 
-          if "UTVL_UPLOAD_STORE_PASSWORD" in source:
-              raise SystemExit(
-                  "Signing configuration already exists; refusing duplicate patch."
+          if not re.search(r'buildTypes\s*\{', source):
+              raise SystemExit("Gradle buildTypes block not found.")
+
+          def matching_brace(text, opening):
+              depth = 0
+              for index in range(opening, len(text)):
+                  if text[index] == "{":
+                      depth += 1
+                  elif text[index] == "}":
+                      depth -= 1
+                      if depth == 0:
+                          return index
+              raise SystemExit("Unmatched Gradle braces.")
+
+          build_match = re.search(r'buildTypes\s*\{', source)
+          build_open = source.find("{", build_match.start())
+          build_close = matching_brace(source, build_open)
+
+          build_body = source[build_open + 1:build_close]
+
+          release_match = re.search(r'\brelease\s*\{', build_body)
+
+          if not release_match:
+              raise SystemExit("Gradle release block not found.")
+
+          release_open = build_open + 1 + build_body.find(
+              "{", release_match.start()
+          )
+          release_close = matching_brace(source, release_open)
+
+          release_body = source[release_open + 1:release_close]
+
+          if re.search(r'signingConfig\s+signingConfigs\.', release_body):
+              release_body = re.sub(
+                  r'signingConfig\s+signingConfigs\.\w+',
+                  'signingConfig signingConfigs.release',
+                  release_body,
+                  count=1
               )
+          else:
+              release_body += """
+                  signingConfig signingConfigs.release
+              """
+
+          source = (
+              source[:release_open + 1]
+              + release_body
+              + source[release_close:]
+          )
 
           signing = """
               signingConfigs {
@@ -138,48 +194,50 @@ jobs:
                       storeType "PKCS12"
                       storePassword System.getenv("UTVL_UPLOAD_STORE_PASSWORD")
                       keyAlias "utvl-upload"
-                      keyPassword System.getenv("UTVL_UPLOAD_STORE_PASSWORD")
+                      keyPassword System.getenv("UTVL_UPLOAD_KEY_PASSWORD")
                   }
               }
-          """
 
-          if "buildTypes {" not in source:
-              raise SystemExit("Could not find buildTypes block.")
+          """
 
           source = source.replace(
               "buildTypes {",
-              signing + "\n    buildTypes {",
+              signing + "buildTypes {",
               1
           )
 
-          pattern = (
-              r"(buildTypes\s*\{.*?\brelease\s*\{.*?"
-              r"signingConfig\s+)signingConfigs\.debug"
-          )
-
-          source, count = re.subn(
-              pattern,
-              r"\1signingConfigs.release",
-              source,
-              count=1,
-              flags=re.DOTALL
-          )
-
-          if count != 1:
-              raise SystemExit(
-                  "Could not safely replace the release signing configuration."
-              )
-
           path.write_text(source)
 
-          print("Gradle release signing configured.")
+          print("Production signing configuration applied.")
           PY
 
-      - name: Build APK and AAB
+      - name: Build Production APK and AAB
         run: |
+          set -euo pipefail
+
           cd android
+
           chmod +x gradlew
-          ./gradlew --no-daemon --build-cache assembleRelease bundleRelease
+
+          ./gradlew \
+            --no-daemon \
+            --build-cache \
+            assembleRelease \
+            bundleRelease
+
+      - name: Verify Production Artifacts
+        run: |
+          set -euo pipefail
+
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          AAB="android/app/build/outputs/bundle/release/app-release.aab"
+
+          test -s "$APK"
+          test -s "$AAB"
+
+          echo "Both production artifacts exist."
+
+          ls -lh "$APK" "$AAB"
 
       - name: Verify Production Signatures
         run: |
@@ -189,11 +247,6 @@ jobs:
           AAB="android/app/build/outputs/bundle/release/app-release.aab"
 
           EXPECTED="69EA2D37B5BC663AE481D8FC4F6FA68E1DA5583F1BB20A9ADF28A6D1F0F9E23C"
-
-          test -s "$APK"
-          test -s "$AAB"
-
-          echo "===== APK SIGNATURE VERIFICATION ====="
 
           APK_OUTPUT=$(
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" \
@@ -208,8 +261,6 @@ jobs:
               print toupper($2)
             }')
 
-          echo "===== AAB SIGNATURE VERIFICATION ====="
-
           jarsigner -verify -verbose -certs "$AAB"
 
           AAB_OUTPUT=$(keytool -printcert -jarfile "$AAB")
@@ -223,12 +274,6 @@ jobs:
               exit
             }')
 
-          echo "===== CERTIFICATE COMPARISON ====="
-
-          echo "Expected: $EXPECTED"
-          echo "APK:      $APK_CERT"
-          echo "AAB:      $AAB_CERT"
-
           test -n "$APK_CERT"
           test -n "$AAB_CERT"
 
@@ -236,18 +281,28 @@ jobs:
           test "$AAB_CERT" = "$EXPECTED"
           test "$APK_CERT" = "$AAB_CERT"
 
-          echo "SUCCESS: Both artifacts match the UT-VL certificate."
+          echo "SUCCESS: Both artifacts use the verified UT-VL certificate."
 
-          echo "===== SHA-256 CHECKSUMS ====="
+      - name: Generate SHA-256 Checksums
+        run: |
+          set -euo pipefail
 
-          sha256sum "$APK" "$AAB"
+          mkdir -p release-checksums
 
-      - name: Upload Android Build Artifacts
+          sha256sum \
+            android/app/build/outputs/apk/release/app-release.apk \
+            android/app/build/outputs/bundle/release/app-release.aab \
+            > release-checksums/SHA256SUMS.txt
+
+          cat release-checksums/SHA256SUMS.txt
+
+      - name: Upload Android Production Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: UT-VL-Android-Release
+          name: UT-VL-Android-Production-Release
           path: |
             mobile/android/app/build/outputs/apk/release/app-release.apk
             mobile/android/app/build/outputs/bundle/release/app-release.aab
+            mobile/release-checksums/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
