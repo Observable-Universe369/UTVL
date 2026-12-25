@@ -26,7 +26,7 @@ jobs:
 
       UTVL_UPLOAD_STORE_PASSWORD: ${{ secrets.UTVL_UPLOAD_STORE_PASSWORD }}
       UTVL_UPLOAD_KEY_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
-      ENCRYPTION_PASSWORD: ${{ secrets.UTVL_KEY_ENCRYPTION_PASSWORD }}
+      ENCRYPTION_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
 
     defaults:
       run:
@@ -112,7 +112,7 @@ jobs:
 
           test -s android/app/utvl-upload.p12
 
-          echo "Upload keystore decrypted."
+          echo "Upload keystore decrypted successfully."
 
       - name: Verify Keystore Identity
         run: |
@@ -137,45 +137,129 @@ jobs:
           path = Path("android/app/build.gradle")
           source = path.read_text()
 
-          if not re.search(r'buildTypes\s*\{', source):
-              raise SystemExit("Gradle buildTypes block not found.")
+          def find_block(text, name, start=0):
+              match = re.search(
+                  rf'\b{re.escape(name)}\s*\{{',
+                  text[start:]
+              )
 
-          def matching_brace(text, opening):
+              if not match:
+                  return None
+
+              opening = start + match.end() - 1
               depth = 0
+
               for index in range(opening, len(text)):
                   if text[index] == "{":
                       depth += 1
                   elif text[index] == "}":
                       depth -= 1
                       if depth == 0:
-                          return index
-              raise SystemExit("Unmatched Gradle braces.")
+                          return opening, index
 
-          build_match = re.search(r'buildTypes\s*\{', source)
-          build_open = source.find("{", build_match.start())
-          build_close = matching_brace(source, build_open)
+              raise SystemExit(f"Unmatched braces in {name} block.")
 
-          build_body = source[build_open + 1:build_close]
+          android = find_block(source, "android")
 
-          release_match = re.search(r'\brelease\s*\{', build_body)
+          if android is None:
+              raise SystemExit("Android Gradle block not found.")
 
-          if not release_match:
-              raise SystemExit("Gradle release block not found.")
+          android_open, android_close = android
 
-          release_open = build_open + 1 + build_body.find(
-              "{", release_match.start()
+          signing_configs = find_block(
+              source,
+              "signingConfigs",
+              android_open + 1
           )
-          release_close = matching_brace(source, release_open)
 
+          signing_block = """
+              release {
+                  storeFile file("utvl-upload.p12")
+                  storeType "PKCS12"
+                  storePassword System.getenv("UTVL_UPLOAD_STORE_PASSWORD")
+                  keyAlias "utvl-upload"
+                  keyPassword System.getenv("UTVL_UPLOAD_KEY_PASSWORD")
+              }
+          """
+
+          if signing_configs:
+              signing_open, signing_close = signing_configs
+
+              existing_release = find_block(
+                  source,
+                  "release",
+                  signing_open + 1
+              )
+
+              if existing_release:
+                  raise SystemExit(
+                      "Release signing already exists. "
+                      "Refusing to overwrite it."
+                  )
+
+              source = (
+                  source[:signing_close]
+                  + "\n"
+                  + signing_block
+                  + "\n"
+                  + source[signing_close:]
+              )
+
+          else:
+              build_types = find_block(
+                  source,
+                  "buildTypes",
+                  android_open + 1
+              )
+
+              if build_types is None:
+                  raise SystemExit("buildTypes block not found.")
+
+              build_open, _ = build_types
+
+              source = (
+                  source[:build_open]
+                  + "signingConfigs {\n"
+                  + signing_block
+                  + "\n}\n\n"
+                  + source[build_open:]
+              )
+
+          build_types = find_block(
+              source,
+              "buildTypes",
+              android_open + 1
+          )
+
+          if build_types is None:
+              raise SystemExit("buildTypes block not found.")
+
+          build_open, build_close = build_types
+
+          release = find_block(
+              source,
+              "release",
+              build_open + 1
+          )
+
+          if release is None or release[1] > build_close:
+              raise SystemExit("Release build type not found.")
+
+          release_open, release_close = release
           release_body = source[release_open + 1:release_close]
 
-          if re.search(r'signingConfig\s+signingConfigs\.', release_body):
-              release_body = re.sub(
-                  r'signingConfig\s+signingConfigs\.\w+',
+          if re.search(r'\bsigningConfig\b', release_body):
+              release_body, count = re.subn(
+                  r'\bsigningConfig\s+signingConfigs\.\w+',
                   'signingConfig signingConfigs.release',
                   release_body,
                   count=1
               )
+
+              if count != 1:
+                  raise SystemExit(
+                      "Unsupported existing signing configuration."
+                  )
           else:
               release_body += """
                   signingConfig signingConfigs.release
@@ -187,28 +271,9 @@ jobs:
               + source[release_close:]
           )
 
-          signing = """
-              signingConfigs {
-                  release {
-                      storeFile file("utvl-upload.p12")
-                      storeType "PKCS12"
-                      storePassword System.getenv("UTVL_UPLOAD_STORE_PASSWORD")
-                      keyAlias "utvl-upload"
-                      keyPassword System.getenv("UTVL_UPLOAD_KEY_PASSWORD")
-                  }
-              }
-
-          """
-
-          source = source.replace(
-              "buildTypes {",
-              signing + "buildTypes {",
-              1
-          )
-
           path.write_text(source)
 
-          print("Production signing configuration applied.")
+          print("Production Gradle signing configured successfully.")
           PY
 
       - name: Build Production APK and AAB
@@ -235,7 +300,7 @@ jobs:
           test -s "$APK"
           test -s "$AAB"
 
-          echo "Both production artifacts exist."
+          echo "Production artifacts generated."
 
           ls -lh "$APK" "$AAB"
 
@@ -281,7 +346,7 @@ jobs:
           test "$AAB_CERT" = "$EXPECTED"
           test "$APK_CERT" = "$AAB_CERT"
 
-          echo "SUCCESS: Both artifacts use the verified UT-VL certificate."
+          echo "SUCCESS: Both artifacts match the UT-VL upload certificate."
 
       - name: Generate SHA-256 Checksums
         run: |
