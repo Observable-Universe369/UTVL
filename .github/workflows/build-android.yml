@@ -80,6 +80,7 @@ jobs:
           test -n "$EXPO_PUBLIC_SUPABASE_URL"
           test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
           test -n "$UTVL_UPLOAD_STORE_PASSWORD"
+          test -n "$EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID"
           test -n "$ENCRYPTION_PASSWORD"
           test -f signing-artifact/utvl-upload.p12.enc
 
