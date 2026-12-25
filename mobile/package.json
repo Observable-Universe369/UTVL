@@ -16,6 +16,8 @@
     "check:expo": "expo install --check"
   },
   "dependencies": {
+    "react-native-nitro-google-signin": "^2.0.0",
+    "react-native-nitro-modules": "^0.37.0",
     "@expo/ui": "~58.2.0",
     "@supabase/supabase-js": "^2.0.0",
     "expo": "~58.1.4",
