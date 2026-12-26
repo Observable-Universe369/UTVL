@@ -31,14 +31,16 @@ const PROJECTS = [
   {
     id: '1',
     title: 'AI Learning Assistant',
-    description: 'An experimental project exploring intelligent learning systems.',
+    description:
+      'An experimental project exploring intelligent learning systems.',
     category: 'Artificial Intelligence',
     status: 'In progress',
   },
   {
     id: '2',
     title: 'Scientific Research Notes',
-    description: 'Collaborative collection of scientific concepts and discoveries.',
+    description:
+      'Collaborative collection of scientific concepts and discoveries.',
     category: 'Research',
     status: 'Published',
   },
@@ -65,36 +67,77 @@ const CONTRIBUTIONS = [
   },
 ];
 
+const TABS = [
+  'Projects',
+  'Contributions',
+  'Achievements',
+] as const;
+
+type ProfileTab = (typeof TABS)[number];
+
+const ACHIEVEMENTS = [
+  {
+    id: '01',
+    title: 'First Project',
+    description: 'Published a project',
+  },
+  {
+    id: '02',
+    title: 'Collaborator',
+    description: 'Worked with a team',
+  },
+  {
+    id: '03',
+    title: 'Knowledge Sharer',
+    description: 'Shared useful resources',
+  },
+  {
+    id: '04',
+    title: 'Active Learner',
+    description: 'Contributed to discussions',
+  },
+];
+
 export default function CommunityMemberProfileScreen() {
   const router = useRouter();
 
-  const [activeTab, setActiveTab] = useState('Projects');
+  const [activeTab, setActiveTab] =
+    useState<ProfileTab>('Projects');
+
   const [following, setFollowing] = useState(false);
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor="#000000" />
+      <StatusBar barStyle="light-content" />
 
       <View style={styles.header}>
         <Pressable
           onPress={() => router.back()}
           style={styles.backButton}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
         >
           <Text style={styles.backIcon}>‹</Text>
         </Pressable>
 
-        <Text style={styles.headerTitle}>Community profile</Text>
+        <Text style={styles.headerTitle}>
+          Community profile
+        </Text>
 
-        <Pressable style={styles.moreButton}>
+        <Pressable
+          style={styles.moreButton}
+          accessibilityRole="button"
+          accessibilityLabel="More profile options"
+        >
           <Text style={styles.moreIcon}>•••</Text>
         </Pressable>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
       >
-        {/* Profile identity */}
         <View style={styles.profileSection}>
           <View style={styles.profileTop}>
             <View style={styles.avatar}>
@@ -104,13 +147,19 @@ export default function CommunityMemberProfileScreen() {
             <View style={styles.profileIdentity}>
               <View style={styles.nameRow}>
                 <Text style={styles.name}>Aarav Rao</Text>
+
                 <View style={styles.verified}>
                   <Text style={styles.verifiedText}>✓</Text>
                 </View>
               </View>
 
-              <Text style={styles.username}>@aarav.research</Text>
-              <Text style={styles.memberType}>Community member</Text>
+              <Text style={styles.username}>
+                @aarav.research
+              </Text>
+
+              <Text style={styles.memberType}>
+                Community member
+              </Text>
             </View>
           </View>
 
@@ -119,7 +168,9 @@ export default function CommunityMemberProfileScreen() {
             technology. Interested in turning ideas into meaningful projects.
           </Text>
 
-          <Text style={styles.location}>India · Joined recently</Text>
+          <Text style={styles.location}>
+            India · Joined recently
+          </Text>
 
           <View style={styles.statsRow}>
             <View style={styles.stat}>
@@ -144,11 +195,13 @@ export default function CommunityMemberProfileScreen() {
 
           <View style={styles.actionRow}>
             <Pressable
-              onPress={() => setFollowing(!following)}
+              onPress={() => setFollowing(previous => !previous)}
               style={[
                 styles.followButton,
                 following && styles.followingButton,
               ]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: following }}
             >
               <Text
                 style={[
@@ -161,19 +214,21 @@ export default function CommunityMemberProfileScreen() {
             </Pressable>
 
             <Pressable
-              onPress={() =>
-                router.push('/community-group-chat')
-              }
+              onPress={() => router.push('/community-group-chat')}
               style={styles.messageButton}
+              accessibilityRole="button"
+              accessibilityLabel="Message this member"
             >
-              <Text style={styles.messageButtonText}>Message</Text>
+              <Text style={styles.messageButtonText}>
+                Message
+              </Text>
             </Pressable>
           </View>
         </View>
 
-        {/* Skills */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Skills</Text>
+
           <View style={styles.chipContainer}>
             {SKILLS.map(skill => (
               <View key={skill} style={styles.chip}>
@@ -183,9 +238,9 @@ export default function CommunityMemberProfileScreen() {
           </View>
         </View>
 
-        {/* Interests */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Interests</Text>
+
           <View style={styles.chipContainer}>
             {INTERESTS.map(interest => (
               <View key={interest} style={styles.interestChip}>
@@ -195,12 +250,13 @@ export default function CommunityMemberProfileScreen() {
           </View>
         </View>
 
-        {/* Member activity navigation */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Member activity</Text>
+          <Text style={styles.sectionTitle}>
+            Member activity
+          </Text>
 
           <View style={styles.tabs}>
-            {['Projects', 'Contributions', 'Achievements'].map(tab => {
+            {TABS.map(tab => {
               const selected = activeTab === tab;
 
               return (
@@ -211,6 +267,8 @@ export default function CommunityMemberProfileScreen() {
                     styles.tab,
                     selected && styles.selectedTab,
                   ]}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected }}
                 >
                   <Text
                     style={[
@@ -228,7 +286,10 @@ export default function CommunityMemberProfileScreen() {
           {activeTab === 'Projects' && (
             <View style={styles.activityList}>
               {PROJECTS.map(project => (
-                <View key={project.id} style={styles.projectCard}>
+                <View
+                  key={project.id}
+                  style={styles.projectCard}
+                >
                   <View style={styles.projectIcon}>
                     <Text style={styles.projectIconText}>◇</Text>
                   </View>
@@ -237,9 +298,11 @@ export default function CommunityMemberProfileScreen() {
                     <Text style={styles.projectTitle}>
                       {project.title}
                     </Text>
+
                     <Text style={styles.projectDescription}>
                       {project.description}
                     </Text>
+
                     <Text style={styles.projectCategory}>
                       {project.category}
                     </Text>
@@ -258,15 +321,21 @@ export default function CommunityMemberProfileScreen() {
           {activeTab === 'Contributions' && (
             <View style={styles.activityList}>
               {CONTRIBUTIONS.map(item => (
-                <View key={item.id} style={styles.contributionCard}>
+                <View
+                  key={item.id}
+                  style={styles.contributionCard}
+                >
                   <View style={styles.contributionMarker} />
+
                   <View style={styles.contributionContent}>
                     <Text style={styles.contributionTitle}>
                       {item.title}
                     </Text>
+
                     <Text style={styles.contributionDetail}>
                       {item.detail}
                     </Text>
+
                     <Text style={styles.contributionTime}>
                       {item.time}
                     </Text>
@@ -278,17 +347,21 @@ export default function CommunityMemberProfileScreen() {
 
           {activeTab === 'Achievements' && (
             <View style={styles.achievementGrid}>
-              {[
-                ['01', 'First Project', 'Published a project'],
-                ['02', 'Collaborator', 'Worked with a team'],
-                ['03', 'Knowledge Sharer', 'Shared useful resources'],
-                ['04', 'Active Learner', 'Contributed to discussions'],
-              ].map(item => (
-                <View key={item[0]} style={styles.achievementCard}>
-                  <Text style={styles.achievementNumber}>{item[0]}</Text>
-                  <Text style={styles.achievementTitle}>{item[1]}</Text>
+              {ACHIEVEMENTS.map(item => (
+                <View
+                  key={item.id}
+                  style={styles.achievementCard}
+                >
+                  <Text style={styles.achievementNumber}>
+                    {item.id}
+                  </Text>
+
+                  <Text style={styles.achievementTitle}>
+                    {item.title}
+                  </Text>
+
                   <Text style={styles.achievementDescription}>
-                    {item[2]}
+                    {item.description}
                   </Text>
                 </View>
               ))}
@@ -296,20 +369,26 @@ export default function CommunityMemberProfileScreen() {
           )}
         </View>
 
-        {/* Group membership */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Community groups</Text>
+          <Text style={styles.sectionTitle}>
+            Community groups
+          </Text>
 
           <View style={styles.groupRow}>
             <View style={styles.groupIcon}>
               <Text style={styles.groupIconText}>AI</Text>
             </View>
+
             <View style={styles.groupContent}>
-              <Text style={styles.groupName}>AI Research Collective</Text>
+              <Text style={styles.groupName}>
+                AI Research Collective
+              </Text>
+
               <Text style={styles.groupDescription}>
                 Research and collaboration
               </Text>
             </View>
+
             <Text style={styles.groupArrow}>›</Text>
           </View>
 
@@ -317,12 +396,17 @@ export default function CommunityMemberProfileScreen() {
             <View style={styles.groupIcon}>
               <Text style={styles.groupIconText}>PE</Text>
             </View>
+
             <View style={styles.groupContent}>
-              <Text style={styles.groupName}>Physics Explorers</Text>
+              <Text style={styles.groupName}>
+                Physics Explorers
+              </Text>
+
               <Text style={styles.groupDescription}>
                 Science and discovery
               </Text>
             </View>
+
             <Text style={styles.groupArrow}>›</Text>
           </View>
         </View>
