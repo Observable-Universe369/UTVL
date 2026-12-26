@@ -155,14 +155,13 @@ export default function CommunityGroupChatScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <StatusBar barStyle="light-content" backgroundColor="#000000" />
+      <StatusBar barStyle="light-content" />
 
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
       >
-        {/* Header */}
         <View style={styles.header}>
           <Pressable
             onPress={() => router.back()}
@@ -195,7 +194,6 @@ export default function CommunityGroupChatScreen() {
           </Pressable>
         </View>
 
-        {/* Group context */}
         <View style={styles.contextBar}>
           <View style={styles.contextIndicator} />
           <Text style={styles.contextText}>
@@ -203,13 +201,13 @@ export default function CommunityGroupChatScreen() {
           </Text>
         </View>
 
-        {/* Chat area */}
         <FlatList
           data={messages}
           keyExtractor={item => item.id}
           renderItem={renderMessage}
           contentContainerStyle={styles.messageList}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
           ListHeaderComponent={
             <View style={styles.dateDivider}>
               <View style={styles.dateLine} />
@@ -219,7 +217,6 @@ export default function CommunityGroupChatScreen() {
           }
         />
 
-        {/* Composer */}
         <View style={styles.composerArea}>
           <View style={styles.composer}>
             <TextInput
@@ -241,6 +238,7 @@ export default function CommunityGroupChatScreen() {
                 !messageText.trim() && styles.sendButtonDisabled,
               ]}
               accessibilityLabel="Send message"
+              accessibilityRole="button"
             >
               <Text style={styles.sendIcon}>↑</Text>
             </Pressable>
