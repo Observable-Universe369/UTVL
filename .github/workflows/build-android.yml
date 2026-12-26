@@ -1,4 +1,3 @@
-
 name: UT-VL Android Production Release
 
 on:
@@ -71,7 +70,6 @@ jobs:
           test -n "$EXPO_PUBLIC_SUPABASE_URL"
           test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
           test -n "$EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID"
-
           test -n "$UTVL_UPLOAD_STORE_PASSWORD"
           test -n "$UTVL_UPLOAD_KEY_PASSWORD"
           test -n "$ENCRYPTION_PASSWORD"
@@ -84,7 +82,7 @@ jobs:
 
       - name: Install Dependencies
         run: npm ci
-        
+
       - name: Fix Expo SDK Dependencies
         run: npx expo install --fix
 
@@ -162,20 +160,28 @@ jobs:
 
               raise SystemExit(f"Unmatched braces in {name} block.")
 
+          def replace_block_body(text, block, body):
+              opening, closing = block
+              return (
+                  text[:opening + 1]
+                  + "\n"
+                  + body.strip()
+                  + "\n"
+                  + text[closing:]
+              )
+
           android = find_block(source, "android")
 
           if android is None:
-              raise SystemExit("Android Gradle block not found.")
+              raise SystemExit("Android block not found.")
 
           android_open, android_close = android
 
           signing_configs = find_block(
-              source,
-              "signingConfigs",
-              android_open + 1
+              source, "signingConfigs", android_open + 1
           )
 
-          signing_block = """
+          signing_body = """
               release {
                   storeFile file("utvl-upload.p12")
                   storeType "PKCS12"
@@ -188,85 +194,71 @@ jobs:
           if signing_configs:
               signing_open, signing_close = signing_configs
 
-              existing_release = find_block(
-                  source,
-                  "release",
-                  signing_open + 1
+              release_signing = find_block(
+                  source, "release", signing_open + 1
               )
 
-              if existing_release:
-                  raise SystemExit(
-                      "Release signing already exists. "
-                      "Refusing to overwrite it."
+              if release_signing and release_signing[1] < signing_close:
+                  source = replace_block_body(
+                      source, release_signing, """
+                      storeFile file("utvl-upload.p12")
+                      storeType "PKCS12"
+                      storePassword System.getenv("UTVL_UPLOAD_STORE_PASSWORD")
+                      keyAlias "utvl-upload"
+                      keyPassword System.getenv("UTVL_UPLOAD_KEY_PASSWORD")
+                      """
                   )
-
-              source = (
-                  source[:signing_close]
-                  + "\n"
-                  + signing_block
-                  + "\n"
-                  + source[signing_close:]
-              )
-
+              else:
+                  source = (
+                      source[:signing_close]
+                      + "\n"
+                      + signing_body
+                      + "\n"
+                      + source[signing_close:]
+                  )
           else:
-              build_types = find_block(
-                  source,
-                  "buildTypes",
-                  android_open + 1
-              )
-
-              if build_types is None:
-                  raise SystemExit("buildTypes block not found.")
-
-              build_open, _ = build_types
+              android = find_block(source, "android")
+              android_open = android[0]
 
               source = (
-                  source[:build_open]
-                  + "signingConfigs {\n"
-                  + signing_block
-                  + "\n}\n\n"
-                  + source[build_open:]
+                  source[:android_open + 1]
+                  + "\n    signingConfigs {\n"
+                  + signing_body
+                  + "\n    }\n"
+                  + source[android_open + 1:]
               )
 
+          android = find_block(source, "android")
           build_types = find_block(
-              source,
-              "buildTypes",
-              android_open + 1
+              source, "buildTypes", android[0] + 1
           )
 
-          if build_types is None:
+          if not build_types:
               raise SystemExit("buildTypes block not found.")
 
           build_open, build_close = build_types
 
           release = find_block(
-              source,
-              "release",
-              build_open + 1
+              source, "release", build_open + 1
           )
 
-          if release is None or release[1] > build_close:
+          if not release or release[1] > build_close:
               raise SystemExit("Release build type not found.")
 
           release_open, release_close = release
           release_body = source[release_open + 1:release_close]
 
-          if re.search(r'\bsigningConfig\b', release_body):
-              release_body, count = re.subn(
-                  r'\bsigningConfig\s+signingConfigs\.\w+',
+          signing_pattern = r'\bsigningConfig\s+signingConfigs\.\w+'
+
+          if re.search(signing_pattern, release_body):
+              release_body = re.sub(
+                  signing_pattern,
                   'signingConfig signingConfigs.release',
                   release_body,
                   count=1
               )
-
-              if count != 1:
-                  raise SystemExit(
-                      "Unsupported existing signing configuration."
-                  )
           else:
-              release_body += """
-                  signingConfig signingConfigs.release
-              """
+              release_body += '\n    signingConfig signingConfigs.release\n'
 
           source = (
               source[:release_open + 1]
@@ -276,7 +268,7 @@ jobs:
 
           path.write_text(source)
 
-          print("Production Gradle signing configured successfully.")
+          print("Production release signing configured successfully.")
           PY
 
       - name: Build Production APK and AAB
@@ -303,9 +295,9 @@ jobs:
           test -s "$APK"
           test -s "$AAB"
 
-          echo "Production artifacts generated."
-
           ls -lh "$APK" "$AAB"
+
+          echo "Production artifacts generated."
 
       - name: Verify Production Signatures
         run: |
@@ -329,7 +321,7 @@ jobs:
               print toupper($2)
             }')
 
-          jarsigner -verify -verbose -certs "$AAB"
+          jarsigner -verify "$AAB"
 
           AAB_OUTPUT=$(keytool -printcert -jarfile "$AAB")
 
@@ -344,7 +336,6 @@ jobs:
 
           test -n "$APK_CERT"
           test -n "$AAB_CERT"
-
           test "$APK_CERT" = "$EXPECTED"
           test "$AAB_CERT" = "$EXPECTED"
           test "$APK_CERT" = "$AAB_CERT"
