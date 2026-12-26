@@ -104,7 +104,7 @@ export default function CommunityGroupDetailsScreen() {
 
       <Pressable style={styles.primaryButton}>
         <Text style={styles.primaryButtonText}>
-          +  Create discussion
+          + Create discussion
         </Text>
       </Pressable>
 
@@ -128,7 +128,7 @@ export default function CommunityGroupDetailsScreen() {
 
       <Pressable style={styles.primaryButton}>
         <Text style={styles.primaryButtonText}>
-          +  Create project
+          + Create project
         </Text>
       </Pressable>
 
@@ -152,7 +152,7 @@ export default function CommunityGroupDetailsScreen() {
 
       {renderEmptyState(
         'Member information unavailable',
-       "The group's member directory will appear here when member data is connected.",
+        "The group's member directory will appear here when member data is connected.",
       )}
     </View>
   );
@@ -174,10 +174,7 @@ export default function CommunityGroupDetailsScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar
-        barStyle="light-content"
-        backgroundColor="#000000"
-      />
+      <StatusBar barStyle="light-content" />
 
       <View style={styles.header}>
         <Pressable
@@ -222,9 +219,7 @@ export default function CommunityGroupDetailsScreen() {
             </View>
 
             <View style={styles.visibilityBadge}>
-              <Text style={styles.visibilityText}>
-                Group
-              </Text>
+              <Text style={styles.visibilityText}>Group</Text>
             </View>
           </View>
 
