@@ -69,6 +69,7 @@ jobs:
             EXPO_PUBLIC_SUPABASE_URL
             EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY
             UTVL_UPLOAD_STORE_PASSWORD
+            UTVL_UPLOAD_KEY_PASSWORD
             ENCRYPTION_PASSWORD
           )
 
@@ -79,11 +80,14 @@ jobs:
             fi
           done
 
-      - name: Install dependencies
+      - name: Install locked dependencies
         run: npm ci
 
-      - name: Verify Expo dependencies
-        run: npx expo install --check
+      - name: Repair Expo SDK dependency compatibility
+        run: |
+          set -euo pipefail
+          npx expo install --fix
+          npx expo install --check
 
       - name: Check Expo configuration
         run: npm run check:expo
@@ -106,7 +110,6 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Decrypt and validate production upload key
-        working-directory: mobile
         run: |
           set -euo pipefail
 
@@ -131,14 +134,16 @@ jobs:
             exit 1
           fi
 
-          echo "Checking keystore and alias..."
+          echo "Validating keystore and alias..."
+
           keytool -list \
             -keystore "$KEYSTORE" \
             -storetype PKCS12 \
             -storepass "$UTVL_UPLOAD_STORE_PASSWORD" \
             -alias "$KEY_ALIAS" >/dev/null
 
-          echo "Verifying private-key password by generating a temporary CSR..."
+          echo "Validating private-key password..."
+
           keytool -certreq \
             -alias "$KEY_ALIAS" \
             -keystore "$KEYSTORE" \
@@ -148,12 +153,10 @@ jobs:
             -file "$RUNNER_TEMP/utvl-upload-preflight.csr" \
             -noprompt
 
-          if [[ ! -s "$RUNNER_TEMP/utvl-upload-preflight.csr" ]]; then
-            echo "::error::Private-key password preflight failed."
-            exit 1
-          fi
+          test -s "$RUNNER_TEMP/utvl-upload-preflight.csr"
 
-          echo "Checking upload certificate SHA-256 fingerprint..."
+          echo "Validating upload certificate fingerprint..."
+
           ACTUAL_FINGERPRINT="$(
             keytool -list -v \
               -keystore "$KEYSTORE" \
@@ -168,14 +171,13 @@ jobs:
           if [[ "$ACTUAL_FINGERPRINT" != "$EXPECTED" ]]; then
             echo "::error::Upload certificate fingerprint mismatch."
             echo "Expected: $EXPECTED"
-            echo "Actual:   $ACTUAL_FINGERPRINT"
+            echo "Actual: $ACTUAL_FINGERPRINT"
             exit 1
           fi
 
-          echo "Production keystore and certificate verified."
+          echo "Keystore, private key and certificate verified."
 
       - name: Configure Android release signing
-        working-directory: mobile
         run: |
           set -euo pipefail
 
@@ -184,13 +186,21 @@ jobs:
           import re
 
           path = Path("android/app/build.gradle")
+
           if not path.exists():
-              raise SystemExit("android/app/build.gradle was not generated.")
+              raise SystemExit("Generated android/app/build.gradle is missing.")
 
           source = path.read_text()
 
           def find_block(text, keyword):
-              match = re.search(r'(?m)^\s*' + re.escape(keyword) + r'\s*\{', text)
+              pattern = (
+                  r'(?m)^[ \t]*'
+                  + re.escape(keyword)
+                  + r'[ \t]*\{'
+              )
+
+              match = re.search(pattern, text)
+
               if not match:
                   return None
 
@@ -198,9 +208,28 @@ jobs:
               depth = 0
               quote = None
               escaped = False
+              line_comment = False
+              block_comment = False
 
-              for index in range(opening, len(text)):
-                  char = text[index]
+              i = opening
+
+              while i < len(text):
+                  char = text[i]
+                  next_char = text[i + 1] if i + 1 < len(text) else ""
+
+                  if line_comment:
+                      if char == "\n":
+                          line_comment = False
+                      i += 1
+                      continue
+
+                  if block_comment:
+                      if char == "*" and next_char == "/":
+                          block_comment = False
+                          i += 2
+                          continue
+                      i += 1
+                      continue
 
                   if quote:
                       if escaped:
@@ -209,6 +238,17 @@ jobs:
                           escaped = True
                       elif char == quote:
                           quote = None
+                      i += 1
+                      continue
+
+                  if char == "/" and next_char == "/":
+                      line_comment = True
+                      i += 2
+                      continue
+
+                  if char == "/" and next_char == "*":
+                      block_comment = True
+                      i += 2
                       continue
 
                   if char in ("'", '"'):
@@ -218,94 +258,124 @@ jobs:
                   elif char == "}":
                       depth -= 1
                       if depth == 0:
-                          return match.start(), index + 1
+                          return match.start(), i + 1
+
+                  i += 1
 
               raise SystemExit(f"Unclosed Gradle block: {keyword}")
 
-          def replace_or_insert_block(text, keyword, block):
-              bounds = find_block(text, keyword)
-              if bounds:
-                  start, end = bounds
-                  return text[:start] + block + text[end:]
+          def insert_named_block(text, parent_name, child_name, body):
+              parent = find_block(text, parent_name)
 
-              android_bounds = find_block(text, "android")
-              if not android_bounds:
-                  raise SystemExit("Could not find android { } block.")
+              if not parent:
+                  raise SystemExit(f"Missing Gradle block: {parent_name}")
 
-              start, end = android_bounds
-              inner = text[start + len("android"):end - 1]
-              return (
-                  text[:start]
-                  + "android {"
-                  + inner
-                  + "\n"
-                  + block
-                  + "\n}"
-                  + text[end:]
-              )
+              start, end = parent
+              parent_text = text[start:end]
 
-          signing_block = """
-              signingConfigs {
-                  release {
-                      storeFile file("utvl-upload.p12")
-                      storeType "PKCS12"
-                      storePassword System.getenv("UTVL_UPLOAD_STORE_PASSWORD")
-                      keyAlias "utvl-upload"
-                      keyPassword System.getenv("UTVL_UPLOAD_STORE_PASSWORD")
-                  }
-              }
-          """
+              existing = find_block(parent_text, child_name)
 
-          source = replace_or_insert_block(
+              if existing:
+                  child_start, child_end = existing
+                  child_text = parent_text[child_start:child_end]
+
+                  opening = child_text.find("{")
+                  replacement = (
+                      child_text[:opening + 1]
+                      + "\n"
+                      + body
+                      + "\n    }"
+                  )
+
+                  parent_text = (
+                      parent_text[:child_start]
+                      + replacement
+                      + parent_text[child_end:]
+                  )
+              else:
+                  parent_text = (
+                      parent_text[:-1]
+                      + "\n    "
+                      + child_name
+                      + " {\n"
+                      + body
+                      + "\n    }\n}"
+                  )
+
+              return text[:start] + parent_text + text[end:]
+
+          signing_body = """
+                  storeFile file("utvl-upload.p12")
+                  storeType "PKCS12"
+                  storePassword System.getenv("UTVL_UPLOAD_STORE_PASSWORD")
+                  keyAlias "utvl-upload"
+                  keyPassword System.getenv("UTVL_UPLOAD_STORE_PASSWORD")
+          """.strip()
+
+          source = insert_named_block(
               source,
               "signingConfigs",
-              signing_block
+              "release",
+              signing_body
           )
 
-          release_signing = """
-                  signingConfig signingConfigs.release
-          """
-
           build_types = find_block(source, "buildTypes")
+
           if not build_types:
-              raise SystemExit("Could not find buildTypes { } block.")
+              raise SystemExit("Missing buildTypes block.")
 
           start, end = build_types
-          block_text = source[start:end]
-          release_bounds = find_block(block_text, "release")
+          build_types_text = source[start:end]
 
-          if not release_bounds:
-              raise SystemExit("Could not find buildTypes.release block.")
+          release = find_block(build_types_text, "release")
 
-          release_start, release_end = release_bounds
-          release_block = block_text[release_start:release_end]
+          if not release:
+              raise SystemExit("Missing buildTypes.release block.")
 
-          if re.search(r'(?m)^\s*signingConfig\s+', release_block):
-              release_block = re.sub(
-                  r'(?m)^\s*signingConfig\s+.*$',
+          release_start, release_end = release
+          release_text = build_types_text[release_start:release_end]
+
+          signing_pattern = re.compile(
+              r'(?m)^[ \t]*signingConfig[ \t]+[^\n]+'
+          )
+
+          if signing_pattern.search(release_text):
+              release_text = signing_pattern.sub(
                   "            signingConfig signingConfigs.release",
-                  release_block,
+                  release_text,
                   count=1
               )
           else:
-              release_block = release_block[:-1] + release_signing + "\n        }"
+              release_text = (
+                  release_text[:-1]
+                  + "\n            signingConfig signingConfigs.release\n        }"
+              )
 
-          block_text = (
-              block_text[:release_start]
-              + release_block
-              + block_text[release_end:]
+          build_types_text = (
+              build_types_text[:release_start]
+              + release_text
+              + build_types_text[release_end:]
           )
 
-          source = source[:start] + block_text + source[end:]
+          source = (
+              source[:start]
+              + build_types_text
+              + source[end:]
+          )
+
+          if "signingConfigs.release" not in source:
+              raise SystemExit("Release signing configuration was not applied.")
+
           path.write_text(source)
 
-          print("Release signing configuration updated.")
+          print("Release signing configured. Existing debug signing preserved.")
           PY
 
       - name: Build signed production APK and AAB
         working-directory: mobile/android
         run: |
           set -euo pipefail
+
           chmod +x ./gradlew
 
           ./gradlew \
@@ -315,7 +385,6 @@ jobs:
             :app:bundleRelease
 
       - name: Verify APK signature
-        working-directory: mobile
         run: |
           set -euo pipefail
 
@@ -331,7 +400,7 @@ jobs:
 
           APK_FINGERPRINT="$(
             "$APKSIGNER" verify --print-certs "$APK" |
-            awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print toupper($2); exit}'
+            awk -F': ' '/Signer #1 certificate SHA-256 digest:/{gsub(":","",$2); print toupper($2); exit}'
           )"
 
           EXPECTED="$(echo "$EXPECTED_CERT_SHA256" | tr '[:lower:]' '[:upper:]')"
@@ -339,12 +408,11 @@ jobs:
           if [[ "$APK_FINGERPRINT" != "$EXPECTED" ]]; then
             echo "::error::APK signer fingerprint mismatch."
             echo "Expected: $EXPECTED"
-            echo "Actual:   $APK_FINGERPRINT"
+            echo "Actual: $APK_FINGERPRINT"
             exit 1
           fi
 
       - name: Verify AAB signature
-        working-directory: mobile
         run: |
           set -euo pipefail
 
@@ -367,12 +435,11 @@ jobs:
           if [[ "$AAB_FINGERPRINT" != "$EXPECTED" ]]; then
             echo "::error::AAB signer fingerprint mismatch."
             echo "Expected: $EXPECTED"
-            echo "Actual:   $AAB_FINGERPRINT"
+            echo "Actual: $AAB_FINGERPRINT"
             exit 1
           fi
 
       - name: Generate release checksums
-        working-directory: mobile
         run: |
           set -euo pipefail
 
