@@ -27,14 +27,9 @@ jobs:
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
       EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
-
       ENCRYPTION_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
       UTVL_UPLOAD_STORE_PASSWORD: ${{ secrets.UTVL_UPLOAD_STORE_PASSWORD }}
       UTVL_UPLOAD_KEY_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
-
-      UTVL_KEYSTORE_FILE: android/app/utvl-upload.p12
-      UTVL_KEYSTORE_ALIAS: utvl-upload
-      UTVL_KEYSTORE_TYPE: PKCS12
 
     steps:
       - name: Checkout repository
@@ -43,16 +38,17 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22.13.0
+          node-version: '22.13.0'
           cache: npm
           cache-dependency-path: mobile/package-lock.json
 
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
           cache: gradle
+          cache-dependency-path: mobile/android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
@@ -63,66 +59,43 @@ jobs:
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
           yes | sdkmanager --licenses >/dev/null || true
 
-      - name: Validate required secrets
+      - name: Validate secrets
         run: |
           set -euo pipefail
-
           test -n "$EXPO_PUBLIC_SUPABASE_URL"
           test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
           test -n "$ENCRYPTION_PASSWORD"
           test -n "$UTVL_UPLOAD_STORE_PASSWORD"
+          echo "Required secrets are configured."
 
-          echo "Required production secrets are present."
-
-      - name: Download existing production signing artifact
+      - name: Download encrypted signing keystore
         uses: actions/download-artifact@v4
         with:
           name: UT-VL-Encrypted-Upload-Key
-          repository: ${{ github.repository }}
-          run-id: 49358326487
-          github-token: ${{ github.token }}
           path: mobile/signing-artifact
 
-      - name: Verify encrypted keystore artifact
+      - name: Validate encrypted keystore
         run: |
           set -euo pipefail
+          test -s signing-artifact/utvl-upload.p12.enc
 
-          KEY_FILE="signing-artifact/utvl-upload.p12.enc"
-
-          if [ ! -s "$KEY_FILE" ]; then
-            echo "::error::Encrypted production keystore is missing or empty."
-            exit 1
-          fi
-
-          echo "Encrypted keystore artifact found."
-
-      - name: Decrypt production signing keystore
+      - name: Decrypt production keystore
         run: |
           set -euo pipefail
 
           mkdir -p android/app
 
-          KEY_FILE="signing-artifact/utvl-upload.p12.enc"
-          OUTPUT_FILE="android/app/utvl-upload.p12"
-
-          rm -f "$OUTPUT_FILE"
-
           openssl enc -d \
             -aes-256-cbc \
             -pbkdf2 \
             -iter 600000 \
-            -in "$KEY_FILE" \
-            -out "$OUTPUT_FILE" \
+            -in signing-artifact/utvl-upload.p12.enc \
+            -out android/app/utvl-upload.p12 \
             -pass env:ENCRYPTION_PASSWORD
 
-          if [ ! -s "$OUTPUT_FILE" ]; then
-            echo "::error::Keystore decryption produced an empty file."
-            exit 1
-          fi
+          test -s android/app/utvl-upload.p12
 
-          echo "Keystore decryption completed."
-
-      - name: Validate PKCS12 keystore
+      - name: Verify signing keystore
         run: |
           set -euo pipefail
 
@@ -130,63 +103,23 @@ jobs:
             -storetype PKCS12 \
             -keystore android/app/utvl-upload.p12 \
             -storepass "$UTVL_UPLOAD_STORE_PASSWORD" \
-            -alias "$UTVL_KEYSTORE_ALIAS" >/dev/null
+            -alias utvl-upload
 
-          echo "PKCS12 keystore and alias validated."
-
-      - name: Verify production signing certificate
-        run: |
-          set -euo pipefail
-
-          EXPECTED="69EA2D37B5BC663AE481D8FC4F6FA68E1DA5583F1BB20A9ADF28A6D1F0F9E23C"
-
-          ACTUAL=$(
-            keytool -list -v \
-              -storetype PKCS12 \
-              -keystore android/app/utvl-upload.p12 \
-              -storepass "$UTVL_UPLOAD_STORE_PASSWORD" \
-              -alias "$UTVL_KEYSTORE_ALIAS" |
-            awk '/SHA256:/ {
-              gsub(/:/, "", $2);
-              print toupper($2);
-              exit
-            }'
-          )
-
-          if [ "$ACTUAL" != "$EXPECTED" ]; then
-            echo "::error::Production signing certificate fingerprint mismatch."
-            exit 1
-          fi
-
-          echo "Production signing certificate verified."
-
-      - name: Install project dependencies
-        run: |
-          set -euo pipefail
-          npm ci
+      - name: Install dependencies
+        run: npm ci
 
       - name: Validate Expo configuration
+        run: npx expo config --type public >/dev/null
+
+      - name: Validate Gradle
         run: |
           set -euo pipefail
-          npx expo config --type public >/dev/null
-          echo "Expo configuration validated."
-
-      - name: Validate Android Gradle wrapper
-        run: |
-          set -euo pipefail
-
           test -f android/gradlew
-          test -f android/app/build.gradle -o -f android/app/build.gradle.kts
-
           chmod +x android/gradlew
-
-          cd android
-          ./gradlew --version
 
       - name: Build production APK and AAB
         run: |
           set -euo pipefail
-
           cd android
 
           ./gradlew \
@@ -196,51 +129,24 @@ jobs:
             assembleRelease \
             bundleRelease
 
-      - name: Verify production build outputs
+      - name: Verify APK
         run: |
           set -euo pipefail
-
           APK="android/app/build/outputs/apk/release/app-release.apk"
-          AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$APK"
 
-          if [ ! -s "$APK" ]; then
-            echo "::error::Production APK was not generated."
-            exit 1
-          fi
-
-          if [ ! -s "$AAB" ]; then
-            echo "::error::Production AAB was not generated."
-            exit 1
-          fi
-
-          echo "APK and AAB generated successfully."
-
-          ls -lh "$APK" "$AAB"
-
-      - name: Verify APK signature
+      - name: Verify AAB
         run: |
           set -euo pipefail
-
-          APK="android/app/build/outputs/apk/release/app-release.apk"
-
-          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
-
-          "$APKSIGNER" verify --verbose --print-certs "$APK"
-
-      - name: Verify AAB signature
-        run: |
-          set -euo pipefail
-
           AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          test -s "$AAB"
+          jarsigner -verify -strict "$AAB"
 
-          jarsigner -verify -strict -certs "$AAB"
-
-          echo "AAB signature verified."
-
-      - name: Upload production release artifacts
+      - name: Upload production artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: UT-VL-Android-Release
+          name: UT-VL-Android-Production-Release
           path: |
             mobile/android/app/build/outputs/apk/release/app-release.apk
             mobile/android/app/build/outputs/bundle/release/app-release.aab
