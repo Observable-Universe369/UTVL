@@ -1,489 +1,551 @@
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
+  Alert,
+  FlatList,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
   Pressable,
+  SafeAreaView,
   ScrollView,
   StatusBar,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { router } from 'expo-router';
 
-const CREATORS = [
-  {
-    rank: '01',
-    initials: 'AR',
-    name: 'Aarav Rao',
-    specialty: 'AI Research',
-    contributions: '128 contributions',
-    score: '9,840',
-  },
-  {
-    rank: '02',
-    initials: 'MS',
-    name: 'Maya Sharma',
-    specialty: 'Scientific Learning',
-    contributions: '104 contributions',
-    score: '9,210',
-  },
-  {
-    rank: '03',
-    initials: 'RK',
-    name: 'Rohan Kumar',
-    specialty: 'Technology',
-    contributions: '96 contributions',
-    score: '8,760',
-  },
+type GroupCategory =
+  | 'All'
+  | 'Learning'
+  | 'Technology'
+  | 'Business'
+  | 'Science'
+  | 'Projects';
+
+type ActualGroupCategory = Exclude<GroupCategory, 'All'>;
+
+type Group = {
+  id: string;
+  name: string;
+  description: string;
+  category: ActualGroupCategory;
+  members: number;
+  activity: string;
+  video?: string;
+  isPrivate?: boolean;
+  joined?: boolean;
+};
+
+const CATEGORIES: GroupCategory[] = [
+  'All',
+  'Learning',
+  'Technology',
+  'Business',
+  'Science',
+  'Projects',
 ];
 
-const PROJECTS = [
+const INITIAL_GROUPS: Group[] = [
   {
-    initials: 'AI',
-    title: 'Open AI Learning Initiative',
-    category: 'Artificial Intelligence',
-    description: 'Collaborative work to make AI knowledge more accessible.',
-    contributors: '24 contributors',
-    status: 'Active',
-  },
-  {
-    initials: 'SC',
-    title: 'Scientific Discovery Archive',
-    category: 'Science & Research',
-    description: 'A collaborative collection of research and scientific ideas.',
-    contributors: '18 contributors',
-    status: 'Growing',
-  },
-  {
-    initials: 'FT',
-    title: 'Future Technology Lab',
+    id: '1',
+    name: 'AI & Machine Learning',
+    description:
+      'Explore artificial intelligence, machine learning research, practical applications and new ideas.',
     category: 'Technology',
-    description: 'Exploring emerging technologies through practical projects.',
-    contributors: '15 contributors',
-    status: 'Active',
+    members: 2840,
+    activity: 'Active discussions',
+    video: 'AI learning community',
+    joined: true,
+  },
+  {
+    id: '2',
+    name: 'Build With What You Learn',
+    description:
+      'Turn knowledge from educational videos into real projects and share your progress.',
+    category: 'Projects',
+    members: 1240,
+    activity: 'Project collaboration',
+    video: 'Community learning projects',
+    joined: true,
+  },
+  {
+    id: '3',
+    name: 'Business & Entrepreneurship',
+    description:
+      'Discuss business models, startups, markets, strategy and opportunities.',
+    category: 'Business',
+    members: 1960,
+    activity: 'New conversations',
+  },
+  {
+    id: '4',
+    name: 'Physics & The Universe',
+    description:
+      'Discuss physics, cosmology, space discoveries and scientific questions.',
+    category: 'Science',
+    members: 875,
+    activity: 'Knowledge exchange',
+    video: 'Science learning',
+  },
+  {
+    id: '5',
+    name: 'Creators Collaboration Hub',
+    description:
+      'A place for creators to connect, form teams and collaborate on meaningful work.',
+    category: 'Learning',
+    members: 640,
+    activity: 'Team formation',
   },
 ];
 
-const COMPANIES = [
-  {
-    initials: 'NX',
-    name: 'Nexora Technologies',
-    category: 'Technology',
-    opportunity: 'Innovation Challenge',
-    description: 'Explore real-world technology problems and submit solutions.',
-  },
-  {
-    initials: 'OR',
-    name: 'Orbit Research',
-    category: 'Research',
-    opportunity: 'Research Collaboration',
-    description: 'Discover opportunities to contribute to research initiatives.',
-  },
-  {
-    initials: 'VL',
-    name: 'Vertex Labs',
-    category: 'Artificial Intelligence',
-    opportunity: 'AI Project Opportunity',
-    description: 'Showcase practical AI projects and innovative ideas.',
-  },
-];
+const formatMembers = (count: number): string =>
+  count >= 1000
+    ? `${(count / 1000).toFixed(count >= 10000 ? 0 : 1)}K`
+    : String(count);
 
-const ACTIVITY = [
-  {
-    title: 'New collaborative project',
-    detail: 'Open AI Learning Initiative',
-    time: 'Recently',
-  },
-  {
-    title: 'Creator achievement',
-    detail: 'Scientific Learning community',
-    time: 'Today',
-  },
-  {
-    title: 'New opportunity published',
-    detail: 'Innovation Challenge',
-    time: 'Today',
-  },
-];
+const getCategoryCode = (category: ActualGroupCategory): string => {
+  switch (category) {
+    case 'Technology':
+      return 'AI';
+    case 'Business':
+      return 'BU';
+    case 'Science':
+      return 'SC';
+    case 'Projects':
+      return 'PR';
+    default:
+      return 'LE';
+  }
+};
 
-export default function CommunityGlobalDashboardScreen() {
-  const router = useRouter();
-  const [activePeriod, setActivePeriod] = useState('Monthly');
-  const [activeSection, setActiveSection] = useState('Overview');
+export default function GroupsScreen() {
+  const [groups, setGroups] = useState<Group[]>(INITIAL_GROUPS);
+  const [category, setCategory] = useState<GroupCategory>('All');
+  const [search, setSearch] = useState('');
+  const [createVisible, setCreateVisible] = useState(false);
+  const [groupName, setGroupName] = useState('');
+  const [groupDescription, setGroupDescription] = useState('');
+  const [groupCategory, setGroupCategory] =
+    useState<ActualGroupCategory>('Learning');
+
+  const filteredGroups = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    return groups.filter((group) => {
+      const matchesCategory =
+        category === 'All' || group.category === category;
+
+      const matchesSearch =
+        !query ||
+        group.name.toLowerCase().includes(query) ||
+        group.description.toLowerCase().includes(query) ||
+        group.category.toLowerCase().includes(query);
+
+      return matchesCategory && matchesSearch;
+    });
+  }, [groups, category, search]);
+
+  const joinedGroups = useMemo(
+    () => groups.filter((group) => group.joined),
+    [groups],
+  );
+
+  const toggleJoin = (id: string) => {
+    setGroups((current) =>
+      current.map((group) =>
+        group.id === id
+          ? {
+              ...group,
+              joined: !group.joined,
+              members: Math.max(
+                0,
+                group.members + (group.joined ? -1 : 1),
+              ),
+            }
+          : group,
+      ),
+    );
+  };
+
+  const createGroup = () => {
+    const name = groupName.trim();
+    const description = groupDescription.trim();
+
+    if (!name || !description) {
+      Alert.alert(
+        'Missing information',
+        'Enter a group name and description.',
+      );
+      return;
+    }
+
+    const duplicate = groups.some(
+      (group) => group.name.toLowerCase() === name.toLowerCase(),
+    );
+
+    if (duplicate) {
+      Alert.alert(
+        'Group already exists',
+        'Choose a different group name.',
+      );
+      return;
+    }
+
+    const newGroup: Group = {
+      id: `group-${Date.now()}`,
+      name,
+      description,
+      category: groupCategory,
+      members: 1,
+      activity: 'Newly created',
+      joined: true,
+    };
+
+    setGroups((current) => [newGroup, ...current]);
+    setCategory('All');
+    setSearch('');
+    setGroupName('');
+    setGroupDescription('');
+    setGroupCategory('Learning');
+    setCreateVisible(false);
+  };
+
+  const renderGroup = ({ item }: { item: Group }) => (
+    <View style={styles.groupCard}>
+      <View style={styles.groupTop}>
+        <View style={styles.groupIcon}>
+          <Text style={styles.groupIconText}>
+            {getCategoryCode(item.category)}
+          </Text>
+        </View>
+
+        <View style={styles.groupIdentity}>
+          <Text style={styles.groupName}>{item.name}</Text>
+          <Text style={styles.groupMeta}>
+            {item.category} · {formatMembers(item.members)} members
+          </Text>
+        </View>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            item.joined ? `Leave ${item.name}` : `Join ${item.name}`
+          }
+          style={[
+            styles.joinButton,
+            item.joined && styles.joinedButton,
+          ]}
+          onPress={() => toggleJoin(item.id)}
+        >
+          <Text
+            style={[
+              styles.joinButtonText,
+              item.joined && styles.joinedButtonText,
+            ]}
+          >
+            {item.joined ? 'Joined' : 'Join'}
+          </Text>
+        </Pressable>
+      </View>
+
+      <Text style={styles.groupDescription}>{item.description}</Text>
+
+      {item.video ? (
+        <View style={styles.videoReference}>
+          <Text style={styles.videoReferenceText}>
+            Learning connection: {item.video}
+          </Text>
+        </View>
+      ) : null}
+
+      <View style={styles.groupFooter}>
+        <Text style={styles.activityText}>{item.activity}</Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() =>
+            Alert.alert(
+              item.name,
+              'The group detail page and group discussions will be connected to the community backend in the next implementation stage.',
+            )
+          }
+        >
+          <Text style={styles.openText}>View group →</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor="#000000" />
+      <StatusBar barStyle="light-content" />
 
-      <View style={styles.header}>
-        <Pressable
-          style={styles.backButton}
-          onPress={() => router.back()}
-        >
-          <Text style={styles.backIcon}>‹</Text>
-        </Pressable>
-
-        <View style={styles.headerContent}>
-          <Text style={styles.eyebrow}>UTVL COMMUNITY</Text>
-          <Text style={styles.headerTitle}>Global dashboard</Text>
-        </View>
-
-        <View style={styles.globalBadge}>
-          <Text style={styles.globalBadgeText}>GLOBAL</Text>
-        </View>
-      </View>
-
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.content}
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        {/* Global introduction */}
-        <View style={styles.hero}>
-          <Text style={styles.heroEyebrow}>A WORLD OF IDEAS</Text>
-          <Text style={styles.heroTitle}>
-            Knowledge creates possibilities.
-          </Text>
-          <Text style={styles.heroDescription}>
-            Discover the people, projects, teams and innovations
-            shaping the UTVL Community.
-          </Text>
+        <View style={styles.header}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            style={styles.backButton}
+            onPress={() => router.back()}
+          >
+            <Text style={styles.backText}>‹</Text>
+          </Pressable>
 
-          <View style={styles.heroFooter}>
-            <View style={styles.liveIndicator} />
-            <Text style={styles.heroFooterText}>
-              Global community overview
+          <View style={styles.headerTitleArea}>
+            <Text style={styles.headerTitle}>Groups</Text>
+            <Text style={styles.headerSubtitle}>
+              Learn together. Build together.
             </Text>
           </View>
+
+          <Pressable
+            accessibilityRole="button"
+            style={styles.createHeaderButton}
+            onPress={() => setCreateVisible(true)}
+          >
+            <Text style={styles.createHeaderText}>＋ Create</Text>
+          </Pressable>
         </View>
 
-        {/* Navigation */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.sectionTabs}
-        >
-          {['Overview', 'Creators', 'Projects', 'Companies'].map(tab => {
-            const selected = activeSection === tab;
-
-            return (
-              <Pressable
-                key={tab}
-                onPress={() => setActiveSection(tab)}
-                style={[
-                  styles.sectionTab,
-                  selected && styles.sectionTabSelected,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.sectionTabText,
-                    selected && styles.sectionTabTextSelected,
-                  ]}
-                >
-                  {tab}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-
-        {activeSection === 'Overview' && (
-          <>
-            {/* Global statistics */}
-            <View style={styles.sectionHeading}>
-              <Text style={styles.sectionTitle}>Community at a glance</Text>
-              <Text style={styles.sectionSubtitle}>
-                Illustrative dashboard statistics
-              </Text>
-            </View>
-
-            <View style={styles.statsGrid}>
-              {[
-                ['128K+', 'Members'],
-                ['8.4K', 'Creators'],
-                ['3.2K', 'Projects'],
-                ['640+', 'Communities'],
-              ].map(([value, label]) => (
-                <View key={label} style={styles.statCard}>
-                  <Text style={styles.statValue}>{value}</Text>
-                  <Text style={styles.statLabel}>{label}</Text>
-                </View>
-              ))}
-            </View>
-
-            {/* Top creators */}
-            <View style={styles.sectionHeading}>
-              <View>
-                <Text style={styles.sectionTitle}>Leading contributors</Text>
-                <Text style={styles.sectionSubtitle}>
-                  Recognizing valuable community contributions
+        <FlatList
+          data={filteredGroups}
+          keyExtractor={(item) => item.id}
+          renderItem={renderGroup}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          ListHeaderComponent={
+            <View>
+              <View style={styles.intro}>
+                <Text style={styles.introTitle}>Find your people.</Text>
+                <Text style={styles.introDescription}>
+                  Join communities around knowledge, ideas, collaboration and
+                  projects. Create a group when you have something worth
+                  building together.
                 </Text>
               </View>
-              <Text style={styles.sectionLink}>TOP CREATORS</Text>
-            </View>
 
-            {CREATORS.slice(0, 3).map(creator => (
-              <View key={creator.rank} style={styles.creatorCard}>
-                <Text style={styles.creatorRank}>{creator.rank}</Text>
-
-                <View style={styles.creatorAvatar}>
-                  <Text style={styles.creatorAvatarText}>
-                    {creator.initials}
-                  </Text>
-                </View>
-
-                <View style={styles.creatorInfo}>
-                  <Text style={styles.creatorName}>{creator.name}</Text>
-                  <Text style={styles.creatorSpecialty}>
-                    {creator.specialty}
-                  </Text>
-                  <Text style={styles.creatorContributions}>
-                    {creator.contributions}
-                  </Text>
-                </View>
-
-                <View style={styles.creatorScoreContainer}>
-                  <Text style={styles.creatorScore}>{creator.score}</Text>
-                  <Text style={styles.scoreLabel}>POINTS</Text>
-                </View>
-              </View>
-            ))}
-
-            {/* Projects */}
-            <View style={styles.sectionHeading}>
-              <View>
-                <Text style={styles.sectionTitle}>Featured innovations</Text>
-                <Text style={styles.sectionSubtitle}>
-                  Projects built through collaboration
-                </Text>
-              </View>
-            </View>
-
-            {PROJECTS.slice(0, 2).map(project => (
-              <ProjectCard key={project.title} project={project} />
-            ))}
-
-            {/* Companies */}
-            <View style={styles.sectionHeading}>
-              <View>
-                <Text style={styles.sectionTitle}>
-                  Opportunities from companies
-                </Text>
-                <Text style={styles.sectionSubtitle}>
-                  Discover organizations supporting innovation
-                </Text>
-              </View>
-            </View>
-
-            {COMPANIES.slice(0, 2).map(company => (
-              <CompanyCard key={company.name} company={company} />
-            ))}
-
-            {/* Activity */}
-            <View style={styles.sectionHeading}>
-              <Text style={styles.sectionTitle}>Global activity</Text>
-            </View>
-
-            <View style={styles.activityContainer}>
-              {ACTIVITY.map((item, index) => (
-                <View key={item.title} style={styles.activityItem}>
-                  <View style={styles.activityMarkerContainer}>
-                    <View style={styles.activityMarker} />
-                    {index !== ACTIVITY.length - 1 && (
-                      <View style={styles.activityLine} />
-                    )}
-                  </View>
-
-                  <View style={styles.activityContent}>
-                    <Text style={styles.activityTitle}>{item.title}</Text>
-                    <Text style={styles.activityDetail}>{item.detail}</Text>
-                    <Text style={styles.activityTime}>{item.time}</Text>
-                  </View>
-                </View>
-              ))}
-            </View>
-          </>
-        )}
-
-        {activeSection === 'Creators' && (
-          <>
-            <View style={styles.sectionHeading}>
-              <Text style={styles.sectionTitle}>Community creators</Text>
-              <Text style={styles.sectionSubtitle}>
-                Sample contributor rankings
-              </Text>
-            </View>
-
-            <View style={styles.periodSelector}>
-              {['Weekly', 'Monthly', 'All time'].map(period => (
-                <Pressable
-                  key={period}
-                  onPress={() => setActivePeriod(period)}
-                  style={[
-                    styles.periodButton,
-                    activePeriod === period && styles.periodButtonSelected,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.periodText,
-                      activePeriod === period && styles.periodTextSelected,
-                    ]}
+              <View style={styles.searchBox}>
+                <Text style={styles.searchIcon}>⌕</Text>
+                <TextInput
+                  value={search}
+                  onChangeText={setSearch}
+                  placeholder="Search groups and topics..."
+                  placeholderTextColor="#666666"
+                  style={styles.searchInput}
+                  returnKeyType="search"
+                />
+                {search.length > 0 ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Clear search"
+                    onPress={() => setSearch('')}
                   >
-                    {period}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-
-            {CREATORS.map(creator => (
-              <View key={creator.rank} style={styles.creatorCard}>
-                <Text style={styles.creatorRank}>{creator.rank}</Text>
-                <View style={styles.creatorAvatar}>
-                  <Text style={styles.creatorAvatarText}>
-                    {creator.initials}
-                  </Text>
-                </View>
-                <View style={styles.creatorInfo}>
-                  <Text style={styles.creatorName}>{creator.name}</Text>
-                  <Text style={styles.creatorSpecialty}>
-                    {creator.specialty}
-                  </Text>
-                  <Text style={styles.creatorContributions}>
-                    {creator.contributions}
-                  </Text>
-                </View>
-                <View style={styles.creatorScoreContainer}>
-                  <Text style={styles.creatorScore}>{creator.score}</Text>
-                  <Text style={styles.scoreLabel}>POINTS</Text>
-                </View>
+                    <Text style={styles.clearSearch}>Clear</Text>
+                  </Pressable>
+                ) : null}
               </View>
-            ))}
-          </>
-        )}
 
-        {activeSection === 'Projects' && (
-          <>
-            <View style={styles.sectionHeading}>
-              <Text style={styles.sectionTitle}>Community projects</Text>
-              <Text style={styles.sectionSubtitle}>
-                Ideas becoming collaborative outcomes
+              <View style={styles.sectionHeading}>
+                <Text style={styles.sectionTitle}>Categories</Text>
+              </View>
+
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.categoryList}
+              >
+                {CATEGORIES.map((item) => {
+                  const active = category === item;
+
+                  return (
+                    <Pressable
+                      key={item}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                      onPress={() => setCategory(item)}
+                      style={[
+                        styles.categoryChip,
+                        active && styles.activeCategoryChip,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.categoryText,
+                          active && styles.activeCategoryText,
+                        ]}
+                      >
+                        {item}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+
+              <View style={styles.sectionHeading}>
+                <Text style={styles.sectionTitle}>Your groups</Text>
+                <Text style={styles.sectionCount}>
+                  {joinedGroups.length} joined
+                </Text>
+              </View>
+
+              {joinedGroups.length === 0 ? (
+                <Text style={styles.helperText}>
+                  You have not joined any groups yet.
+                </Text>
+              ) : (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.joinedList}
+                >
+                  {joinedGroups.map((group) => (
+                    <Pressable
+                      key={group.id}
+                      style={styles.joinedCard}
+                      onPress={() =>
+                        Alert.alert(
+                          group.name,
+                          'Group discussions and messaging will be connected in the backend stage.',
+                        )
+                      }
+                    >
+                      <Text
+                        style={styles.joinedCardName}
+                        numberOfLines={1}
+                      >
+                        {group.name}
+                      </Text>
+                      <Text style={styles.joinedCardMeta}>
+                        {formatMembers(group.members)} members
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              )}
+
+              <View style={styles.sectionHeading}>
+                <Text style={styles.sectionTitle}>Discover groups</Text>
+                <Text style={styles.sectionCount}>
+                  {filteredGroups.length} found
+                </Text>
+              </View>
+            </View>
+          }
+          ListEmptyComponent={
+            <View style={styles.emptyState}>
+              <Text style={styles.emptyTitle}>No groups found</Text>
+              <Text style={styles.emptyDescription}>
+                Try another search or category.
               </Text>
             </View>
+          }
+          ListFooterComponent={<View style={styles.listFooter} />}
+        />
 
-            {PROJECTS.map(project => (
-              <ProjectCard key={project.title} project={project} />
-            ))}
-          </>
-        )}
+        <Modal
+          visible={createVisible}
+          animationType="slide"
+          transparent
+          onRequestClose={() => setCreateVisible(false)}
+        >
+          <KeyboardAvoidingView
+            style={styles.modalBackdrop}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          >
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.modalScrollContent}
+            >
+              <View style={styles.modalCard}>
+                <View style={styles.modalHeader}>
+                  <Text style={styles.modalTitle}>Create a group</Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Close create group"
+                    onPress={() => setCreateVisible(false)}
+                  >
+                    <Text style={styles.closeText}>✕</Text>
+                  </Pressable>
+                </View>
 
-        {activeSection === 'Companies' && (
-          <>
-            <View style={styles.sectionHeading}>
-              <Text style={styles.sectionTitle}>Company opportunities</Text>
-              <Text style={styles.sectionSubtitle}>
-                Discover innovation and collaboration opportunities
-              </Text>
-            </View>
+                <Text style={styles.fieldLabel}>Group name</Text>
+                <TextInput
+                  value={groupName}
+                  onChangeText={setGroupName}
+                  placeholder="e.g. Future of AI"
+                  placeholderTextColor="#666666"
+                  style={styles.fieldInput}
+                  maxLength={60}
+                  returnKeyType="next"
+                />
 
-            <View style={styles.companyNotice}>
-              <Text style={styles.companyNoticeTitle}>
-                Discover meaningful opportunities
-              </Text>
-              <Text style={styles.companyNoticeText}>
-                Explore organizations, challenges and opportunities
-                to showcase skills and project achievements.
-              </Text>
-            </View>
+                <Text style={styles.fieldLabel}>Description</Text>
+                <TextInput
+                  value={groupDescription}
+                  onChangeText={setGroupDescription}
+                  placeholder="What will members learn or build together?"
+                  placeholderTextColor="#666666"
+                  style={[styles.fieldInput, styles.descriptionInput]}
+                  multiline
+                  textAlignVertical="top"
+                  maxLength={300}
+                />
 
-            {COMPANIES.map(company => (
-              <CompanyCard key={company.name} company={company} />
-            ))}
-          </>
-        )}
+                <Text style={styles.fieldLabel}>Category</Text>
+                <View style={styles.modalCategories}>
+                  {CATEGORIES.filter(
+                    (item): item is ActualGroupCategory => item !== 'All',
+                  ).map((item) => (
+                    <Pressable
+                      key={item}
+                      accessibilityRole="button"
+                      accessibilityState={{
+                        selected: groupCategory === item,
+                      }}
+                      onPress={() => setGroupCategory(item)}
+                      style={[
+                        styles.modalCategory,
+                        groupCategory === item &&
+                          styles.modalCategoryActive,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.modalCategoryText,
+                          groupCategory === item &&
+                            styles.modalCategoryTextActive,
+                        ]}
+                      >
+                        {item}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
 
-        <View style={styles.footer}>
-          <Text style={styles.footerTitle}>UTVL COMMUNITY</Text>
-          <Text style={styles.footerText}>
-            Discover knowledge. Explore ideas. Build your future.
-          </Text>
-          <Text style={styles.disclaimer}>
-            All names, rankings, statistics and opportunities shown here
-            are illustrative sample content, not live platform data.
-          </Text>
-        </View>
-      </ScrollView>
+                <Pressable
+                  accessibilityRole="button"
+                  style={styles.submitButton}
+                  onPress={createGroup}
+                >
+                  <Text style={styles.submitButtonText}>Create group</Text>
+                </Pressable>
+
+                <Text style={styles.modalNote}>
+                  Group creation is currently a local UI interaction. Database
+                  persistence and member permissions will be connected separately.
+                </Text>
+              </View>
+            </ScrollView>
+          </KeyboardAvoidingView>
+        </Modal>
+      </KeyboardAvoidingView>
     </SafeAreaView>
-  );
-}
-
-function ProjectCard({ project }: { project: (typeof PROJECTS)[number] }) {
-  return (
-    <View style={styles.projectCard}>
-      <View style={styles.projectTop}>
-        <View style={styles.projectIcon}>
-          <Text style={styles.projectIconText}>{project.initials}</Text>
-        </View>
-        <View style={styles.projectStatus}>
-          <Text style={styles.projectStatusText}>{project.status}</Text>
-        </View>
-      </View>
-
-      <Text style={styles.projectTitle}>{project.title}</Text>
-      <Text style={styles.projectCategory}>{project.category}</Text>
-      <Text style={styles.projectDescription}>{project.description}</Text>
-
-      <View style={styles.projectFooter}>
-        <Text style={styles.projectContributors}>
-          {project.contributors}
-        </Text>
-        <Text style={styles.projectArrow}>→</Text>
-      </View>
-    </View>
-  );
-}
-
-function CompanyCard({
-  company,
-}: {
-  company: (typeof COMPANIES)[number];
-}) {
-  return (
-    <View style={styles.companyCard}>
-      <View style={styles.companyTop}>
-        <View style={styles.companyIdentity}>
-          <View style={styles.companyIcon}>
-            <Text style={styles.companyIconText}>
-              {company.initials}
-            </Text>
-          </View>
-
-          <View style={styles.companyInfo}>
-            <Text style={styles.companyName}>{company.name}</Text>
-            <Text style={styles.companyCategory}>
-              {company.category}
-            </Text>
-          </View>
-        </View>
-
-        <Text style={styles.companyArrow}>↗</Text>
-      </View>
-
-      <View style={styles.opportunityTag}>
-        <Text style={styles.opportunityTagText}>
-          {company.opportunity}
-        </Text>
-      </View>
-
-      <Text style={styles.companyDescription}>
-        {company.description}
-      </Text>
-
-      <Text style={styles.companyAction}>
-        Explore opportunity →
-      </Text>
-    </View>
   );
 }
 
@@ -492,484 +554,376 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#000000',
   },
+  container: {
+    flex: 1,
+    backgroundColor: '#000000',
+  },
   header: {
-    height: 66,
-    paddingHorizontal: 15,
+    minHeight: 70,
+    paddingHorizontal: 18,
     flexDirection: 'row',
     alignItems: 'center',
     borderBottomWidth: 1,
     borderBottomColor: '#252525',
   },
   backButton: {
-    width: 32,
+    width: 34,
+    height: 42,
+    justifyContent: 'center',
   },
-  backIcon: {
+  backText: {
     color: '#FFFFFF',
-    fontSize: 36,
+    fontSize: 34,
+    fontWeight: '300',
   },
-  headerContent: {
+  headerTitleArea: {
     flex: 1,
-    marginLeft: 8,
-  },
-  eyebrow: {
-    color: '#777777',
-    fontSize: 8,
-    fontWeight: '700',
-    letterSpacing: 1.8,
+    marginLeft: 5,
   },
   headerTitle: {
     color: '#FFFFFF',
-    fontSize: 17,
-    fontWeight: '800',
+    fontSize: 21,
+    fontWeight: '700',
+  },
+  headerSubtitle: {
+    color: '#777777',
+    fontSize: 11,
     marginTop: 3,
   },
-  globalBadge: {
-    paddingHorizontal: 9,
-    paddingVertical: 6,
-    backgroundColor: '#202020',
-    borderRadius: 6,
-  },
-  globalBadgeText: {
-    color: '#CCCCCC',
-    fontSize: 8,
-    fontWeight: '700',
-    letterSpacing: 1,
-  },
-  content: {
-    paddingHorizontal: 17,
-    paddingBottom: 35,
-  },
-  hero: {
-    padding: 20,
-    marginTop: 17,
-    borderRadius: 16,
-    backgroundColor: '#111111',
+  createHeaderButton: {
     borderWidth: 1,
-    borderColor: '#303030',
-  },
-  heroEyebrow: {
-    color: '#999999',
-    fontSize: 9,
-    letterSpacing: 2,
-    fontWeight: '700',
-  },
-  heroTitle: {
-    color: '#FFFFFF',
-    fontSize: 24,
-    lineHeight: 32,
-    fontWeight: '800',
-    marginTop: 12,
-    maxWidth: 280,
-  },
-  heroDescription: {
-    color: '#AAAAAA',
-    fontSize: 11,
-    lineHeight: 19,
-    marginTop: 10,
-  },
-  heroFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 20,
-  },
-  liveIndicator: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: '#FFFFFF',
-    marginRight: 8,
-  },
-  heroFooterText: {
-    color: '#888888',
-    fontSize: 9,
-  },
-  sectionTabs: {
-    gap: 9,
-    paddingVertical: 17,
-  },
-  sectionTab: {
-    paddingHorizontal: 14,
+    borderColor: '#555555',
+    borderRadius: 9,
+    paddingHorizontal: 12,
     paddingVertical: 9,
-    borderRadius: 20,
-    backgroundColor: '#141414',
-    borderWidth: 1,
-    borderColor: '#303030',
   },
-  sectionTabSelected: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#FFFFFF',
-  },
-  sectionTabText: {
-    color: '#AAAAAA',
-    fontSize: 10,
+  createHeaderText: {
+    color: '#FFFFFF',
+    fontSize: 12,
     fontWeight: '600',
   },
-  sectionTabTextSelected: {
-    color: '#000000',
+  listContent: {
+    paddingHorizontal: 17,
+    paddingTop: 20,
+  },
+  intro: {
+    marginBottom: 19,
+  },
+  introTitle: {
+    color: '#FFFFFF',
+    fontSize: 25,
+    fontWeight: '700',
+    letterSpacing: -0.5,
+  },
+  introDescription: {
+    color: '#999999',
+    fontSize: 13,
+    lineHeight: 20,
+    marginTop: 8,
+  },
+  searchBox: {
+    height: 48,
+    backgroundColor: '#101010',
+    borderWidth: 1,
+    borderColor: '#292929',
+    borderRadius: 11,
+    paddingHorizontal: 13,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  searchIcon: {
+    color: '#888888',
+    fontSize: 24,
+    marginRight: 9,
+  },
+  searchInput: {
+    flex: 1,
+    color: '#FFFFFF',
+    fontSize: 13,
+    paddingVertical: 0,
+  },
+  clearSearch: {
+    color: '#AAAAAA',
+    fontSize: 11,
+    paddingLeft: 8,
   },
   sectionHeading: {
-    marginTop: 19,
-    marginBottom: 13,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 25,
+    marginBottom: 12,
   },
   sectionTitle: {
     color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  sectionSubtitle: {
-    color: '#777777',
-    fontSize: 10,
-    marginTop: 5,
-  },
-  statsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  statCard: {
-    width: '48%',
-    minHeight: 88,
-    justifyContent: 'center',
-    paddingHorizontal: 14,
-    backgroundColor: '#101010',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#292929',
-  },
-  statValue: {
-    color: '#FFFFFF',
-    fontSize: 22,
-    fontWeight: '800',
-  },
-  statLabel: {
-    color: '#888888',
-    fontSize: 10,
-    marginTop: 6,
-  },
-  sectionLink: {
-    color: '#AAAAAA',
-    fontSize: 8,
-    letterSpacing: 1,
-    marginTop: 8,
-  },
-  creatorCard: {
-    minHeight: 76,
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 11,
-    marginBottom: 9,
-    backgroundColor: '#101010',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#292929',
-  },
-  creatorRank: {
-    color: '#777777',
-    fontSize: 12,
-    fontWeight: '700',
-    width: 26,
-  },
-  creatorAvatar: {
-    width: 41,
-    height: 41,
-    borderRadius: 13,
-    backgroundColor: '#282828',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  creatorAvatarText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  creatorInfo: {
-    flex: 1,
-    marginLeft: 11,
-  },
-  creatorName: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  creatorSpecialty: {
-    color: '#AAAAAA',
-    fontSize: 9,
-    marginTop: 4,
-  },
-  creatorContributions: {
-    color: '#666666',
-    fontSize: 8,
-    marginTop: 4,
-  },
-  creatorScoreContainer: {
-    alignItems: 'flex-end',
-  },
-  creatorScore: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  scoreLabel: {
-    color: '#777777',
-    fontSize: 7,
-    marginTop: 4,
-  },
-  projectCard: {
-    padding: 14,
-    marginBottom: 11,
-    backgroundColor: '#101010',
-    borderWidth: 1,
-    borderColor: '#292929',
-    borderRadius: 13,
-  },
-  projectTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  projectIcon: {
-    width: 39,
-    height: 39,
-    borderRadius: 11,
-    backgroundColor: '#252525',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  projectIconText: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  projectStatus: {
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 6,
-    backgroundColor: '#252525',
-  },
-  projectStatusText: {
-    color: '#CCCCCC',
-    fontSize: 8,
-  },
-  projectTitle: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
-    marginTop: 13,
-  },
-  projectCategory: {
-    color: '#999999',
-    fontSize: 9,
-    marginTop: 5,
-  },
-  projectDescription: {
-    color: '#AAAAAA',
-    fontSize: 10,
-    lineHeight: 17,
-    marginTop: 10,
-  },
-  projectFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 14,
-    paddingTop: 11,
-    borderTopWidth: 1,
-    borderTopColor: '#292929',
-  },
-  projectContributors: {
-    color: '#888888',
-    fontSize: 9,
-  },
-  projectArrow: {
-    color: '#FFFFFF',
     fontSize: 16,
+    fontWeight: '700',
   },
-  companyNotice: {
-    padding: 15,
-    backgroundColor: '#101010',
+  sectionCount: {
+    color: '#777777',
+    fontSize: 11,
+  },
+  categoryList: {
+    gap: 8,
+    paddingRight: 10,
+  },
+  categoryChip: {
     borderWidth: 1,
     borderColor: '#303030',
-    borderRadius: 12,
-    marginBottom: 13,
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    backgroundColor: '#0B0B0B',
   },
-  companyNoticeTitle: {
+  activeCategoryChip: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#FFFFFF',
+  },
+  categoryText: {
+    color: '#AAAAAA',
+    fontSize: 12,
+  },
+  activeCategoryText: {
+    color: '#000000',
+    fontWeight: '700',
+  },
+  joinedList: {
+    gap: 9,
+    paddingRight: 10,
+  },
+  joinedCard: {
+    width: 175,
+    padding: 13,
+    borderWidth: 1,
+    borderColor: '#292929',
+    borderRadius: 10,
+    backgroundColor: '#101010',
+  },
+  joinedCardName: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  joinedCardMeta: {
+    color: '#777777',
+    fontSize: 10,
+    marginTop: 7,
+  },
+  helperText: {
+    color: '#777777',
+    fontSize: 12,
+    paddingVertical: 8,
+  },
+  groupCard: {
+    backgroundColor: '#0D0D0D',
+    borderWidth: 1,
+    borderColor: '#282828',
+    borderRadius: 13,
+    padding: 14,
+    marginBottom: 11,
+  },
+  groupTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  groupIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 10,
+    backgroundColor: '#1B1B1B',
+    borderWidth: 1,
+    borderColor: '#333333',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  groupIconText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  groupIdentity: {
+    flex: 1,
+    marginLeft: 11,
+  },
+  groupName: {
     color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '700',
   },
-  companyNoticeText: {
-    color: '#999999',
+  groupMeta: {
+    color: '#777777',
     fontSize: 10,
-    lineHeight: 17,
-    marginTop: 7,
+    marginTop: 5,
   },
-  companyCard: {
-    padding: 14,
-    marginBottom: 11,
-    backgroundColor: '#101010',
+  joinButton: {
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
+  },
+  joinedButton: {
+    backgroundColor: '#171717',
     borderWidth: 1,
-    borderColor: '#292929',
-    borderRadius: 13,
+    borderColor: '#444444',
   },
-  companyTop: {
+  joinButtonText: {
+    color: '#000000',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  joinedButtonText: {
+    color: '#FFFFFF',
+  },
+  groupDescription: {
+    color: '#A0A0A0',
+    fontSize: 12,
+    lineHeight: 19,
+    marginTop: 13,
+  },
+  videoReference: {
+    alignSelf: 'flex-start',
+    marginTop: 11,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    backgroundColor: '#171717',
+    borderRadius: 6,
+  },
+  videoReferenceText: {
+    color: '#B0B0B0',
+    fontSize: 10,
+  },
+  groupFooter: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    marginTop: 15,
+    paddingTop: 11,
+    borderTopWidth: 1,
+    borderTopColor: '#242424',
   },
-  companyIdentity: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-  companyIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 11,
-    backgroundColor: '#252525',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  companyIconText: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  companyInfo: {
-    marginLeft: 11,
-    flex: 1,
-  },
-  companyName: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  companyCategory: {
-    color: '#888888',
-    fontSize: 9,
-    marginTop: 5,
-  },
-  companyArrow: {
-    color: '#FFFFFF',
-    fontSize: 18,
-  },
-  opportunityTag: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#252525',
-    paddingHorizontal: 9,
-    paddingVertical: 6,
-    borderRadius: 6,
-    marginTop: 13,
-  },
-  opportunityTagText: {
-    color: '#CCCCCC',
-    fontSize: 9,
-  },
-  companyDescription: {
-    color: '#AAAAAA',
+  activityText: {
+    color: '#777777',
     fontSize: 10,
-    lineHeight: 17,
-    marginTop: 10,
   },
-  companyAction: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '700',
-    marginTop: 13,
-  },
-  activityContainer: {
-    padding: 14,
-    backgroundColor: '#101010',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#292929',
-  },
-  activityItem: {
-    flexDirection: 'row',
-    minHeight: 68,
-  },
-  activityMarkerContainer: {
-    width: 17,
-    alignItems: 'center',
-  },
-  activityMarker: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#FFFFFF',
-    marginTop: 4,
-  },
-  activityLine: {
-    width: 1,
-    flex: 1,
-    backgroundColor: '#393939',
-    marginVertical: 4,
-  },
-  activityContent: {
-    flex: 1,
-    paddingLeft: 10,
-    paddingBottom: 15,
-  },
-  activityTitle: {
+  openText: {
     color: '#FFFFFF',
     fontSize: 11,
     fontWeight: '600',
   },
-  activityDetail: {
-    color: '#999999',
-    fontSize: 9,
-    marginTop: 5,
-  },
-  activityTime: {
-    color: '#666666',
-    fontSize: 8,
-    marginTop: 5,
-  },
-  periodSelector: {
-    flexDirection: 'row',
-    backgroundColor: '#111111',
-    borderRadius: 9,
-    padding: 4,
-    marginBottom: 15,
-  },
-  periodButton: {
-    flex: 1,
-    paddingVertical: 9,
+  emptyState: {
     alignItems: 'center',
-    borderRadius: 7,
+    paddingVertical: 45,
   },
-  periodButtonSelected: {
-    backgroundColor: '#FFFFFF',
+  emptyTitle: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '600',
   },
-  periodText: {
+  emptyDescription: {
+    color: '#777777',
+    fontSize: 12,
+    marginTop: 7,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.82)',
+    justifyContent: 'flex-end',
+  },
+  modalScrollContent: {
+    flexGrow: 1,
+    justifyContent: 'flex-end',
+  },
+  modalCard: {
+    backgroundColor: '#101010',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    borderWidth: 1,
+    borderColor: '#303030',
+    padding: 20,
+    paddingBottom: 30,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 23,
+  },
+  modalTitle: {
+    color: '#FFFFFF',
+    fontSize: 19,
+    fontWeight: '700',
+  },
+  closeText: {
     color: '#AAAAAA',
-    fontSize: 10,
+    fontSize: 19,
+    padding: 5,
   },
-  periodTextSelected: {
+  fieldLabel: {
+    color: '#CCCCCC',
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 8,
+    marginTop: 12,
+  },
+  fieldInput: {
+    minHeight: 45,
+    backgroundColor: '#080808',
+    borderWidth: 1,
+    borderColor: '#303030',
+    borderRadius: 9,
+    paddingHorizontal: 12,
+    color: '#FFFFFF',
+    fontSize: 13,
+  },
+  descriptionInput: {
+    height: 85,
+    paddingTop: 12,
+  },
+  modalCategories: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  modalCategory: {
+    borderWidth: 1,
+    borderColor: '#383838',
+    borderRadius: 20,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+  },
+  modalCategoryActive: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#FFFFFF',
+  },
+  modalCategoryText: {
+    color: '#AAAAAA',
+    fontSize: 11,
+  },
+  modalCategoryTextActive: {
     color: '#000000',
     fontWeight: '700',
   },
-  footer: {
+  submitButton: {
+    height: 48,
+    borderRadius: 9,
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
     alignItems: 'center',
-    paddingTop: 34,
-    paddingBottom: 15,
+    marginTop: 24,
   },
-  footerTitle: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 2,
+  submitButtonText: {
+    color: '#000000',
+    fontSize: 13,
+    fontWeight: '700',
   },
-  footerText: {
-    color: '#888888',
-    fontSize: 9,
-    marginTop: 8,
-  },
-  disclaimer: {
-    color: '#555555',
-    fontSize: 8,
-    textAlign: 'center',
-    lineHeight: 14,
+  modalNote: {
+    color: '#666666',
+    fontSize: 10,
+    lineHeight: 15,
     marginTop: 12,
-    paddingHorizontal: 10,
+    textAlign: 'center',
+  },
+  listFooter: {
+    height: 32,
   },
 });
