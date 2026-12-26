@@ -13,8 +13,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: Build UT-VL Production Android Release
+  production:
+    name: UT-VL Production Android Build
     runs-on: ubuntu-latest
     timeout-minutes: 160
 
@@ -23,135 +23,257 @@ jobs:
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
       EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
+
       ENCRYPTION_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
       UTVL_UPLOAD_STORE_PASSWORD: ${{ secrets.UTVL_UPLOAD_STORE_PASSWORD }}
+      UTVL_UPLOAD_KEY_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
+
+      UTVL_UPLOAD_STORE_FILE: utvl-upload.p12
+      UTVL_UPLOAD_KEY_ALIAS: utvl-upload
 
     steps:
-      - name: Checkout repository
+      # --------------------------------------------------
+      # 1. SOURCE CODE
+      # --------------------------------------------------
+
+      - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Detect project directory
-        id: project
+      - name: Verify project structure
         shell: bash
         run: |
           set -euo pipefail
-          if [ -f mobile/package.json ]; then
-            echo "dir=mobile" >> "$GITHUB_OUTPUT"
-          elif [ -f package.json ]; then
-            echo "dir=." >> "$GITHUB_OUTPUT"
-          else
-            echo "::error::package.json not found"
-            exit 1
-          fi
 
-      - name: Set up Node.js
+          test -f mobile/package.json
+          test -f mobile/package-lock.json
+
+          echo "Mobile project verified."
+
+          find mobile -name gradlew -type f
+
+      # --------------------------------------------------
+      # 2. BUILD ENVIRONMENT
+      # --------------------------------------------------
+
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22.13.0'
 
-      - name: Set up Java
+      - name: Setup Java 17
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Verify preinstalled Android SDK
+      # --------------------------------------------------
+      # 3. ANDROID SDK
+      # --------------------------------------------------
+
+      - name: Locate Android SDK
+        id: android
+        shell: bash
         run: |
           set -euo pipefail
-          test -n "$ANDROID_HOME"
+
+          if [ -z "${ANDROID_HOME:-}" ]; then
+            echo "::error::ANDROID_HOME is not configured."
+            exit 1
+          fi
+
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" \
+            -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1)
+
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::Android SDK command-line tools not found."
+            exit 1
+          fi
+
+          echo "sdkmanager=$SDKMANAGER" >> "$GITHUB_OUTPUT"
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          SDKMANAGER="${{ steps.android.outputs.sdkmanager }}"
+
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+
+          "$SDKMANAGER" --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
+
           test -x "$ANDROID_HOME/platform-tools/adb"
           test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
-          sdkmanager --list_installed
 
-      - name: Validate secrets
+          echo "Android SDK verified."
+
+      # --------------------------------------------------
+      # 4. PRODUCTION SECRETS
+      # --------------------------------------------------
+
+      - name: Validate production configuration
+        shell: bash
         run: |
           set -euo pipefail
+
           test -n "$EXPO_PUBLIC_SUPABASE_URL"
           test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
           test -n "$ENCRYPTION_PASSWORD"
           test -n "$UTVL_UPLOAD_STORE_PASSWORD"
+          test -n "$UTVL_UPLOAD_KEY_PASSWORD"
 
-      - name: Download encrypted signing keystore
+          echo "Production secrets verified."
+
+      # --------------------------------------------------
+      # 5. EXISTING SIGNING ARTIFACT
+      # --------------------------------------------------
+
+      - name: Download existing encrypted signing key
         uses: actions/download-artifact@v4
         with:
           name: UT-VL-Encrypted-Upload-Key
+          repository: ${{ github.repository }}
+          run-id: 49358326487
+          github-token: ${{ github.token }}
           path: signing-artifact
 
-      - name: Decrypt production keystore
+      - name: Validate encrypted signing file
+        shell: bash
         run: |
           set -euo pipefail
+
           test -s signing-artifact/utvl-upload.p12.enc
 
-          PROJECT="${{ steps.project.outputs.dir }}"
-          mkdir -p "$PROJECT/android/app"
+          echo "Existing signing artifact found."
 
-          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
-            -in signing-artifact/utvl-upload.p12.enc \
-            -out "$PROJECT/android/app/utvl-upload.p12" \
-            -pass env:ENCRYPTION_PASSWORD
+      # --------------------------------------------------
+      # 6. DECRYPT AND VERIFY SIGNING IDENTITY
+      # --------------------------------------------------
 
-          test -s "$PROJECT/android/app/utvl-upload.p12"
-
-      - name: Validate signing keystore
+      - name: Decrypt production keystore
+        shell: bash
         run: |
           set -euo pipefail
-          PROJECT="${{ steps.project.outputs.dir }}"
+
+          mkdir -p mobile/android/app
+
+          openssl enc -d \
+            -aes-256-cbc \
+            -pbkdf2 \
+            -iter 600000 \
+            -in signing-artifact/utvl-upload.p12.enc \
+            -out mobile/android/app/utvl-upload.p12 \
+            -pass env:ENCRYPTION_PASSWORD
+
+          test -s mobile/android/app/utvl-upload.p12
+
+          echo "Keystore decrypted successfully."
+
+      - name: Validate PKCS12 certificate
+        shell: bash
+        run: |
+          set -euo pipefail
 
           keytool -list \
             -storetype PKCS12 \
-            -keystore "$PROJECT/android/app/utvl-upload.p12" \
+            -keystore mobile/android/app/utvl-upload.p12 \
             -storepass "$UTVL_UPLOAD_STORE_PASSWORD" \
-            -alias utvl-upload
+            -alias "$UTVL_UPLOAD_KEY_ALIAS"
+
+          echo "Production signing identity verified."
+
+      # --------------------------------------------------
+      # 7. JAVASCRIPT DEPENDENCIES
+      # --------------------------------------------------
 
       - name: Install dependencies
+        working-directory: mobile
+        shell: bash
         run: |
           set -euo pipefail
-          cd "${{ steps.project.outputs.dir }}"
           npm ci
 
-      - name: Validate Expo
+      - name: Validate Expo configuration
+        working-directory: mobile
+        shell: bash
         run: |
           set -euo pipefail
-          cd "${{ steps.project.outputs.dir }}"
           npx expo config --type public >/dev/null
 
-      - name: Validate Android project
+      # --------------------------------------------------
+      # 8. GRADLE VALIDATION
+      # --------------------------------------------------
+
+      - name: Validate Android Gradle project
+        shell: bash
         run: |
           set -euo pipefail
-          PROJECT="${{ steps.project.outputs.dir }}"
-          test -f "$PROJECT/android/gradlew"
-          test -f "$PROJECT/android/gradle/wrapper/gradle-wrapper.properties"
-          chmod +x "$PROJECT/android/gradlew"
 
-      - name: Build production APK and AAB
+          test -f mobile/android/gradlew
+          test -f mobile/android/gradle/wrapper/gradle-wrapper.properties
+
+          chmod +x mobile/android/gradlew
+
+          cd mobile/android
+          ./gradlew --version
+
+      # --------------------------------------------------
+      # 9. PRODUCTION BUILD
+      # --------------------------------------------------
+
+      - name: Build signed Android APK and AAB
+        working-directory: mobile/android
+        shell: bash
         run: |
           set -euo pipefail
-          cd "${{ steps.project.outputs.dir }}/android"
 
-          ./gradlew --no-daemon --stacktrace clean assembleRelease bundleRelease
+          ./gradlew \
+            --no-daemon \
+            --stacktrace \
+            clean \
+            assembleRelease \
+            bundleRelease
 
-      - name: Verify APK signature
+      # --------------------------------------------------
+      # 10. VERIFY RELEASE OUTPUTS
+      # --------------------------------------------------
+
+      - name: Verify APK
+        shell: bash
         run: |
           set -euo pipefail
-          PROJECT="${{ steps.project.outputs.dir }}"
-          APK="$PROJECT/android/app/build/outputs/apk/release/app-release.apk"
+
+          APK="mobile/android/app/build/outputs/apk/release/app-release.apk"
+
           test -s "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
 
-      - name: Verify AAB signature
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" \
+            verify --verbose --print-certs "$APK"
+
+      - name: Verify AAB
+        shell: bash
         run: |
           set -euo pipefail
-          PROJECT="${{ steps.project.outputs.dir }}"
-          AAB="$PROJECT/android/app/build/outputs/bundle/release/app-release.aab"
-          test -s "$AAB"
-          jarsigner -verify -strict "$AAB"
 
-      - name: Upload production artifacts
+          AAB="mobile/android/app/build/outputs/bundle/release/app-release.aab"
+
+          test -s "$AAB"
+
+          jarsigner -verify -strict -certs "$AAB"
+
+      # --------------------------------------------------
+      # 11. PUBLISH BUILD ARTIFACTS
+      # --------------------------------------------------
+
+      - name: Upload production APK and AAB
         uses: actions/upload-artifact@v4
         with:
           name: UT-VL-Android-Production-Release
           path: |
-            ${{ steps.project.outputs.dir }}/android/app/build/outputs/apk/release/app-release.apk
-            ${{ steps.project.outputs.dir }}/android/app/build/outputs/bundle/release/app-release.aab
+            mobile/android/app/build/outputs/apk/release/app-release.apk
+            mobile/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 30
