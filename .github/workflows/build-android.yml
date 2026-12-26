@@ -1,3 +1,4 @@
+
 name: UT-VL Android Production Release
 
 on:
@@ -67,12 +68,19 @@ jobs:
         run: |
           set -euo pipefail
 
-          test -n "$EXPO_PUBLIC_SUPABASE_URL"
-          test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
-          test -n "$EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID"
-          test -n "$UTVL_UPLOAD_STORE_PASSWORD"
-          test -n "$UTVL_UPLOAD_KEY_PASSWORD"
-          test -n "$ENCRYPTION_PASSWORD"
+          for variable in \
+            EXPO_PUBLIC_SUPABASE_URL \
+            EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY \
+            EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID \
+            UTVL_UPLOAD_STORE_PASSWORD \
+            UTVL_UPLOAD_KEY_PASSWORD \
+            ENCRYPTION_PASSWORD
+          do
+            if [[ -z "${!variable:-}" ]]; then
+              echo "::error::Missing required secret: $variable"
+              exit 1
+            fi
+          done
 
           test -f package.json
           test -f package-lock.json
@@ -80,14 +88,14 @@ jobs:
 
           echo "Production configuration verified."
 
-      - name: Install Dependencies
+      - name: Install Locked Dependencies
         run: npm ci
 
-      - name: Fix Expo SDK Dependencies
-        run: npx expo install --fix
-
       - name: Validate Expo Dependencies
-        run: npm run check:expo
+        run: |
+          set -euo pipefail
+          npx expo install --check
+          npm run check:expo
 
       - name: Run Expo Doctor
         run: npx expo-doctor
@@ -96,7 +104,12 @@ jobs:
         run: npm run typecheck
 
       - name: Generate Android Native Project
-        run: npx expo prebuild --platform android --no-install
+        run: |
+          set -euo pipefail
+          npx expo prebuild --platform android --no-install
+
+          test -f android/app/build.gradle
+          test -f android/gradlew
 
       - name: Decrypt Upload Keystore
         run: |
@@ -113,19 +126,65 @@ jobs:
 
           test -s android/app/utvl-upload.p12
 
-          echo "Upload keystore decrypted successfully."
+          echo "Encrypted upload keystore decrypted."
 
-      - name: Verify Keystore Identity
+      - name: Verify Keystore and Private Key
         run: |
           set -euo pipefail
 
+          KEYSTORE="android/app/utvl-upload.p12"
+          ALIAS="utvl-upload"
+
+          echo "Checking PKCS12 keystore..."
+
           keytool -list \
-            -keystore android/app/utvl-upload.p12 \
+            -keystore "$KEYSTORE" \
             -storetype PKCS12 \
             -storepass "$UTVL_UPLOAD_STORE_PASSWORD" \
-            -alias utvl-upload
+            -alias "$ALIAS"
 
-          echo "Upload keystore identity verified."
+          echo "Checking private-key password..."
+
+          # PKCS12 uses the keystore password for its private key.
+          # Generate a temporary CSR to prove that the key is accessible.
+          keytool -certreq \
+            -alias "$ALIAS" \
+            -keystore "$KEYSTORE" \
+            -storetype PKCS12 \
+            -storepass "$UTVL_UPLOAD_STORE_PASSWORD" \
+            -keypass "$UTVL_UPLOAD_STORE_PASSWORD" \
+            -file "$RUNNER_TEMP/utvl-upload-test.csr" \
+            -noprompt
+
+          test -s "$RUNNER_TEMP/utvl-upload-test.csr"
+
+          echo "Private key successfully unlocked."
+
+          EXPECTED="69EA2D37B5BC663AE481D8FC4F6FA68E1DA5583F1BB20A9ADF28A6D1F0F9E23C"
+
+          KEYSTORE_OUTPUT=$(
+            keytool -list -v \
+              -keystore "$KEYSTORE" \
+              -storetype PKCS12 \
+              -storepass "$UTVL_UPLOAD_STORE_PASSWORD" \
+              -alias "$ALIAS"
+          )
+
+          ACTUAL=$(
+            printf '%s\n' "$KEYSTORE_OUTPUT" |
+            awk -F': ' '/SHA256:/ {
+              gsub(":", "", $2)
+              print toupper($2)
+              exit
+            }'
+          )
+
+          if [[ "$ACTUAL" != "$EXPECTED" ]]; then
+            echo "::error::Upload certificate fingerprint mismatch."
+            exit 1
+          fi
+
+          echo "Existing UT-VL upload certificate verified."
 
       - name: Configure Gradle Release Signing
         run: |
@@ -136,6 +195,10 @@ jobs:
           import re
 
           path = Path("android/app/build.gradle")
+
+          if not path.is_file():
+              raise SystemExit("android/app/build.gradle not found.")
+
           source = path.read_text()
 
           def find_block(text, name, start=0):
@@ -155,13 +218,15 @@ jobs:
                       depth += 1
                   elif text[index] == "}":
                       depth -= 1
+
                       if depth == 0:
                           return opening, index
 
               raise SystemExit(f"Unmatched braces in {name} block.")
 
-          def replace_block_body(text, block, body):
+          def replace_body(text, block, body):
               opening, closing = block
+
               return (
                   text[:opening + 1]
                   + "\n"
@@ -175,57 +240,54 @@ jobs:
           if android is None:
               raise SystemExit("Android block not found.")
 
-          android_open, android_close = android
-
-          signing_configs = find_block(
-              source, "signingConfigs", android_open + 1
-          )
-
           signing_body = """
               release {
                   storeFile file("utvl-upload.p12")
                   storeType "PKCS12"
                   storePassword System.getenv("UTVL_UPLOAD_STORE_PASSWORD")
                   keyAlias "utvl-upload"
-                  keyPassword System.getenv("UTVL_UPLOAD_KEY_PASSWORD")
+                  keyPassword System.getenv("UTVL_UPLOAD_STORE_PASSWORD")
               }
           """
 
-          if signing_configs:
-              signing_open, signing_close = signing_configs
+          signing_configs = find_block(
+              source, "signingConfigs", android[0] + 1
+          )
 
-              release_signing = find_block(
-                  source, "release", signing_open + 1
+          if signing_configs:
+              existing_release = find_block(
+                  source, "release", signing_configs[0] + 1
               )
 
-              if release_signing and release_signing[1] < signing_close:
-                  source = replace_block_body(
-                      source, release_signing, """
+              if existing_release and existing_release[1] < signing_configs[1]:
+                  source = replace_body(
+                      source,
+                      existing_release,
+                      """
                       storeFile file("utvl-upload.p12")
                       storeType "PKCS12"
                       storePassword System.getenv("UTVL_UPLOAD_STORE_PASSWORD")
                       keyAlias "utvl-upload"
-                      keyPassword System.getenv("UTVL_UPLOAD_KEY_PASSWORD")
+                      keyPassword System.getenv("UTVL_UPLOAD_STORE_PASSWORD")
                       """
                   )
               else:
                   source = (
-                      source[:signing_close]
+                      source[:signing_configs[1]]
                       + "\n"
                       + signing_body
                       + "\n"
-                      + source[signing_close:]
+                      + source[signing_configs[1]:]
                   )
           else:
               android = find_block(source, "android")
-              android_open = android[0]
 
               source = (
-                  source[:android_open + 1]
+                  source[:android[1]]
                   + "\n    signingConfigs {\n"
                   + signing_body
                   + "\n    }\n"
-                  + source[android_open + 1:]
+                  + source[android[1]:]
               )
 
           android = find_block(source, "android")
@@ -236,29 +298,26 @@ jobs:
           if not build_types:
               raise SystemExit("buildTypes block not found.")
 
-          build_open, build_close = build_types
-
           release = find_block(
-              source, "release", build_open + 1
+              source, "release", build_types[0] + 1
           )
 
-          if not release or release[1] > build_close:
+          if not release or release[1] > build_types[1]:
               raise SystemExit("Release build type not found.")
 
           release_open, release_close = release
+
           release_body = source[release_open + 1:release_close]
 
-          signing_pattern = r'\bsigningConfig\s+signingConfigs\.\w+'
+          release_body = re.sub(
+              r'\bsigningConfig\s+(?:signingConfigs\.\w+|signingConfigs\[[^\]]+\])',
+              '',
+              release_body
+          )
 
-          if re.search(signing_pattern, release_body):
-              release_body = re.sub(
-                  signing_pattern,
-                  'signingConfig signingConfigs.release',
-                  release_body,
-                  count=1
-              )
-          else:
-              release_body += '\n    signingConfig signingConfigs.release\n'
+          release_body += """
+              signingConfig signingConfigs.release
+          """
 
           source = (
               source[:release_open + 1]
@@ -268,8 +327,17 @@ jobs:
 
           path.write_text(source)
 
-          print("Production release signing configured successfully.")
+          print("Gradle release signing configured successfully.")
           PY
+
+      - name: Verify Gradle Signing Configuration
+        run: |
+          set -euo pipefail
+
+          grep -q 'signingConfigs.release' android/app/build.gradle
+          grep -q 'utvl-upload.p12' android/app/build.gradle
+
+          echo "Gradle signing configuration verified."
 
       - name: Build Production APK and AAB
         run: |
@@ -281,6 +349,7 @@ jobs:
 
           ./gradlew \
             --no-daemon \
+            --stacktrace \
             --build-cache \
             assembleRelease \
             bundleRelease
@@ -292,12 +361,19 @@ jobs:
           APK="android/app/build/outputs/apk/release/app-release.apk"
           AAB="android/app/build/outputs/bundle/release/app-release.aab"
 
-          test -s "$APK"
-          test -s "$AAB"
+          if [[ ! -s "$APK" ]]; then
+            echo "::error::Production APK missing or empty."
+            exit 1
+          fi
+
+          if [[ ! -s "$AAB" ]]; then
+            echo "::error::Production AAB missing or empty."
+            exit 1
+          fi
 
           ls -lh "$APK" "$AAB"
 
-          echo "Production artifacts generated."
+          echo "Both production artifacts generated."
 
       - name: Verify Production Signatures
         run: |
@@ -315,32 +391,51 @@ jobs:
 
           echo "$APK_OUTPUT"
 
-          APK_CERT=$(echo "$APK_OUTPUT" |
+          APK_CERT=$(
+            printf '%s\n' "$APK_OUTPUT" |
             awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {
               gsub(":", "", $2)
               print toupper($2)
-            }')
+              exit
+            }'
+          )
 
-          jarsigner -verify "$AAB"
+          jarsigner -verify -strict "$AAB"
 
           AAB_OUTPUT=$(keytool -printcert -jarfile "$AAB")
 
           echo "$AAB_OUTPUT"
 
-          AAB_CERT=$(echo "$AAB_OUTPUT" |
+          AAB_CERT=$(
+            printf '%s\n' "$AAB_OUTPUT" |
             awk -F': ' '/SHA256:/ {
               gsub(":", "", $2)
               print toupper($2)
               exit
-            }')
+            }'
+          )
 
-          test -n "$APK_CERT"
-          test -n "$AAB_CERT"
-          test "$APK_CERT" = "$EXPECTED"
-          test "$AAB_CERT" = "$EXPECTED"
-          test "$APK_CERT" = "$AAB_CERT"
+          if [[ -z "$APK_CERT" || -z "$AAB_CERT" ]]; then
+            echo "::error::Could not extract signing certificate."
+            exit 1
+          fi
 
-          echo "SUCCESS: Both artifacts match the UT-VL upload certificate."
+          if [[ "$APK_CERT" != "$EXPECTED" ]]; then
+            echo "::error::APK certificate fingerprint mismatch."
+            exit 1
+          fi
+
+          if [[ "$AAB_CERT" != "$EXPECTED" ]]; then
+            echo "::error::AAB certificate fingerprint mismatch."
+            exit 1
+          fi
+
+          if [[ "$APK_CERT" != "$AAB_CERT" ]]; then
+            echo "::error::APK and AAB signing identities differ."
+            exit 1
+          fi
+
+          echo "SUCCESS: APK and AAB match the existing UT-VL upload certificate."
 
       - name: Generate SHA-256 Checksums
         run: |
