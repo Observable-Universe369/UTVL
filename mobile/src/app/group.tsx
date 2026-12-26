@@ -25,11 +25,13 @@ type GroupCategory =
   | 'Science'
   | 'Projects';
 
+type ActualGroupCategory = Exclude<GroupCategory, 'All'>;
+
 type Group = {
   id: string;
   name: string;
   description: string;
-  category: Exclude<GroupCategory, 'All'>;
+  category: ActualGroupCategory;
   members: number;
   activity: string;
   video?: string;
@@ -99,10 +101,25 @@ const INITIAL_GROUPS: Group[] = [
   },
 ];
 
-const formatMembers = (count: number) =>
+const formatMembers = (count: number): string =>
   count >= 1000
     ? `${(count / 1000).toFixed(count >= 10000 ? 0 : 1)}K`
     : String(count);
+
+const getCategoryCode = (category: ActualGroupCategory): string => {
+  switch (category) {
+    case 'Technology':
+      return 'AI';
+    case 'Business':
+      return 'BU';
+    case 'Science':
+      return 'SC';
+    case 'Projects':
+      return 'PR';
+    default:
+      return 'LE';
+  }
+};
 
 export default function GroupsScreen() {
   const [groups, setGroups] = useState<Group[]>(INITIAL_GROUPS);
@@ -112,7 +129,7 @@ export default function GroupsScreen() {
   const [groupName, setGroupName] = useState('');
   const [groupDescription, setGroupDescription] = useState('');
   const [groupCategory, setGroupCategory] =
-    useState<Exclude<GroupCategory, 'All'>>('Learning');
+    useState<ActualGroupCategory>('Learning');
 
   const filteredGroups = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -131,7 +148,10 @@ export default function GroupsScreen() {
     });
   }, [groups, category, search]);
 
-  const joinedGroups = groups.filter((group) => group.joined);
+  const joinedGroups = useMemo(
+    () => groups.filter((group) => group.joined),
+    [groups],
+  );
 
   const toggleJoin = (id: string) => {
     setGroups((current) =>
@@ -140,10 +160,13 @@ export default function GroupsScreen() {
           ? {
               ...group,
               joined: !group.joined,
-              members: group.members + (group.joined ? -1 : 1),
+              members: Math.max(
+                0,
+                group.members + (group.joined ? -1 : 1),
+              ),
             }
-          : group
-      )
+          : group,
+      ),
     );
   };
 
@@ -152,7 +175,22 @@ export default function GroupsScreen() {
     const description = groupDescription.trim();
 
     if (!name || !description) {
-      Alert.alert('Missing information', 'Enter a group name and description.');
+      Alert.alert(
+        'Missing information',
+        'Enter a group name and description.',
+      );
+      return;
+    }
+
+    const duplicate = groups.some(
+      (group) => group.name.toLowerCase() === name.toLowerCase(),
+    );
+
+    if (duplicate) {
+      Alert.alert(
+        'Group already exists',
+        'Choose a different group name.',
+      );
       return;
     }
 
@@ -180,15 +218,7 @@ export default function GroupsScreen() {
       <View style={styles.groupTop}>
         <View style={styles.groupIcon}>
           <Text style={styles.groupIconText}>
-            {item.category === 'Technology'
-              ? 'AI'
-              : item.category === 'Business'
-              ? 'BU'
-              : item.category === 'Science'
-              ? 'SC'
-              : item.category === 'Projects'
-              ? 'PR'
-              : 'LE'}
+            {getCategoryCode(item.category)}
           </Text>
         </View>
 
@@ -238,7 +268,7 @@ export default function GroupsScreen() {
           onPress={() =>
             Alert.alert(
               item.name,
-              'The group detail page and group discussions will be connected to the community backend in the next implementation stage.'
+              'The group detail page and group discussions will be connected to the community backend in the next implementation stage.',
             )
           }
         >
@@ -250,7 +280,7 @@ export default function GroupsScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor="#000000" />
+      <StatusBar barStyle="light-content" />
 
       <KeyboardAvoidingView
         style={styles.container}
@@ -292,9 +322,7 @@ export default function GroupsScreen() {
           ListHeaderComponent={
             <View>
               <View style={styles.intro}>
-                <Text style={styles.introTitle}>
-                  Find your people.
-                </Text>
+                <Text style={styles.introTitle}>Find your people.</Text>
                 <Text style={styles.introDescription}>
                   Join communities around knowledge, ideas, collaboration and
                   projects. Create a group when you have something worth
@@ -313,7 +341,11 @@ export default function GroupsScreen() {
                   returnKeyType="search"
                 />
                 {search.length > 0 ? (
-                  <Pressable onPress={() => setSearch('')}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Clear search"
+                    onPress={() => setSearch('')}
+                  >
                     <Text style={styles.clearSearch}>Clear</Text>
                   </Pressable>
                 ) : null}
@@ -334,6 +366,8 @@ export default function GroupsScreen() {
                   return (
                     <Pressable
                       key={item}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
                       onPress={() => setCategory(item)}
                       style={[
                         styles.categoryChip,
@@ -377,11 +411,14 @@ export default function GroupsScreen() {
                       onPress={() =>
                         Alert.alert(
                           group.name,
-                          'Group discussions and messaging will be connected in the backend stage.'
+                          'Group discussions and messaging will be connected in the backend stage.',
                         )
                       }
                     >
-                      <Text style={styles.joinedCardName} numberOfLines={1}>
+                      <Text
+                        style={styles.joinedCardName}
+                        numberOfLines={1}
+                      >
                         {group.name}
                       </Text>
                       <Text style={styles.joinedCardMeta}>
@@ -408,7 +445,7 @@ export default function GroupsScreen() {
               </Text>
             </View>
           }
-          ListFooterComponent={<View style={{ height: 32 }} />}
+          ListFooterComponent={<View style={styles.listFooter} />}
         />
 
         <Modal
@@ -417,71 +454,95 @@ export default function GroupsScreen() {
           transparent
           onRequestClose={() => setCreateVisible(false)}
         >
-          <View style={styles.modalBackdrop}>
-            <View style={styles.modalCard}>
-              <View style={styles.modalHeader}>
-                <Text style={styles.modalTitle}>Create a group</Text>
-                <Pressable onPress={() => setCreateVisible(false)}>
-                  <Text style={styles.closeText}>✕</Text>
-                </Pressable>
-              </View>
-
-              <Text style={styles.fieldLabel}>Group name</Text>
-              <TextInput
-                value={groupName}
-                onChangeText={setGroupName}
-                placeholder="e.g. Future of AI"
-                placeholderTextColor="#666666"
-                style={styles.fieldInput}
-                maxLength={60}
-              />
-
-              <Text style={styles.fieldLabel}>Description</Text>
-              <TextInput
-                value={groupDescription}
-                onChangeText={setGroupDescription}
-                placeholder="What will members learn or build together?"
-                placeholderTextColor="#666666"
-                style={[styles.fieldInput, styles.descriptionInput]}
-                multiline
-                textAlignVertical="top"
-                maxLength={300}
-              />
-
-              <Text style={styles.fieldLabel}>Category</Text>
-              <View style={styles.modalCategories}>
-                {CATEGORIES.filter((item) => item !== 'All').map((item) => (
+          <KeyboardAvoidingView
+            style={styles.modalBackdrop}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          >
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.modalScrollContent}
+            >
+              <View style={styles.modalCard}>
+                <View style={styles.modalHeader}>
+                  <Text style={styles.modalTitle}>Create a group</Text>
                   <Pressable
-                    key={item}
-                    onPress={() => setGroupCategory(item)}
-                    style={[
-                      styles.modalCategory,
-                      groupCategory === item && styles.modalCategoryActive,
-                    ]}
+                    accessibilityRole="button"
+                    accessibilityLabel="Close create group"
+                    onPress={() => setCreateVisible(false)}
                   >
-                    <Text
+                    <Text style={styles.closeText}>✕</Text>
+                  </Pressable>
+                </View>
+
+                <Text style={styles.fieldLabel}>Group name</Text>
+                <TextInput
+                  value={groupName}
+                  onChangeText={setGroupName}
+                  placeholder="e.g. Future of AI"
+                  placeholderTextColor="#666666"
+                  style={styles.fieldInput}
+                  maxLength={60}
+                  returnKeyType="next"
+                />
+
+                <Text style={styles.fieldLabel}>Description</Text>
+                <TextInput
+                  value={groupDescription}
+                  onChangeText={setGroupDescription}
+                  placeholder="What will members learn or build together?"
+                  placeholderTextColor="#666666"
+                  style={[styles.fieldInput, styles.descriptionInput]}
+                  multiline
+                  textAlignVertical="top"
+                  maxLength={300}
+                />
+
+                <Text style={styles.fieldLabel}>Category</Text>
+                <View style={styles.modalCategories}>
+                  {CATEGORIES.filter(
+                    (item): item is ActualGroupCategory => item !== 'All',
+                  ).map((item) => (
+                    <Pressable
+                      key={item}
+                      accessibilityRole="button"
+                      accessibilityState={{
+                        selected: groupCategory === item,
+                      }}
+                      onPress={() => setGroupCategory(item)}
                       style={[
-                        styles.modalCategoryText,
+                        styles.modalCategory,
                         groupCategory === item &&
-                          styles.modalCategoryTextActive,
+                          styles.modalCategoryActive,
                       ]}
                     >
-                      {item}
-                    </Text>
-                  </Pressable>
-                ))}
+                      <Text
+                        style={[
+                          styles.modalCategoryText,
+                          groupCategory === item &&
+                            styles.modalCategoryTextActive,
+                        ]}
+                      >
+                        {item}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+
+                <Pressable
+                  accessibilityRole="button"
+                  style={styles.submitButton}
+                  onPress={createGroup}
+                >
+                  <Text style={styles.submitButtonText}>Create group</Text>
+                </Pressable>
+
+                <Text style={styles.modalNote}>
+                  Group creation is currently a local UI interaction. Database
+                  persistence and member permissions will be connected separately.
+                </Text>
               </View>
-
-              <Pressable style={styles.submitButton} onPress={createGroup}>
-                <Text style={styles.submitButtonText}>Create group</Text>
-              </Pressable>
-
-              <Text style={styles.modalNote}>
-                Group creation is currently a local UI interaction. Database
-                persistence and member permissions will be connected separately.
-              </Text>
-            </View>
-          </View>
+            </ScrollView>
+          </KeyboardAvoidingView>
         </Modal>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -768,6 +829,10 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.82)',
     justifyContent: 'flex-end',
   },
+  modalScrollContent: {
+    flexGrow: 1,
+    justifyContent: 'flex-end',
+  },
   modalCard: {
     backgroundColor: '#101010',
     borderTopLeftRadius: 20,
@@ -857,5 +922,8 @@ const styles = StyleSheet.create({
     lineHeight: 15,
     marginTop: 12,
     textAlign: 'center',
+  },
+  listFooter: {
+    height: 32,
   },
 });
