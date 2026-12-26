@@ -25,34 +25,67 @@ const CATEGORIES = [
   'Entrepreneurship',
   'Creative Projects',
   'Other',
-];
+] as const;
 
-const VISIBILITY = ['Public', 'Private'];
+const VISIBILITY = ['Public', 'Private'] as const;
+
+type Category = (typeof CATEGORIES)[number];
+type Visibility = (typeof VISIBILITY)[number];
 
 export default function CommunityCreateGroupScreen() {
   const router = useRouter();
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [category, setCategory] = useState('AI & Machine Learning');
-  const [visibility, setVisibility] = useState('Public');
+  const [category, setCategory] = useState<Category>(
+    'AI & Machine Learning',
+  );
+  const [visibility, setVisibility] = useState<Visibility>('Public');
   const [purpose, setPurpose] = useState('');
   const [rules, setRules] = useState('');
   const [approvalRequired, setApprovalRequired] = useState(false);
 
   const handlePreview = () => {
+    const trimmedName = name.trim();
+    const trimmedDescription = description.trim();
+
+    if (!trimmedName) {
+      Alert.alert('Group name required', 'Enter a name for your group.');
+      return;
+    }
+
+    if (!trimmedDescription) {
+      Alert.alert(
+        'Description required',
+        'Add a description before previewing your group.',
+      );
+      return;
+    }
+
     Alert.alert(
       'Group preview',
-      'This is a UI preview. Group creation is not connected yet.',
+      [
+        `Name: ${trimmedName}`,
+        `Category: ${category}`,
+        `Visibility: ${visibility}`,
+        `Membership approval: ${approvalRequired ? 'Required' : 'Not required'}`,
+        '',
+        'This is a preview. Group creation is not connected yet.',
+      ].join('\n'),
     );
   };
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor="#000000" />
+      <StatusBar barStyle="light-content" />
 
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backButton}>
+        <Pressable
+          onPress={() => router.back()}
+          style={styles.backButton}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
           <Text style={styles.backIcon}>‹</Text>
         </Pressable>
 
@@ -95,6 +128,7 @@ export default function CommunityCreateGroupScreen() {
             placeholderTextColor="#666666"
             style={styles.input}
             maxLength={60}
+            accessibilityLabel="Group name"
           />
           <Text style={styles.counter}>{name.length}/60</Text>
 
@@ -108,6 +142,7 @@ export default function CommunityCreateGroupScreen() {
             multiline
             textAlignVertical="top"
             maxLength={300}
+            accessibilityLabel="Group description"
           />
           <Text style={styles.counter}>{description.length}/300</Text>
         </View>
@@ -130,6 +165,8 @@ export default function CommunityCreateGroupScreen() {
                     styles.categoryChip,
                     selected && styles.categoryChipSelected,
                   ]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
                 >
                   <Text
                     style={[
@@ -160,6 +197,7 @@ export default function CommunityCreateGroupScreen() {
             multiline
             textAlignVertical="top"
             maxLength={500}
+            accessibilityLabel="Group purpose"
           />
         </View>
 
@@ -182,6 +220,8 @@ export default function CommunityCreateGroupScreen() {
                     styles.visibilityCard,
                     selected && styles.visibilityCardSelected,
                   ]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
                 >
                   <View style={styles.visibilityTop}>
                     <Text style={styles.visibilityIcon}>
@@ -227,6 +267,7 @@ export default function CommunityCreateGroupScreen() {
               onValueChange={setApprovalRequired}
               trackColor={{ false: '#383838', true: '#A1A1A1' }}
               thumbColor="#FFFFFF"
+              accessibilityLabel="Require approval to join"
             />
           </View>
         </View>
@@ -240,12 +281,13 @@ export default function CommunityCreateGroupScreen() {
           <TextInput
             value={rules}
             onChangeText={setRules}
-            placeholder="1. Respect every member&#10;2. Share useful knowledge&#10;3. Keep discussions constructive"
+            placeholder={'1. Respect every member\n2. Share useful knowledge\n3. Keep discussions constructive'}
             placeholderTextColor="#666666"
             style={[styles.input, styles.rulesInput]}
             multiline
             textAlignVertical="top"
             maxLength={1000}
+            accessibilityLabel="Community guidelines"
           />
         </View>
 
@@ -257,7 +299,11 @@ export default function CommunityCreateGroupScreen() {
           </Text>
         </View>
 
-        <Pressable style={styles.createButton} onPress={handlePreview}>
+        <Pressable
+          style={styles.createButton}
+          onPress={handlePreview}
+          accessibilityRole="button"
+        >
           <Text style={styles.createButtonText}>Preview group</Text>
           <Text style={styles.createArrow}>→</Text>
         </Pressable>
