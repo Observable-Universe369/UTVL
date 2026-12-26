@@ -1,5 +1,5 @@
 
-name: UT-VL Android Production Release
+name: UT-VL Production Android Release
 
 on:
   workflow_dispatch:
@@ -13,9 +13,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  production:
+  build:
     name: UT-VL Production Android Build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 160
 
     env:
@@ -28,18 +28,22 @@ jobs:
       UTVL_UPLOAD_STORE_PASSWORD: ${{ secrets.UTVL_UPLOAD_STORE_PASSWORD }}
       UTVL_UPLOAD_KEY_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
 
-      UTVL_UPLOAD_STORE_FILE: utvl-upload.p12
-      UTVL_UPLOAD_KEY_ALIAS: utvl-upload
-
     steps:
-      # --------------------------------------------------
-      # 1. SOURCE CODE
-      # --------------------------------------------------
-
-      - name: Checkout source
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify project structure
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.0'
+
+      - name: Configure Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Verify project and environment
         shell: bash
         run: |
           set -euo pipefail
@@ -47,58 +51,29 @@ jobs:
           test -f mobile/package.json
           test -f mobile/package-lock.json
 
-          echo "Mobile project verified."
+          test -n "$EXPO_PUBLIC_SUPABASE_URL"
+          test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
+          test -n "$ENCRYPTION_PASSWORD"
+          test -n "$UTVL_UPLOAD_STORE_PASSWORD"
+          test -n "$UTVL_UPLOAD_KEY_PASSWORD"
 
-          find mobile -name gradlew -type f
+          test -n "${ANDROID_HOME:-}"
+          echo "Project and required environment verified."
 
-      # --------------------------------------------------
-      # 2. BUILD ENVIRONMENT
-      # --------------------------------------------------
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22.13.0'
-
-      - name: Setup Java 17
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      # --------------------------------------------------
-      # 3. ANDROID SDK
-      # --------------------------------------------------
-
-      - name: Locate Android SDK
-        id: android
+      - name: Configure Android SDK
         shell: bash
         run: |
           set -euo pipefail
 
-          if [ -z "${ANDROID_HOME:-}" ]; then
-            echo "::error::ANDROID_HOME is not configured."
-            exit 1
-          fi
-
-          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" \
-            -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1)
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" \
+            -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1)"
 
           if [ -z "$SDKMANAGER" ]; then
             echo "::error::Android SDK command-line tools not found."
             exit 1
           fi
 
-          echo "sdkmanager=$SDKMANAGER" >> "$GITHUB_OUTPUT"
-
-      - name: Install Android SDK packages
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          SDKMANAGER="${{ steps.android.outputs.sdkmanager }}"
-
-          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
 
           "$SDKMANAGER" --install \
             "platform-tools" \
@@ -108,30 +83,37 @@ jobs:
           test -x "$ANDROID_HOME/platform-tools/adb"
           test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
 
-          echo "Android SDK verified."
+      - name: Install application dependencies
+        working-directory: mobile
+        run: npm ci
 
-      # --------------------------------------------------
-      # 4. PRODUCTION SECRETS
-      # --------------------------------------------------
+      - name: Validate Expo configuration
+        working-directory: mobile
+        run: npx expo config --type public
 
-      - name: Validate production configuration
+      - name: Generate Android native project
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+
+          npx expo prebuild \
+            --platform android \
+            --no-install \
+            --non-interactive
+
+      - name: Verify Android Gradle files
         shell: bash
         run: |
           set -euo pipefail
 
-          test -n "$EXPO_PUBLIC_SUPABASE_URL"
-          test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
-          test -n "$ENCRYPTION_PASSWORD"
-          test -n "$UTVL_UPLOAD_STORE_PASSWORD"
-          test -n "$UTVL_UPLOAD_KEY_PASSWORD"
+          test -f mobile/android/gradlew
+          test -f mobile/android/gradle/wrapper/gradle-wrapper.properties
 
-          echo "Production secrets verified."
+          chmod +x mobile/android/gradlew
 
-      # --------------------------------------------------
-      # 5. EXISTING SIGNING ARTIFACT
-      # --------------------------------------------------
+          echo "Android Gradle project generated and verified."
 
-      - name: Download existing encrypted signing key
+      - name: Download existing production signing artifact
         uses: actions/download-artifact@v4
         with:
           name: UT-VL-Encrypted-Upload-Key
@@ -140,25 +122,17 @@ jobs:
           github-token: ${{ github.token }}
           path: signing-artifact
 
-      - name: Validate encrypted signing file
+      - name: Verify encrypted signing artifact
         shell: bash
         run: |
           set -euo pipefail
 
           test -s signing-artifact/utvl-upload.p12.enc
 
-          echo "Existing signing artifact found."
-
-      # --------------------------------------------------
-      # 6. DECRYPT AND VERIFY SIGNING IDENTITY
-      # --------------------------------------------------
-
       - name: Decrypt production keystore
         shell: bash
         run: |
           set -euo pipefail
-
-          mkdir -p mobile/android/app
 
           openssl enc -d \
             -aes-256-cbc \
@@ -170,9 +144,7 @@ jobs:
 
           test -s mobile/android/app/utvl-upload.p12
 
-          echo "Keystore decrypted successfully."
-
-      - name: Validate PKCS12 certificate
+      - name: Verify production signing identity
         shell: bash
         run: |
           set -euo pipefail
@@ -181,52 +153,41 @@ jobs:
             -storetype PKCS12 \
             -keystore mobile/android/app/utvl-upload.p12 \
             -storepass "$UTVL_UPLOAD_STORE_PASSWORD" \
-            -alias "$UTVL_UPLOAD_KEY_ALIAS"
+            -alias utvl-upload
 
-          echo "Production signing identity verified."
-
-      # --------------------------------------------------
-      # 7. JAVASCRIPT DEPENDENCIES
-      # --------------------------------------------------
-
-      - name: Install dependencies
-        working-directory: mobile
-        shell: bash
-        run: |
-          set -euo pipefail
-          npm ci
-
-      - name: Validate Expo configuration
-        working-directory: mobile
-        shell: bash
-        run: |
-          set -euo pipefail
-          npx expo config --type public >/dev/null
-
-      # --------------------------------------------------
-      # 8. GRADLE VALIDATION
-      # --------------------------------------------------
-
-      - name: Validate Android Gradle project
+      - name: Verify signing certificate fingerprint
         shell: bash
         run: |
           set -euo pipefail
 
-          test -f mobile/android/gradlew
-          test -f mobile/android/gradle/wrapper/gradle-wrapper.properties
+          EXPECTED="69EA2D37B5BC663AE481D8FC4F6FA68E1DA5583F1BB20A9ADF28A6D1F0F9E23C"
 
-          chmod +x mobile/android/gradlew
+          ACTUAL="$(
+            keytool -list -v \
+              -storetype PKCS12 \
+              -keystore mobile/android/app/utvl-upload.p12 \
+              -storepass "$UTVL_UPLOAD_STORE_PASSWORD" \
+              -alias utvl-upload |
+            awk '/SHA256:/ {
+              gsub(/:/, "", $2);
+              print toupper($2);
+              exit
+            }'
+          )"
 
-          cd mobile/android
-          ./gradlew --version
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::Signing certificate fingerprint mismatch."
+            exit 1
+          fi
 
-      # --------------------------------------------------
-      # 9. PRODUCTION BUILD
-      # --------------------------------------------------
+          echo "Production certificate verified."
 
-      - name: Build signed Android APK and AAB
+      - name: Validate Gradle environment
         working-directory: mobile/android
-        shell: bash
+        run: ./gradlew --version
+
+      - name: Build production APK and AAB
+        working-directory: mobile/android
         run: |
           set -euo pipefail
 
@@ -236,10 +197,6 @@ jobs:
             clean \
             assembleRelease \
             bundleRelease
-
-      # --------------------------------------------------
-      # 10. VERIFY RELEASE OUTPUTS
-      # --------------------------------------------------
 
       - name: Verify APK
         shell: bash
@@ -264,11 +221,7 @@ jobs:
 
           jarsigner -verify -strict -certs "$AAB"
 
-      # --------------------------------------------------
-      # 11. PUBLISH BUILD ARTIFACTS
-      # --------------------------------------------------
-
-      - name: Upload production APK and AAB
+      - name: Upload production release
         uses: actions/upload-artifact@v4
         with:
           name: UT-VL-Android-Production-Release
