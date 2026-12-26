@@ -18,10 +18,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 160
 
-    defaults:
-      run:
-        working-directory: mobile
-
     env:
       EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
@@ -35,20 +31,38 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Verify repository structure
+        id: paths
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "Checking repository structure..."
+
+          if [ -f mobile/package.json ]; then
+            echo "project=mobile" >> "$GITHUB_OUTPUT"
+          elif [ -f package.json ]; then
+            echo "project=." >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::package.json not found."
+            exit 1
+          fi
+
+          PROJECT="${GITHUB_OUTPUT}"
+          echo "Repository structure verified."
+
+          find . -name gradlew -o -name gradle-wrapper.properties
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22.13.0'
-          cache: npm
-          cache-dependency-path: mobile/package-lock.json
 
       - name: Set up Java
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-          cache: gradle
-          cache-dependency-path: mobile/android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
@@ -59,20 +73,19 @@ jobs:
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
           yes | sdkmanager --licenses >/dev/null || true
 
-      - name: Validate secrets
+      - name: Validate production secrets
         run: |
           set -euo pipefail
           test -n "$EXPO_PUBLIC_SUPABASE_URL"
           test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
           test -n "$ENCRYPTION_PASSWORD"
           test -n "$UTVL_UPLOAD_STORE_PASSWORD"
-          echo "Required secrets are configured."
 
       - name: Download encrypted signing keystore
         uses: actions/download-artifact@v4
         with:
           name: UT-VL-Encrypted-Upload-Key
-          path: mobile/signing-artifact
+          path: signing-artifact
 
       - name: Validate encrypted keystore
         run: |
@@ -83,44 +96,70 @@ jobs:
         run: |
           set -euo pipefail
 
-          mkdir -p android/app
+          PROJECT="${{ steps.paths.outputs.project }}"
+          mkdir -p "$PROJECT/android/app"
 
           openssl enc -d \
             -aes-256-cbc \
             -pbkdf2 \
             -iter 600000 \
             -in signing-artifact/utvl-upload.p12.enc \
-            -out android/app/utvl-upload.p12 \
+            -out "$PROJECT/android/app/utvl-upload.p12" \
             -pass env:ENCRYPTION_PASSWORD
 
-          test -s android/app/utvl-upload.p12
+          test -s "$PROJECT/android/app/utvl-upload.p12"
 
-      - name: Verify signing keystore
+      - name: Validate PKCS12 signing identity
         run: |
           set -euo pipefail
 
+          PROJECT="${{ steps.paths.outputs.project }}"
+
           keytool -list \
             -storetype PKCS12 \
-            -keystore android/app/utvl-upload.p12 \
+            -keystore "$PROJECT/android/app/utvl-upload.p12" \
             -storepass "$UTVL_UPLOAD_STORE_PASSWORD" \
             -alias utvl-upload
 
       - name: Install dependencies
-        run: npm ci
-
-      - name: Validate Expo configuration
-        run: npx expo config --type public >/dev/null
-
-      - name: Validate Gradle
         run: |
           set -euo pipefail
-          test -f android/gradlew
-          chmod +x android/gradlew
+          PROJECT="${{ steps.paths.outputs.project }}"
+          cd "$PROJECT"
+          npm ci
+
+      - name: Validate Expo configuration
+        run: |
+          set -euo pipefail
+          PROJECT="${{ steps.paths.outputs.project }}"
+          cd "$PROJECT"
+          npx expo config --type public >/dev/null
+
+      - name: Validate Android project
+        run: |
+          set -euo pipefail
+
+          PROJECT="${{ steps.paths.outputs.project }}"
+          ANDROID="$PROJECT/android"
+
+          if [ ! -f "$ANDROID/gradlew" ]; then
+            echo "::error::Android Gradle wrapper not found."
+            exit 1
+          fi
+
+          if [ ! -f "$ANDROID/gradle/wrapper/gradle-wrapper.properties" ]; then
+            echo "::error::Gradle wrapper properties not found."
+            exit 1
+          fi
+
+          chmod +x "$ANDROID/gradlew"
 
       - name: Build production APK and AAB
         run: |
           set -euo pipefail
-          cd android
+
+          PROJECT="${{ steps.paths.outputs.project }}"
+          cd "$PROJECT/android"
 
           ./gradlew \
             --no-daemon \
@@ -132,23 +171,30 @@ jobs:
       - name: Verify APK
         run: |
           set -euo pipefail
-          APK="android/app/build/outputs/apk/release/app-release.apk"
+
+          PROJECT="${{ steps.paths.outputs.project }}"
+          APK="$PROJECT/android/app/build/outputs/apk/release/app-release.apk"
+
           test -s "$APK"
+
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$APK"
 
       - name: Verify AAB
         run: |
           set -euo pipefail
-          AAB="android/app/build/outputs/bundle/release/app-release.aab"
+
+          PROJECT="${{ steps.paths.outputs.project }}"
+          AAB="$PROJECT/android/app/build/outputs/bundle/release/app-release.aab"
+
           test -s "$AAB"
           jarsigner -verify -strict "$AAB"
 
-      - name: Upload production artifacts
+      - name: Upload production release
         uses: actions/upload-artifact@v4
         with:
           name: UT-VL-Android-Production-Release
           path: |
-            mobile/android/app/build/outputs/apk/release/app-release.apk
-            mobile/android/app/build/outputs/bundle/release/app-release.aab
+            ${{ steps.paths.outputs.project }}/android/app/build/outputs/apk/release/app-release.apk
+            ${{ steps.paths.outputs.project }}/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 30
