@@ -15,6 +15,8 @@ import {
 } from 'react-native';
 
 type GroupType = 'Learning' | 'Project' | 'Creator' | 'Research';
+type CategoryFilter = 'All' | GroupType;
+type ActiveTab = 'discover' | 'joined';
 
 type Group = {
   id: string;
@@ -28,13 +30,13 @@ type Group = {
   featured?: boolean;
 };
 
-const CATEGORIES = [
+const CATEGORIES: CategoryFilter[] = [
   'All',
   'Learning',
   'Project',
   'Creator',
   'Research',
-] as const;
+];
 
 const INITIAL_GROUPS: Group[] = [
   {
@@ -97,18 +99,28 @@ const INITIAL_GROUPS: Group[] = [
 ];
 
 export default function CommunityGroupsScreen() {
-  const [groups, setGroups] = useState(INITIAL_GROUPS);
-  const [category, setCategory] = useState('All');
+  const [groups, setGroups] = useState<Group[]>(INITIAL_GROUPS);
+  const [category, setCategory] = useState<CategoryFilter>('All');
   const [search, setSearch] = useState('');
-  const [activeTab, setActiveTab] = useState<'discover' | 'joined'>('discover');
+  const [activeTab, setActiveTab] = useState<ActiveTab>('discover');
+
   const [createVisible, setCreateVisible] = useState(false);
   const [newName, setNewName] = useState('');
   const [newDescription, setNewDescription] = useState('');
   const [newCategory, setNewCategory] =
     useState<GroupType>('Learning');
-  const [selectedGroup, setSelectedGroup] = useState<Group | null>(null);
+
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(
+    null,
+  );
+
+  const selectedGroup = groups.find(
+    group => group.id === selectedGroupId,
+  ) ?? null;
 
   const filteredGroups = useMemo(() => {
+    const normalizedSearch = search.trim().toLowerCase();
+
     return groups.filter(group => {
       const matchesCategory =
         category === 'All' || group.category === category;
@@ -117,8 +129,9 @@ export default function CommunityGroupsScreen() {
         activeTab === 'discover' || group.joined;
 
       const matchesSearch =
-        group.name.toLowerCase().includes(search.toLowerCase()) ||
-        group.description.toLowerCase().includes(search.toLowerCase());
+        group.name.toLowerCase().includes(normalizedSearch) ||
+        group.description.toLowerCase().includes(normalizedSearch) ||
+        group.category.toLowerCase().includes(normalizedSearch);
 
       return matchesCategory && matchesTab && matchesSearch;
     });
@@ -133,11 +146,11 @@ export default function CommunityGroupsScreen() {
               joined: !group.joined,
               members: Math.max(
                 0,
-                group.members + (group.joined ? -1 : 1)
+                group.members + (group.joined ? -1 : 1),
               ),
             }
-          : group
-      )
+          : group,
+      ),
     );
   };
 
@@ -148,7 +161,19 @@ export default function CommunityGroupsScreen() {
     if (!name || !description) {
       Alert.alert(
         'Missing information',
-        'Enter a group name and description.'
+        'Enter a group name and description.',
+      );
+      return;
+    }
+
+    const duplicate = groups.some(
+      group => group.name.toLowerCase() === name.toLowerCase(),
+    );
+
+    if (duplicate) {
+      Alert.alert(
+        'Group already exists',
+        'Choose a different group name.',
       );
       return;
     }
@@ -170,18 +195,29 @@ export default function CommunityGroupsScreen() {
     setSearch('');
     setNewName('');
     setNewDescription('');
+    setNewCategory('Learning');
     setCreateVisible(false);
   };
 
-  const formatMembers = (count: number) =>
+  const formatMembers = (count: number): string =>
     count >= 1000
       ? `${(count / 1000).toFixed(1)}K`
       : count.toString();
 
+  const totalMembers = groups.reduce(
+    (sum, group) => sum + group.members,
+    0,
+  );
+
+  const totalProjects = groups.reduce(
+    (sum, group) => sum + group.projects,
+    0,
+  );
+
   const renderGroup = ({ item }: { item: Group }) => (
     <Pressable
       style={styles.groupCard}
-      onPress={() => setSelectedGroup(item)}
+      onPress={() => setSelectedGroupId(item.id)}
     >
       <View style={styles.groupHeader}>
         <View style={styles.groupAvatar}>
@@ -192,9 +228,7 @@ export default function CommunityGroupsScreen() {
 
         <View style={styles.groupInfo}>
           <Text style={styles.groupName}>{item.name}</Text>
-          <Text style={styles.groupOwner}>
-            {item.owner}
-          </Text>
+          <Text style={styles.groupOwner}>{item.owner}</Text>
         </View>
 
         {item.featured && (
@@ -217,9 +251,7 @@ export default function CommunityGroupsScreen() {
           {item.projects} projects
         </Text>
         <Text style={styles.metadataDot}>·</Text>
-        <Text style={styles.metadataText}>
-          {item.category}
-        </Text>
+        <Text style={styles.metadataText}>{item.category}</Text>
       </View>
 
       <View style={styles.groupBottom}>
@@ -249,7 +281,7 @@ export default function CommunityGroupsScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#000000" />
+      <StatusBar barStyle="light-content" />
 
       <View style={styles.header}>
         <View>
@@ -280,9 +312,11 @@ export default function CommunityGroupsScreen() {
               <Text style={styles.heroEyebrow}>
                 THE COLLABORATION NETWORK
               </Text>
+
               <Text style={styles.heroTitle}>
                 Great things are built together.
               </Text>
+
               <Text style={styles.heroDescription}>
                 Discover communities, connect with creators,
                 build project teams and turn what you learn
@@ -292,25 +326,21 @@ export default function CommunityGroupsScreen() {
               <View style={styles.heroStats}>
                 <View>
                   <Text style={styles.statNumber}>
-                    {formatMembers(groups.reduce(
-                      (sum, group) => sum + group.members,
-                      0
-                    ))}
+                    {formatMembers(totalMembers)}
                   </Text>
                   <Text style={styles.statLabel}>Members</Text>
                 </View>
+
                 <View>
                   <Text style={styles.statNumber}>
                     {groups.length}
                   </Text>
                   <Text style={styles.statLabel}>Groups</Text>
                 </View>
+
                 <View>
                   <Text style={styles.statNumber}>
-                    {groups.reduce(
-                      (sum, group) => sum + group.projects,
-                      0
-                    )}
+                    {totalProjects}
                   </Text>
                   <Text style={styles.statLabel}>Projects</Text>
                 </View>
@@ -319,6 +349,7 @@ export default function CommunityGroupsScreen() {
 
             <View style={styles.searchContainer}>
               <Text style={styles.searchIcon}>⌕</Text>
+
               <TextInput
                 value={search}
                 onChangeText={setSearch}
@@ -328,8 +359,12 @@ export default function CommunityGroupsScreen() {
                 autoCorrect={false}
                 returnKeyType="search"
               />
+
               {search.length > 0 && (
-                <Pressable onPress={() => setSearch('')}>
+                <Pressable
+                  onPress={() => setSearch('')}
+                  hitSlop={10}
+                >
                   <Text style={styles.clearSearch}>×</Text>
                 </Pressable>
               )}
@@ -343,10 +378,13 @@ export default function CommunityGroupsScreen() {
                 ]}
                 onPress={() => setActiveTab('discover')}
               >
-                <Text style={[
-                  styles.mainTabText,
-                  activeTab === 'discover' && styles.activeMainTabText,
-                ]}>
+                <Text
+                  style={[
+                    styles.mainTabText,
+                    activeTab === 'discover' &&
+                      styles.activeMainTabText,
+                  ]}
+                >
                   Discover
                 </Text>
               </Pressable>
@@ -358,10 +396,13 @@ export default function CommunityGroupsScreen() {
                 ]}
                 onPress={() => setActiveTab('joined')}
               >
-                <Text style={[
-                  styles.mainTabText,
-                  activeTab === 'joined' && styles.activeMainTabText,
-                ]}>
+                <Text
+                  style={[
+                    styles.mainTabText,
+                    activeTab === 'joined' &&
+                      styles.activeMainTabText,
+                  ]}
+                >
                   My groups
                 </Text>
               </Pressable>
@@ -370,6 +411,7 @@ export default function CommunityGroupsScreen() {
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.categories}
             >
               {CATEGORIES.map(item => (
@@ -381,10 +423,12 @@ export default function CommunityGroupsScreen() {
                     category === item && styles.activeCategory,
                   ]}
                 >
-                  <Text style={[
-                    styles.categoryText,
-                    category === item && styles.activeCategoryText,
-                  ]}>
+                  <Text
+                    style={[
+                      styles.categoryText,
+                      category === item && styles.activeCategoryText,
+                    ]}
+                  >
                     {item}
                   </Text>
                 </Pressable>
@@ -397,6 +441,7 @@ export default function CommunityGroupsScreen() {
                   ? 'Explore communities'
                   : 'Your communities'}
               </Text>
+
               <Text style={styles.sectionCount}>
                 {filteredGroups.length} groups
               </Text>
@@ -406,12 +451,13 @@ export default function CommunityGroupsScreen() {
         ListEmptyComponent={
           <View style={styles.emptyState}>
             <Text style={styles.emptyIcon}>◇</Text>
-            <Text style={styles.emptyTitle}>
-              No groups found
-            </Text>
+
+            <Text style={styles.emptyTitle}>No groups found</Text>
+
             <Text style={styles.emptyDescription}>
               Try another category or create a new group.
             </Text>
+
             <Pressable
               style={styles.emptyButton}
               onPress={() => setCreateVisible(true)}
@@ -425,17 +471,15 @@ export default function CommunityGroupsScreen() {
         ListFooterComponent={<View style={{ height: 35 }} />}
       />
 
-      {/* CREATE GROUP MODAL */}
-
       <Modal
         visible={createVisible}
         animationType="slide"
-        presentationStyle="pageSheet"
         onRequestClose={() => setCreateVisible(false)}
       >
         <SafeAreaView style={styles.modalContainer}>
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>Create a group</Text>
+
             <Pressable onPress={() => setCreateVisible(false)}>
               <Text style={styles.closeText}>Close</Text>
             </Pressable>
@@ -446,6 +490,7 @@ export default function CommunityGroupsScreen() {
             contentContainerStyle={styles.modalContent}
           >
             <Text style={styles.inputLabel}>Group name</Text>
+
             <TextInput
               value={newName}
               onChangeText={setNewName}
@@ -456,6 +501,7 @@ export default function CommunityGroupsScreen() {
             />
 
             <Text style={styles.inputLabel}>Description</Text>
+
             <TextInput
               value={newDescription}
               onChangeText={setNewDescription}
@@ -463,25 +509,34 @@ export default function CommunityGroupsScreen() {
               placeholderTextColor="#666666"
               multiline
               maxLength={500}
-              style={[styles.modalInput, styles.descriptionInput]}
+              style={[
+                styles.modalInput,
+                styles.descriptionInput,
+              ]}
             />
 
             <Text style={styles.inputLabel}>Group category</Text>
 
             <View style={styles.categoryGrid}>
-              {CATEGORIES.filter(item => item !== 'All').map(item => (
+              {CATEGORIES.filter(
+                (item): item is GroupType => item !== 'All',
+              ).map(item => (
                 <Pressable
                   key={item}
                   style={[
                     styles.modalCategory,
-                    newCategory === item && styles.modalCategoryActive,
+                    newCategory === item &&
+                      styles.modalCategoryActive,
                   ]}
-                  onPress={() => setNewCategory(item as GroupType)}
+                  onPress={() => setNewCategory(item)}
                 >
-                  <Text style={[
-                    styles.modalCategoryText,
-                    newCategory === item && styles.modalCategoryTextActive,
-                  ]}>
+                  <Text
+                    style={[
+                      styles.modalCategoryText,
+                      newCategory === item &&
+                        styles.modalCategoryTextActive,
+                    ]}
+                  >
                     {item}
                   </Text>
                 </Pressable>
@@ -489,7 +544,10 @@ export default function CommunityGroupsScreen() {
             </View>
 
             <View style={styles.notice}>
-              <Text style={styles.noticeTitle}>Before publishing</Text>
+              <Text style={styles.noticeTitle}>
+                Before publishing
+              </Text>
+
               <Text style={styles.noticeText}>
                 Keep your group focused on learning,
                 collaboration and constructive work.
@@ -508,27 +566,27 @@ export default function CommunityGroupsScreen() {
         </SafeAreaView>
       </Modal>
 
-      {/* GROUP DETAILS MODAL */}
-
       <Modal
-        visible={selectedGroup !== null}
+        visible={selectedGroupId !== null}
         animationType="slide"
-        presentationStyle="pageSheet"
-        onRequestClose={() => setSelectedGroup(null)}
+        onRequestClose={() => setSelectedGroupId(null)}
       >
         <SafeAreaView style={styles.modalContainer}>
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>Group details</Text>
-            <Pressable onPress={() => setSelectedGroup(null)}>
+
+            <Pressable onPress={() => setSelectedGroupId(null)}>
               <Text style={styles.closeText}>Close</Text>
             </Pressable>
           </View>
 
           {selectedGroup && (
-            <ScrollView contentContainerStyle={styles.detailContent}>
+            <ScrollView
+              contentContainerStyle={styles.detailContent}
+            >
               <View style={styles.detailAvatar}>
                 <Text style={styles.detailAvatarText}>
-                  {selectedGroup.name.charAt(0)}
+                  {selectedGroup.name.charAt(0).toUpperCase()}
                 </Text>
               </View>
 
@@ -551,6 +609,7 @@ export default function CommunityGroupsScreen() {
                   </Text>
                   <Text style={styles.statLabel}>Members</Text>
                 </View>
+
                 <View>
                   <Text style={styles.statNumber}>
                     {selectedGroup.projects}
@@ -562,6 +621,7 @@ export default function CommunityGroupsScreen() {
               <Text style={styles.detailSectionTitle}>
                 About this group
               </Text>
+
               <Text style={styles.detailDescription}>
                 Members can use this space to exchange knowledge,
                 discuss ideas and collaborate on meaningful work.
@@ -572,28 +632,18 @@ export default function CommunityGroupsScreen() {
                   styles.publishButton,
                   selectedGroup.joined && styles.leaveButton,
                 ]}
-                onPress={() => {
-                  toggleJoin(selectedGroup.id);
-                  setSelectedGroup(previous =>
-                    previous
-                      ? {
-                          ...previous,
-                          joined: !previous.joined,
-                          members: Math.max(
-                            0,
-                            previous.members +
-                              (previous.joined ? -1 : 1)
-                          ),
-                        }
-                      : null
-                  );
-                }}
+                onPress={() => toggleJoin(selectedGroup.id)}
               >
-                <Text style={[
-                  styles.publishButtonText,
-                  selectedGroup.joined && styles.leaveButtonText,
-                ]}>
-                  {selectedGroup.joined ? 'Leave group' : 'Join group'}
+                <Text
+                  style={[
+                    styles.publishButtonText,
+                    selectedGroup.joined &&
+                      styles.leaveButtonText,
+                  ]}
+                >
+                  {selectedGroup.joined
+                    ? 'Leave group'
+                    : 'Join group'}
                 </Text>
               </Pressable>
             </ScrollView>
@@ -617,15 +667,27 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#222222',
   },
-  headerTitle: { color: '#FFFFFF', fontSize: 23, fontWeight: '800' },
-  headerSubtitle: { color: '#888888', fontSize: 12, marginTop: 4 },
+  headerTitle: {
+    color: '#FFFFFF',
+    fontSize: 23,
+    fontWeight: '800',
+  },
+  headerSubtitle: {
+    color: '#888888',
+    fontSize: 12,
+    marginTop: 4,
+  },
   createHeaderButton: {
     backgroundColor: '#FFFFFF',
     borderRadius: 22,
     paddingHorizontal: 15,
     paddingVertical: 10,
   },
-  createHeaderText: { color: '#000000', fontSize: 12, fontWeight: '800' },
+  createHeaderText: {
+    color: '#000000',
+    fontSize: 12,
+    fontWeight: '800',
+  },
 
   listContent: { paddingHorizontal: 15 },
   hero: {
@@ -658,8 +720,16 @@ const styles = StyleSheet.create({
     marginTop: 24,
     paddingRight: 25,
   },
-  statNumber: { color: '#FFFFFF', fontSize: 21, fontWeight: '800' },
-  statLabel: { color: '#777777', fontSize: 11, marginTop: 4 },
+  statNumber: {
+    color: '#FFFFFF',
+    fontSize: 21,
+    fontWeight: '800',
+  },
+  statLabel: {
+    color: '#777777',
+    fontSize: 11,
+    marginTop: 4,
+  },
 
   searchContainer: {
     height: 49,
@@ -672,8 +742,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  searchIcon: { color: '#999999', fontSize: 23, marginRight: 10 },
-  searchInput: { flex: 1, color: '#FFFFFF', fontSize: 13 },
+  searchIcon: {
+    color: '#999999',
+    fontSize: 23,
+    marginRight: 10,
+  },
+  searchInput: {
+    flex: 1,
+    color: '#FFFFFF',
+    fontSize: 13,
+  },
   clearSearch: { color: '#AAAAAA', fontSize: 22 },
 
   mainTabs: {
@@ -687,8 +765,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 17,
     marginRight: 10,
   },
-  activeMainTab: { borderBottomWidth: 2, borderBottomColor: '#FFFFFF' },
-  mainTabText: { color: '#777777', fontSize: 13, fontWeight: '600' },
+  activeMainTab: {
+    borderBottomWidth: 2,
+    borderBottomColor: '#FFFFFF',
+  },
+  mainTabText: {
+    color: '#777777',
+    fontSize: 13,
+    fontWeight: '600',
+  },
   activeMainTabText: { color: '#FFFFFF' },
 
   categories: { paddingVertical: 16, gap: 8 },
@@ -699,8 +784,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#292929',
   },
-  activeCategory: { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
-  categoryText: { color: '#999999', fontSize: 11, fontWeight: '600' },
+  activeCategory: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#FFFFFF',
+  },
+  categoryText: {
+    color: '#999999',
+    fontSize: 11,
+    fontWeight: '600',
+  },
   activeCategoryText: { color: '#000000' },
 
   sectionHeading: {
@@ -709,7 +801,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 14,
   },
-  sectionTitle: { color: '#FFFFFF', fontSize: 17, fontWeight: '800' },
+  sectionTitle: {
+    color: '#FFFFFF',
+    fontSize: 17,
+    fontWeight: '800',
+  },
   sectionCount: { color: '#777777', fontSize: 11 },
 
   groupCard: {
@@ -720,7 +816,10 @@ const styles = StyleSheet.create({
     padding: 15,
     marginBottom: 12,
   },
-  groupHeader: { flexDirection: 'row', alignItems: 'center' },
+  groupHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   groupAvatar: {
     width: 45,
     height: 45,
@@ -729,18 +828,33 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  groupAvatarText: { color: '#FFFFFF', fontSize: 19, fontWeight: '800' },
+  groupAvatarText: {
+    color: '#FFFFFF',
+    fontSize: 19,
+    fontWeight: '800',
+  },
   groupInfo: { flex: 1, marginLeft: 11 },
-  groupName: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
-  groupOwner: { color: '#777777', fontSize: 10, marginTop: 5 },
+  groupName: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  groupOwner: {
+    color: '#777777',
+    fontSize: 10,
+    marginTop: 5,
+  },
   featuredBadge: {
     backgroundColor: '#252525',
     paddingHorizontal: 8,
     paddingVertical: 5,
     borderRadius: 8,
   },
-  featuredText: { color: '#CCCCCC', fontSize: 8, fontWeight: '800' },
-
+  featuredText: {
+    color: '#CCCCCC',
+    fontSize: 8,
+    fontWeight: '800',
+  },
   groupDescription: {
     color: '#AAAAAA',
     fontSize: 12,
@@ -754,8 +868,10 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   metadataText: { color: '#888888', fontSize: 10 },
-  metadataDot: { color: '#555555', marginHorizontal: 8 },
-
+  metadataDot: {
+    color: '#555555',
+    marginHorizontal: 8,
+  },
   groupBottom: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -776,13 +892,29 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#383838',
   },
-  joinButtonText: { color: '#000000', fontSize: 11, fontWeight: '800' },
+  joinButtonText: {
+    color: '#000000',
+    fontSize: 11,
+    fontWeight: '800',
+  },
   joinedButtonText: { color: '#FFFFFF' },
-  viewGroupText: { color: '#BBBBBB', fontSize: 11, fontWeight: '600' },
+  viewGroupText: {
+    color: '#BBBBBB',
+    fontSize: 11,
+    fontWeight: '600',
+  },
 
-  emptyState: { alignItems: 'center', paddingVertical: 50 },
+  emptyState: {
+    alignItems: 'center',
+    paddingVertical: 50,
+  },
   emptyIcon: { color: '#FFFFFF', fontSize: 34 },
-  emptyTitle: { color: '#FFFFFF', fontSize: 17, fontWeight: '700', marginTop: 12 },
+  emptyTitle: {
+    color: '#FFFFFF',
+    fontSize: 17,
+    fontWeight: '700',
+    marginTop: 12,
+  },
   emptyDescription: {
     color: '#888888',
     fontSize: 12,
@@ -796,9 +928,16 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     marginTop: 19,
   },
-  emptyButtonText: { color: '#000000', fontWeight: '700', fontSize: 12 },
+  emptyButtonText: {
+    color: '#000000',
+    fontWeight: '700',
+    fontSize: 12,
+  },
 
-  modalContainer: { flex: 1, backgroundColor: '#000000' },
+  modalContainer: {
+    flex: 1,
+    backgroundColor: '#000000',
+  },
   modalHeader: {
     height: 60,
     paddingHorizontal: 19,
@@ -808,7 +947,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  modalTitle: { color: '#FFFFFF', fontSize: 19, fontWeight: '800' },
+  modalTitle: {
+    color: '#FFFFFF',
+    fontSize: 19,
+    fontWeight: '800',
+  },
   closeText: { color: '#BBBBBB', fontSize: 13 },
   modalContent: { padding: 19, paddingBottom: 40 },
   inputLabel: {
@@ -827,8 +970,15 @@ const styles = StyleSheet.create({
     padding: 13,
     fontSize: 13,
   },
-  descriptionInput: { minHeight: 110, textAlignVertical: 'top' },
-  categoryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
+  descriptionInput: {
+    minHeight: 110,
+    textAlignVertical: 'top',
+  },
+  categoryGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 9,
+  },
   modalCategory: {
     borderWidth: 1,
     borderColor: '#333333',
@@ -836,9 +986,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
     paddingVertical: 10,
   },
-  modalCategoryActive: { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
-  modalCategoryText: { color: '#AAAAAA', fontSize: 12 },
-  modalCategoryTextActive: { color: '#000000', fontWeight: '700' },
+  modalCategoryActive: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#FFFFFF',
+  },
+  modalCategoryText: {
+    color: '#AAAAAA',
+    fontSize: 12,
+  },
+  modalCategoryTextActive: {
+    color: '#000000',
+    fontWeight: '700',
+  },
 
   notice: {
     backgroundColor: '#101010',
@@ -846,9 +1005,17 @@ const styles = StyleSheet.create({
     padding: 14,
     marginTop: 25,
   },
-  noticeTitle: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
-  noticeText: { color: '#888888', fontSize: 11, lineHeight: 18, marginTop: 6 },
-
+  noticeTitle: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  noticeText: {
+    color: '#888888',
+    fontSize: 11,
+    lineHeight: 18,
+    marginTop: 6,
+  },
   publishButton: {
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
@@ -857,9 +1024,17 @@ const styles = StyleSheet.create({
     borderRadius: 25,
     marginTop: 25,
   },
-  publishButtonText: { color: '#000000', fontSize: 13, fontWeight: '800' },
+  publishButtonText: {
+    color: '#000000',
+    fontSize: 13,
+    fontWeight: '800',
+  },
 
-  detailContent: { padding: 22, alignItems: 'center' },
+  detailContent: {
+    padding: 22,
+    alignItems: 'center',
+    paddingBottom: 45,
+  },
   detailAvatar: {
     width: 75,
     height: 75,
@@ -869,7 +1044,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 25,
   },
-  detailAvatarText: { color: '#FFFFFF', fontSize: 30, fontWeight: '800' },
+  detailAvatarText: {
+    color: '#FFFFFF',
+    fontSize: 30,
+    fontWeight: '800',
+  },
   detailName: {
     color: '#FFFFFF',
     fontSize: 22,
@@ -877,7 +1056,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 18,
   },
-  detailCategory: { color: '#888888', fontSize: 12, marginTop: 7 },
+  detailCategory: {
+    color: '#888888',
+    fontSize: 12,
+    marginTop: 7,
+  },
   detailDescription: {
     color: '#AAAAAA',
     fontSize: 13,
@@ -901,6 +1084,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginTop: 28,
   },
-  leaveButton: { backgroundColor: '#191919', borderWidth: 1, borderColor: '#444444' },
+  leaveButton: {
+    backgroundColor: '#191919',
+    borderWidth: 1,
+    borderColor: '#444444',
+  },
   leaveButtonText: { color: '#FFFFFF' },
 });
