@@ -152,7 +152,7 @@ export default function CommunityGroupDetailsScreen() {
 
       {renderEmptyState(
         'Member information unavailable',
-        'The group's member directory will appear here when member data is connected.',
+       "The group's member directory will appear here when member data is connected.",
       )}
     </View>
   );
