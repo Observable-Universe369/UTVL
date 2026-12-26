@@ -13,7 +13,15 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 
-const INITIAL_COMMENTS = [
+type CommunityComment = {
+  id: string;
+  name: string;
+  time: string;
+  text: string;
+  likes: number;
+};
+
+const INITIAL_COMMENTS: CommunityComment[] = [
   {
     id: '1',
     name: 'Arjun Mehta',
@@ -37,40 +45,54 @@ const INITIAL_COMMENTS = [
   },
 ];
 
+const LEARNING_POINTS = [
+  'The role of a loss function in measuring prediction errors.',
+  'How gradients indicate the direction of parameter updates.',
+  'Why the learning rate matters during model training.',
+  'How repeated optimization improves model performance.',
+];
+
 export default function CommunityPostDetailsScreen() {
   const router = useRouter();
 
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
   const [comment, setComment] = useState('');
-  const [comments, setComments] = useState(INITIAL_COMMENTS);
+  const [comments, setComments] = useState<CommunityComment[]>(
+    INITIAL_COMMENTS,
+  );
 
   const submitComment = () => {
-    if (!comment.trim()) {
+    const trimmedComment = comment.trim();
+
+    if (!trimmedComment) {
       Alert.alert('Empty comment', 'Write something before publishing.');
       return;
     }
 
-    setComments(previous => [
-      {
-        id: String(Date.now()),
-        name: 'You',
-        time: 'Just now',
-        text: comment.trim(),
-        likes: 0,
-      },
-      ...previous,
-    ]);
+    const newComment: CommunityComment = {
+      id: String(Date.now()),
+      name: 'You',
+      time: 'Just now',
+      text: trimmedComment,
+      likes: 0,
+    };
 
+    setComments(previous => [newComment, ...previous]);
     setComment('');
   };
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#000000" />
+      <StatusBar barStyle="light-content" />
 
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backButton}>
+        <Pressable
+          onPress={() => router.back()}
+          style={styles.backButton}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
           <Text style={styles.backIcon}>‹</Text>
         </Pressable>
 
@@ -80,8 +102,15 @@ export default function CommunityPostDetailsScreen() {
         </View>
 
         <Pressable
-          onPress={() => Alert.alert('Post options', 'More options will be available here.')}
+          onPress={() =>
+            Alert.alert(
+              'Post options',
+              'More options will be available here.',
+            )
+          }
           style={styles.moreButton}
+          accessibilityRole="button"
+          accessibilityLabel="More post options"
         >
           <Text style={styles.moreIcon}>•••</Text>
         </Pressable>
@@ -102,19 +131,26 @@ export default function CommunityPostDetailsScreen() {
               <Text style={styles.authorName}>Aditya Kumar</Text>
               <Text style={styles.verified}>✓</Text>
             </View>
-            <Text style={styles.authorMeta}>Learning Creator · 2 hours ago</Text>
+            <Text style={styles.authorMeta}>
+              Learning Creator · 2 hours ago
+            </Text>
           </View>
 
           <Pressable
             style={styles.followButton}
-            onPress={() => Alert.alert('Follow', 'Follow functionality will be connected later.')}
+            onPress={() =>
+              Alert.alert(
+                'Follow',
+                'Follow functionality will be connected later.',
+              )
+            }
           >
             <Text style={styles.followText}>Follow</Text>
           </Pressable>
         </View>
 
         <View style={styles.categoryRow}>
-          <Text style={styles.categoryTag}>AI & MACHINE LEARNING</Text>
+          <Text style={styles.categoryTag}>AI &amp; MACHINE LEARNING</Text>
           <Text style={styles.publicTag}>PUBLIC POST</Text>
         </View>
 
@@ -134,12 +170,7 @@ export default function CommunityPostDetailsScreen() {
         </Text>
 
         <View style={styles.learningPoints}>
-          {[
-            'The role of a loss function in measuring prediction errors.',
-            'How gradients indicate the direction of parameter updates.',
-            'Why the learning rate matters during model training.',
-            'How repeated optimization improves model performance.',
-          ].map((item, index) => (
+          {LEARNING_POINTS.map((item, index) => (
             <View key={index} style={styles.learningPoint}>
               <Text style={styles.pointNumber}>{index + 1}</Text>
               <Text style={styles.pointText}>{item}</Text>
@@ -154,14 +185,18 @@ export default function CommunityPostDetailsScreen() {
             Understanding Gradient Descent — Educational video
           </Text>
           <View style={styles.sourceFooter}>
-            <Text style={styles.sourcePlatform}>YouTube · Learning content</Text>
+            <Text style={styles.sourcePlatform}>
+              YouTube · Learning content
+            </Text>
             <Text style={styles.sourceArrow}>↗</Text>
           </View>
         </View>
 
         <View style={styles.projectCard}>
           <View style={styles.projectTop}>
-            <Text style={styles.projectEyebrow}>APPLICATION OF LEARNING</Text>
+            <Text style={styles.projectEyebrow}>
+              APPLICATION OF LEARNING
+            </Text>
             <Text style={styles.projectBadge}>PROJECT IDEA</Text>
           </View>
 
@@ -176,7 +211,12 @@ export default function CommunityPostDetailsScreen() {
 
           <Pressable
             style={styles.projectButton}
-            onPress={() => Alert.alert('Project details', 'Project workspace will be connected later.')}
+            onPress={() =>
+              Alert.alert(
+                'Project details',
+                'Project workspace will be connected later.',
+              )
+            }
           >
             <Text style={styles.projectButtonText}>Explore project →</Text>
           </Pressable>
@@ -185,7 +225,7 @@ export default function CommunityPostDetailsScreen() {
         <View style={styles.actionRow}>
           <Pressable
             style={styles.actionItem}
-            onPress={() => setLiked(!liked)}
+            onPress={() => setLiked(previous => !previous)}
           >
             <Text style={styles.actionIcon}>{liked ? '♥' : '♡'}</Text>
             <Text style={[styles.actionText, liked && styles.activeAction]}>
@@ -195,12 +235,14 @@ export default function CommunityPostDetailsScreen() {
 
           <View style={styles.actionItem}>
             <Text style={styles.actionIcon}>○</Text>
-            <Text style={styles.actionText}>{comments.length} Comments</Text>
+            <Text style={styles.actionText}>
+              {comments.length} Comments
+            </Text>
           </View>
 
           <Pressable
             style={styles.actionItem}
-            onPress={() => setSaved(!saved)}
+            onPress={() => setSaved(previous => !previous)}
           >
             <Text style={styles.actionIcon}>{saved ? '▣' : '♧'}</Text>
             <Text style={[styles.actionText, saved && styles.activeAction]}>
@@ -210,7 +252,12 @@ export default function CommunityPostDetailsScreen() {
 
           <Pressable
             style={styles.actionItem}
-            onPress={() => Alert.alert('Share post', 'Post sharing will be connected later.')}
+            onPress={() =>
+              Alert.alert(
+                'Share post',
+                'Post sharing will be connected later.',
+              )
+            }
           >
             <Text style={styles.actionIcon}>↗</Text>
             <Text style={styles.actionText}>Share</Text>
@@ -221,7 +268,9 @@ export default function CommunityPostDetailsScreen() {
 
         <View style={styles.commentsHeader}>
           <Text style={styles.commentsTitle}>Discussion</Text>
-          <Text style={styles.commentCount}>{comments.length} comments</Text>
+          <Text style={styles.commentCount}>
+            {comments.length} comments
+          </Text>
         </View>
 
         <View style={styles.commentInputContainer}>
@@ -238,7 +287,12 @@ export default function CommunityPostDetailsScreen() {
             multiline
           />
 
-          <Pressable onPress={submitComment} style={styles.sendButton}>
+          <Pressable
+            onPress={submitComment}
+            style={styles.sendButton}
+            accessibilityRole="button"
+            accessibilityLabel="Publish comment"
+          >
             <Text style={styles.sendText}>↑</Text>
           </Pressable>
         </View>
@@ -261,7 +315,9 @@ export default function CommunityPostDetailsScreen() {
 
               <View style={styles.commentActions}>
                 <Text style={styles.commentAction}>Reply</Text>
-                <Text style={styles.commentAction}>Like · {item.likes}</Text>
+                <Text style={styles.commentAction}>
+                  Like · {item.likes}
+                </Text>
               </View>
             </View>
           </View>
@@ -395,7 +451,12 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
     fontWeight: '700',
   },
-  sourceTitle: { color: '#FFFFFF', fontSize: 15, fontWeight: '700', marginTop: 12 },
+  sourceTitle: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
+    marginTop: 12,
+  },
   sourceDescription: { color: '#AAAAAA', fontSize: 11, marginTop: 7 },
   sourceFooter: {
     flexDirection: 'row',
@@ -416,11 +477,25 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#333333',
   },
-  projectTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  projectTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
   projectEyebrow: { color: '#AAAAAA', fontSize: 9, letterSpacing: 1 },
   projectBadge: { color: '#FFFFFF', fontSize: 8, fontWeight: '700' },
-  projectTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '700', marginTop: 15 },
-  projectDescription: { color: '#AAAAAA', fontSize: 11, lineHeight: 19, marginTop: 8 },
+  projectTitle: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
+    marginTop: 15,
+  },
+  projectDescription: {
+    color: '#AAAAAA',
+    fontSize: 11,
+    lineHeight: 19,
+    marginTop: 8,
+  },
   projectButton: {
     alignSelf: 'flex-start',
     marginTop: 15,
@@ -429,7 +504,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
   },
-  projectButtonText: { color: '#000000', fontSize: 10, fontWeight: '700' },
+  projectButtonText: {
+    color: '#000000',
+    fontSize: 10,
+    fontWeight: '700',
+  },
 
   actionRow: {
     flexDirection: 'row',
@@ -500,10 +579,19 @@ const styles = StyleSheet.create({
   },
   commentAvatarText: { color: '#FFFFFF', fontWeight: '700', fontSize: 12 },
   commentBody: { flex: 1, marginLeft: 11 },
-  commentAuthorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  commentAuthorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   commentAuthor: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   commentTime: { color: '#666666', fontSize: 9 },
-  commentText: { color: '#AAAAAA', fontSize: 12, lineHeight: 19, marginTop: 8 },
+  commentText: {
+    color: '#AAAAAA',
+    fontSize: 12,
+    lineHeight: 19,
+    marginTop: 8,
+  },
   commentActions: { flexDirection: 'row', gap: 18, marginTop: 10 },
   commentAction: { color: '#888888', fontSize: 10, fontWeight: '600' },
 
@@ -515,5 +603,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   bottomNoteText: { color: '#999999', fontSize: 11 },
-  bottomBrand: { color: '#555555', fontSize: 9, letterSpacing: 2, marginTop: 9 },
+  bottomBrand: {
+    color: '#555555',
+    fontSize: 9,
+    letterSpacing: 2,
+    marginTop: 9,
+  },
 });
