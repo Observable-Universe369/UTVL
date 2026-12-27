@@ -13,13 +13,17 @@
         "simulator": false
       }
     },
+    "ios-simulator": {
+      "ios": {
+        "simulator": true
+      }
+    },
     "production": {
       "android": {
         "buildType": "app-bundle"
       },
       "ios": {
-        "distribution": "store",
-        "simulator": false
+        "distribution": "store"
       }
     }
   },
