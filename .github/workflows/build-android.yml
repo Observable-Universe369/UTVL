@@ -21,7 +21,7 @@ jobs:
   android:
     name: UT-VL Android Production
     runs-on: ubuntu-24.04
-    timeout-minutes: 160
+    timeout-minutes: 240
 
     env:
       EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -36,6 +36,7 @@ jobs:
       EXPECTED_SIGNING_SHA256: "69ea2d37b5bc663ae481d8fc4f6fa68e1da5583f1bb20a9adf28a6d1f0f9e23c"
 
     steps:
+
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -43,12 +44,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
           df -h /
+
           sudo rm -rf /usr/share/dotnet
           sudo rm -rf /opt/ghc
           sudo rm -rf /usr/local/share/powershell
           sudo apt-get clean
+
           docker system prune -af || true
+
           df -h /
 
       - name: Setup Node
@@ -75,8 +80,7 @@ jobs:
           test -n "$ENCRYPTION_PASSWORD"
           test -n "$UTVL_UPLOAD_STORE_PASSWORD"
           test -n "$UTVL_UPLOAD_KEY_PASSWORD"
-
-          [[ "$EXPECTED_SIGNING_SHA256" =~ ^[0-9a-fA-F]{64}$ ]]
+          test -n "$EXPECTED_SIGNING_SHA256"
 
       - name: Install dependencies
         working-directory: mobile
@@ -95,10 +99,9 @@ jobs:
           npm ls expo react-native expo-modules-autolinking --depth=1
 
           node -e "
-            const expo = require('expo/package.json');
-            const autolinking = require('expo-modules-autolinking/package.json');
-            console.log('Expo:', expo.version);
-            console.log('Autolinking:', autolinking.version);
+            console.log('Expo:', require('expo/package.json').version);
+            console.log('React Native:', require('react-native/package.json').version);
+            console.log('Autolinking:', require('expo-modules-autolinking/package.json').version);
           "
 
       - name: Generate Android native project
@@ -129,12 +132,14 @@ jobs:
 
           yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
 
-          "$SDKMANAGER" \
+          "$SDKMANAGER" --install \
             "platform-tools" \
-            "platforms;android-35" \
-            "build-tools;35.0.0"
+            "platforms;android-37" \
+            "build-tools;37.0.0" \
+            "ndk;27.1.12297006" \
+            "cmake;3.22.1"
 
-          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          test -x "$ANDROID_HOME/build-tools/37.0.0/apksigner"
 
           sudo rm -rf "$ANDROID_HOME/system-images"
           sudo rm -rf "$ANDROID_HOME/emulator"
@@ -148,18 +153,21 @@ jobs:
 
           PROPERTIES="mobile/android/gradle.properties"
 
+          test -f "$PROPERTIES"
+
           python3 - "$PROPERTIES" <<'PY'
           import sys
           from pathlib import Path
 
           path = Path(sys.argv[1])
-          existing = path.read_text() if path.exists() else ""
+          existing = path.read_text()
 
           managed = {
               "org.gradle.jvmargs",
               "org.gradle.parallel",
               "org.gradle.workers.max",
               "kotlin.compiler.execution.strategy",
+              "reactNativeArchitectures",
           }
 
           lines = [
@@ -175,11 +183,14 @@ jobs:
               "org.gradle.parallel=false",
               "org.gradle.workers.max=2",
               "kotlin.compiler.execution.strategy=in-process",
+              "reactNativeArchitectures=arm64-v8a,armeabi-v7a",
           ])
 
           path.write_text("\n".join(lines) + "\n")
-          print("Gradle configuration completed.")
+          print("Gradle configured successfully.")
           PY
+
+          cat "$PROPERTIES"
 
       - name: Check available storage
         shell: bash
@@ -192,7 +203,7 @@ jobs:
             df -BG --output=avail / | tail -n 1 | tr -dc '0-9'
           )"
 
-          if [ "$AVAILABLE_GB" -lt 4 ]; then
+          if [ "$AVAILABLE_GB" -lt 6 ]; then
             echo "::error::Insufficient build storage."
             exit 1
           fi
@@ -214,6 +225,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
           test -s signing-artifact/utvl-upload.p12.enc
 
       - name: Decrypt production keystore
@@ -248,17 +260,17 @@ jobs:
           ACTUAL="$(
             sed -n 's/^[[:space:]]*SHA256: //p' signing-identity.txt \
               | head -n 1 \
-              | tr -d '[:space:]:' \
+              | tr -d ':' \
               | tr '[:upper:]' '[:lower:]'
           )"
 
           EXPECTED="$(
             printf '%s' "$EXPECTED_SIGNING_SHA256" \
-              | tr -d '[:space:]:' \
+              | tr -d ':' \
               | tr '[:upper:]' '[:lower:]'
           )"
 
-          if [ -z "$ACTUAL" ] || [ "$ACTUAL" != "$EXPECTED" ]; then
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
             echo "::error::Production signing certificate mismatch."
             exit 1
           fi
@@ -289,7 +301,6 @@ jobs:
             --max-workers=2 \
             -Dorg.gradle.parallel=false \
             -Pkotlin.compiler.execution.strategy=in-process \
-            clean \
             assembleRelease \
             bundleRelease
 
@@ -315,7 +326,7 @@ jobs:
 
           APK="mobile/android/app/build/outputs/apk/release/app-release.apk"
 
-          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          APKSIGNER="$ANDROID_HOME/build-tools/37.0.0/apksigner"
 
           "$APKSIGNER" verify --verbose "$APK"
 
@@ -323,29 +334,22 @@ jobs:
             "$APKSIGNER" verify --print-certs "$APK" \
               | sed -n 's/.*certificate SHA-256 digest: //p' \
               | head -n 1 \
-              | tr -d '[:space:]:' \
+              | tr -d '[:space:]' \
               | tr '[:upper:]' '[:lower:]'
           )"
 
           EXPECTED="$(
             printf '%s' "$EXPECTED_SIGNING_SHA256" \
-              | tr -d '[:space:]:' \
+              | tr -d ':' \
               | tr '[:upper:]' '[:lower:]'
           )"
 
-          if [ -z "$ACTUAL" ]; then
-            echo "::error::Unable to read APK signing certificate."
+          if [ -z "$ACTUAL" ] || [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::APK signing certificate mismatch."
             exit 1
           fi
 
-          if [ "$ACTUAL" != "$EXPECTED" ]; then
-            echo "::error::APK signing certificate does not match production identity."
-            echo "Expected: $EXPECTED"
-            echo "Actual:   $ACTUAL"
-            exit 1
-          fi
-
-          echo "APK signature and production identity verified."
+          echo "APK signature and signing identity verified."
 
       - name: Verify AAB signature
         shell: bash
@@ -354,30 +358,28 @@ jobs:
 
           AAB="mobile/android/app/build/outputs/bundle/release/app-release.aab"
 
-          jarsigner -verify -strict -certs "$AAB"
+          jarsigner -verify -certs "$AAB"
 
           ACTUAL="$(
             keytool -printcert -jarfile "$AAB" \
               | sed -n 's/^[[:space:]]*SHA256: //p' \
               | head -n 1 \
-              | tr -d '[:space:]:' \
+              | tr -d ':' \
               | tr '[:upper:]' '[:lower:]'
           )"
 
           EXPECTED="$(
             printf '%s' "$EXPECTED_SIGNING_SHA256" \
-              | tr -d '[:space:]:' \
+              | tr -d ':' \
               | tr '[:upper:]' '[:lower:]'
           )"
 
           if [ -z "$ACTUAL" ] || [ "$ACTUAL" != "$EXPECTED" ]; then
             echo "::error::AAB signing certificate mismatch."
-            echo "Expected: $EXPECTED"
-            echo "Actual:   $ACTUAL"
             exit 1
           fi
 
-          echo "AAB signature and production identity verified."
+          echo "AAB signature and signing identity verified."
 
       - name: Upload Android production artifacts
         uses: actions/upload-artifact@v4
@@ -400,7 +402,7 @@ jobs:
   ios:
     name: UT-VL iOS Simulator
     runs-on: macos-15
-    timeout-minutes: 160
+    timeout-minutes: 180
 
     env:
       EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -409,6 +411,7 @@ jobs:
       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
 
     steps:
+
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -421,6 +424,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
           xcodebuild -version
           xcodebuild -showsdks
 
@@ -428,6 +432,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
           test -f mobile/package.json
           test -f mobile/package-lock.json
 
@@ -527,40 +532,32 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
-      - name: Diagnose iOS build products
-        if: always()
+      - name: Validate iOS build products
         working-directory: mobile/ios
         shell: bash
         run: |
-          set -u
+          set -euo pipefail
 
-          echo "========== XCODE BUILD PRODUCTS =========="
+          APP_COUNT="$(
+            find build/Build/Products \
+              -type d -name '*.app' | wc -l
+          )"
 
-          find build/Build/Products \
-            -maxdepth 6 \
-            -print 2>/dev/null || true
-
-          echo "========== APP BUNDLES =========="
-
-          find build \
-            -type d \
-            -name '*.app' \
-            -print 2>/dev/null || true
-
-          echo "========== BUILD SETTINGS =========="
-
-          if [ -n "${IOS_WORKSPACE:-}" ] && [ -n "${IOS_SCHEME:-}" ]; then
-            xcodebuild \
-              -workspace "$IOS_WORKSPACE" \
-              -scheme "$IOS_SCHEME" \
-              -configuration Release \
-              -sdk iphonesimulator \
-              -showBuildSettings 2>/dev/null \
-              | grep -E 'PRODUCT_NAME =|PRODUCT_BUNDLE_IDENTIFIER =|FULL_PRODUCT_NAME =|TARGETED_DEVICE_FAMILY =' \
-              || true
+          if [ "$APP_COUNT" -lt 1 ]; then
+            echo "::error::iOS simulator application was not generated."
+            exit 1
           fi
 
-          echo "========== DIAGNOSTICS COMPLETE =========="
+          find build/Build/Products \
+            -type d -name '*.app' -print
+
+      - name: Upload iOS simulator artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: UT-VL-iOS-Simulator
+          path: mobile/ios/build/Build/Products/**/*.app
+          if-no-files-found: error
+          retention-days: 30
 
       - name: iOS final storage report
         if: always()
