@@ -1,9 +1,11 @@
-
 {
   "expo": {
     "name": "UT-VL",
     "slug": "utvl-mobile-generated",
     "icon": "./assets/images/explore.png",
+    "ios": {
+      "bundleIdentifier": "com.utvl.app"
+    },
     "android": {
       "package": "com.anonymous.utvlmobilegenerated",
       "adaptiveIcon": {
