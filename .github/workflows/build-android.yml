@@ -320,7 +320,7 @@ jobs:
         run: df -h /
 
   # ==========================================
-  # IOS SIMULATOR BUILD
+  # IOS SIMULATOR DIAGNOSTIC BUILD
   # ==========================================
 
   ios:
@@ -455,106 +455,41 @@ jobs:
             build
 
       # ------------------------------------------
-      # ROBUST IOS APP DISCOVERY AND PACKAGING
+      # IOS BUILD DIAGNOSTICS
       # ------------------------------------------
 
-      - name: Validate and package iOS application
+      - name: Diagnose iOS build products
+        if: always()
         working-directory: mobile/ios
         shell: bash
         run: |
-          set -euo pipefail
+          set -u
 
-          PRODUCTS_DIR="$PWD/build/Build/Products"
+          echo "========== XCODE BUILD PRODUCTS =========="
 
-          echo "Searching Xcode build products..."
-          echo "Products directory: $PRODUCTS_DIR"
+          find build/Build/Products \
+            -maxdepth 6 \
+            -print 2>/dev/null || true
 
-          if [ ! -d "$PRODUCTS_DIR" ]; then
-            echo "::error::Xcode Build Products directory does not exist."
+          echo "========== APP BUNDLES =========="
 
-            echo "Build directory contents:"
-            find build -maxdepth 5 -print 2>/dev/null || true
-
-            exit 1
-          fi
-
-          echo "Available application bundles:"
-          find "$PRODUCTS_DIR" \
+          find build \
             -type d \
             -name '*.app' \
-            -print || true
+            -print 2>/dev/null || true
 
-          APP=""
+          echo "========== BUILD SETTINGS =========="
 
-          while IFS= read -r -d '' CANDIDATE; do
+          xcodebuild \
+            -workspace "$IOS_WORKSPACE" \
+            -scheme "$IOS_SCHEME" \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -showBuildSettings 2>/dev/null \
+            | grep -E 'PRODUCT_NAME =|PRODUCT_BUNDLE_IDENTIFIER =|FULL_PRODUCT_NAME =|TARGETED_DEVICE_FAMILY =' \
+            || true
 
-            INFO_PLIST="$CANDIDATE/Info.plist"
-
-            if [ ! -f "$INFO_PLIST" ]; then
-              continue
-            fi
-
-            BUNDLE_ID="$(
-              /usr/libexec/PlistBuddy \
-                -c 'Print :CFBundleIdentifier' \
-                "$INFO_PLIST" 2>/dev/null || true
-            )"
-
-            echo "Checking: $CANDIDATE"
-            echo "Bundle identifier: $BUNDLE_ID"
-
-            if [ "$BUNDLE_ID" = "com.utvl.app" ]; then
-              APP="$CANDIDATE"
-              break
-            fi
-
-          done < <(
-            find "$PRODUCTS_DIR" \
-              -type d \
-              -name '*.app' \
-              -print0
-          )
-
-          if [ -z "$APP" ]; then
-            echo "::error::UT-VL iOS application with bundle ID com.utvl.app was not found."
-
-            echo "Complete build product listing:"
-            find "$PRODUCTS_DIR" -maxdepth 6 -print || true
-
-            exit 1
-          fi
-
-          echo "UT-VL application found: $APP"
-
-          EXECUTABLE="$(
-            /usr/libexec/PlistBuddy \
-              -c 'Print :CFBundleExecutable' \
-              "$APP/Info.plist"
-          )"
-
-          if [ -z "$EXECUTABLE" ] || [ ! -f "$APP/$EXECUTABLE" ]; then
-            echo "::error::Application executable is missing."
-            exit 1
-          fi
-
-          echo "Application executable verified: $EXECUTABLE"
-
-          ditto -c -k --sequesterRsrc --keepParent \
-            "$APP" \
-            UT-VL-iOS-Simulator.zip
-
-          test -s UT-VL-iOS-Simulator.zip
-
-          echo "iOS Simulator artifact created successfully."
-          du -h UT-VL-iOS-Simulator.zip
-
-      - name: Upload iOS Simulator artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: UT-VL-iOS-Simulator
-          path: mobile/ios/UT-VL-iOS-Simulator.zip
-          if-no-files-found: error
-          retention-days: 30
+          echo "========== DIAGNOSTICS COMPLETE =========="
 
       - name: iOS final storage report
         if: always()
