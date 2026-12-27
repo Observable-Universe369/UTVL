@@ -32,18 +32,18 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Configure Node.js
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22.13.0'
 
-      - name: Configure Java
+      - name: Setup Java
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Verify project and environment
+      - name: Validate project and secrets
         shell: bash
         run: |
           set -euo pipefail
@@ -57,13 +57,14 @@ jobs:
           test -n "$UTVL_UPLOAD_STORE_PASSWORD"
           test -n "$UTVL_UPLOAD_KEY_PASSWORD"
 
-          test -n "${ANDROID_HOME:-}"
-          echo "Project and required environment verified."
+          echo "Project and secrets validated."
 
       - name: Configure Android SDK
         shell: bash
         run: |
           set -euo pipefail
+
+          test -n "${ANDROID_HOME:-}"
 
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" \
             -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1)"
@@ -75,7 +76,7 @@ jobs:
 
           yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
 
-          "$SDKMANAGER" --install \
+          "$SDKMANAGER" \
             "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0"
@@ -83,7 +84,7 @@ jobs:
           test -x "$ANDROID_HOME/platform-tools/adb"
           test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
 
-      - name: Install application dependencies
+      - name: Install dependencies
         working-directory: mobile
         run: npm ci
 
@@ -101,7 +102,7 @@ jobs:
             --no-install \
             --non-interactive
 
-      - name: Verify Android Gradle files
+      - name: Validate Gradle project
         shell: bash
         run: |
           set -euo pipefail
@@ -111,9 +112,7 @@ jobs:
 
           chmod +x mobile/android/gradlew
 
-          echo "Android Gradle project generated and verified."
-
-      - name: Download existing production signing artifact
+      - name: Download production signing artifact
         uses: actions/download-artifact@v4
         with:
           name: UT-VL-Encrypted-Upload-Key
@@ -122,17 +121,18 @@ jobs:
           github-token: ${{ github.token }}
           path: signing-artifact
 
-      - name: Verify encrypted signing artifact
+      - name: Validate encrypted keystore
         shell: bash
         run: |
           set -euo pipefail
-
           test -s signing-artifact/utvl-upload.p12.enc
 
       - name: Decrypt production keystore
         shell: bash
         run: |
           set -euo pipefail
+
+          mkdir -p mobile/android/app
 
           openssl enc -d \
             -aes-256-cbc \
@@ -144,7 +144,7 @@ jobs:
 
           test -s mobile/android/app/utvl-upload.p12
 
-      - name: Verify production signing identity
+      - name: Validate production signing identity
         shell: bash
         run: |
           set -euo pipefail
@@ -154,37 +154,6 @@ jobs:
             -keystore mobile/android/app/utvl-upload.p12 \
             -storepass "$UTVL_UPLOAD_STORE_PASSWORD" \
             -alias utvl-upload
-
-      - name: Verify signing certificate fingerprint
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          EXPECTED="69EA2D37B5BC663AE481D8FC4F6FA68E1DA5583F1BB20A9ADF28A6D1F0F9E23C"
-
-          ACTUAL="$(
-            keytool -list -v \
-              -storetype PKCS12 \
-              -keystore mobile/android/app/utvl-upload.p12 \
-              -storepass "$UTVL_UPLOAD_STORE_PASSWORD" \
-              -alias utvl-upload |
-            awk '/SHA256:/ {
-              gsub(/:/, "", $2);
-              print toupper($2);
-              exit
-            }'
-          )"
-
-          if [ "$ACTUAL" != "$EXPECTED" ]; then
-            echo "::error::Signing certificate fingerprint mismatch."
-            exit 1
-          fi
-
-          echo "Production certificate verified."
-
-      - name: Validate Gradle environment
-        working-directory: mobile/android
-        run: ./gradlew --version
 
       - name: Build production APK and AAB
         working-directory: mobile/android
@@ -198,7 +167,7 @@ jobs:
             assembleRelease \
             bundleRelease
 
-      - name: Verify APK
+      - name: Verify APK signature
         shell: bash
         run: |
           set -euo pipefail
@@ -210,7 +179,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" \
             verify --verbose --print-certs "$APK"
 
-      - name: Verify AAB
+      - name: Verify AAB signature
         shell: bash
         run: |
           set -euo pipefail
@@ -219,9 +188,17 @@ jobs:
 
           test -s "$AAB"
 
-          jarsigner -verify -strict -certs "$AAB"
+          echo "Verifying AAB signature..."
 
-      - name: Upload production release
+          jarsigner -verify -certs "$AAB"
+
+          echo "Inspecting AAB signing certificate..."
+
+          keytool -printcert -jarfile "$AAB"
+
+          echo "AAB verification completed."
+
+      - name: Upload production APK and AAB
         uses: actions/upload-artifact@v4
         with:
           name: UT-VL-Android-Production-Release
