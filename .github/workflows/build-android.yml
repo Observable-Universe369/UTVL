@@ -1,3 +1,4 @@
+
 name: UT-VL Cross-Platform Production Builds
 
 on:
@@ -343,6 +344,7 @@ jobs:
           node-version: '22.13.0'
 
       - name: Setup Xcode
+        shell: bash
         run: |
           set -euo pipefail
           xcodebuild -version
@@ -448,9 +450,13 @@ jobs:
             -configuration Release \
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build \
+            -derivedDataPath "$PWD/build" \
             CODE_SIGNING_ALLOWED=NO \
             build
+
+      # ------------------------------------------
+      # ROBUST IOS APP DISCOVERY AND PACKAGING
+      # ------------------------------------------
 
       - name: Validate and package iOS application
         working-directory: mobile/ios
@@ -458,20 +464,80 @@ jobs:
         run: |
           set -euo pipefail
 
-          APP="$(
-            find build/Build/Products/Release-iphonesimulator \
-              -maxdepth 1 \
-              -type d \
-              -name '*.app' \
-              -print -quit
-          )"
+          PRODUCTS_DIR="$PWD/build/Build/Products"
 
-          if [ -z "$APP" ]; then
-            echo "::error::iOS Simulator application not found."
+          echo "Searching Xcode build products..."
+          echo "Products directory: $PRODUCTS_DIR"
+
+          if [ ! -d "$PRODUCTS_DIR" ]; then
+            echo "::error::Xcode Build Products directory does not exist."
+
+            echo "Build directory contents:"
+            find build -maxdepth 5 -print 2>/dev/null || true
+
             exit 1
           fi
 
-          test -d "$APP"
+          echo "Available application bundles:"
+          find "$PRODUCTS_DIR" \
+            -type d \
+            -name '*.app' \
+            -print || true
+
+          APP=""
+
+          while IFS= read -r -d '' CANDIDATE; do
+
+            INFO_PLIST="$CANDIDATE/Info.plist"
+
+            if [ ! -f "$INFO_PLIST" ]; then
+              continue
+            fi
+
+            BUNDLE_ID="$(
+              /usr/libexec/PlistBuddy \
+                -c 'Print :CFBundleIdentifier' \
+                "$INFO_PLIST" 2>/dev/null || true
+            )"
+
+            echo "Checking: $CANDIDATE"
+            echo "Bundle identifier: $BUNDLE_ID"
+
+            if [ "$BUNDLE_ID" = "com.utvl.app" ]; then
+              APP="$CANDIDATE"
+              break
+            fi
+
+          done < <(
+            find "$PRODUCTS_DIR" \
+              -type d \
+              -name '*.app' \
+              -print0
+          )
+
+          if [ -z "$APP" ]; then
+            echo "::error::UT-VL iOS application with bundle ID com.utvl.app was not found."
+
+            echo "Complete build product listing:"
+            find "$PRODUCTS_DIR" -maxdepth 6 -print || true
+
+            exit 1
+          fi
+
+          echo "UT-VL application found: $APP"
+
+          EXECUTABLE="$(
+            /usr/libexec/PlistBuddy \
+              -c 'Print :CFBundleExecutable' \
+              "$APP/Info.plist"
+          )"
+
+          if [ -z "$EXECUTABLE" ] || [ ! -f "$APP/$EXECUTABLE" ]; then
+            echo "::error::Application executable is missing."
+            exit 1
+          fi
+
+          echo "Application executable verified: $EXECUTABLE"
 
           ditto -c -k --sequesterRsrc --keepParent \
             "$APP" \
@@ -479,6 +545,7 @@ jobs:
 
           test -s UT-VL-iOS-Simulator.zip
 
+          echo "iOS Simulator artifact created successfully."
           du -h UT-VL-iOS-Simulator.zip
 
       - name: Upload iOS Simulator artifact
