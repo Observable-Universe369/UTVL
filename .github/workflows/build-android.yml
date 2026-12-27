@@ -1,4 +1,3 @@
-
 name: UT-VL Production Android Release
 
 on:
@@ -27,6 +26,8 @@ jobs:
       ENCRYPTION_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
       UTVL_UPLOAD_STORE_PASSWORD: ${{ secrets.UTVL_UPLOAD_STORE_PASSWORD }}
       UTVL_UPLOAD_KEY_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
+
+      EXPECTED_SIGNING_SHA256: "69ea2d37b5bc663ae481d8fc4f6fa68e1da5583f1bb20a9adf28a6d1f0f9e23c"
 
     steps:
       - name: Checkout repository
@@ -57,7 +58,7 @@ jobs:
           test -n "$UTVL_UPLOAD_STORE_PASSWORD"
           test -n "$UTVL_UPLOAD_KEY_PASSWORD"
 
-          echo "Project and secrets validated."
+          echo "Project and production secrets validated."
 
       - name: Configure Android SDK
         shell: bash
@@ -109,8 +110,11 @@ jobs:
 
           test -f mobile/android/gradlew
           test -f mobile/android/gradle/wrapper/gradle-wrapper.properties
+          test -f mobile/android/app/build.gradle
 
           chmod +x mobile/android/gradlew
+
+          echo "Gradle project validated."
 
       - name: Download production signing artifact
         uses: actions/download-artifact@v4
@@ -125,7 +129,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
           test -s signing-artifact/utvl-upload.p12.enc
+
+          echo "Encrypted production keystore found."
 
       - name: Decrypt production keystore
         shell: bash
@@ -144,16 +151,46 @@ jobs:
 
           test -s mobile/android/app/utvl-upload.p12
 
+          echo "Production keystore decrypted successfully."
+
       - name: Validate production signing identity
         shell: bash
         run: |
           set -euo pipefail
 
           keytool -list \
+            -v \
             -storetype PKCS12 \
             -keystore mobile/android/app/utvl-upload.p12 \
             -storepass "$UTVL_UPLOAD_STORE_PASSWORD" \
-            -alias utvl-upload
+            -alias utvl-upload \
+            > signing-identity.txt
+
+          echo "Production signing identity loaded."
+
+          grep -E 'Alias name:|Entry type:|SHA256:' \
+            signing-identity.txt
+
+          ACTUAL_SHA256="$(
+            sed -n 's/^[[:space:]]*SHA256: //p' signing-identity.txt \
+              | head -n 1 \
+              | tr -d ':' \
+              | tr '[:upper:]' '[:lower:]'
+          )"
+
+          if [ -z "$ACTUAL_SHA256" ]; then
+            echo "::error::Unable to read signing certificate fingerprint."
+            exit 1
+          fi
+
+          if [ "$ACTUAL_SHA256" != "$EXPECTED_SIGNING_SHA256" ]; then
+            echo "::error::Production keystore fingerprint mismatch."
+            echo "::error::Expected: $EXPECTED_SIGNING_SHA256"
+            echo "::error::Actual: $ACTUAL_SHA256"
+            exit 1
+          fi
+
+          echo "Production signing certificate fingerprint verified."
 
       - name: Build production APK and AAB
         working-directory: mobile/android
@@ -167,6 +204,23 @@ jobs:
             assembleRelease \
             bundleRelease
 
+      - name: Validate release artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APK="mobile/android/app/build/outputs/apk/release/app-release.apk"
+          AAB="mobile/android/app/build/outputs/bundle/release/app-release.aab"
+
+          test -s "$APK"
+          test -s "$AAB"
+
+          echo "APK size:"
+          du -h "$APK"
+
+          echo "AAB size:"
+          du -h "$AAB"
+
       - name: Verify APK signature
         shell: bash
         run: |
@@ -174,10 +228,26 @@ jobs:
 
           APK="mobile/android/app/build/outputs/apk/release/app-release.apk"
 
-          test -s "$APK"
-
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" \
-            verify --verbose --print-certs "$APK"
+            verify --verbose "$APK"
+
+          APK_SHA256="$(
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" \
+              verify --print-certs "$APK" \
+              | sed -n 's/.*certificate SHA-256 digest: //p' \
+              | head -n 1 \
+              | tr -d '[:space:]' \
+              | tr '[:upper:]' '[:lower:]'
+          )"
+
+          echo "APK certificate: $APK_SHA256"
+
+          if [ "$APK_SHA256" != "$EXPECTED_SIGNING_SHA256" ]; then
+            echo "::error::APK was signed with an unexpected certificate."
+            exit 1
+          fi
+
+          echo "APK signing identity verified."
 
       - name: Verify AAB signature
         shell: bash
@@ -186,17 +256,24 @@ jobs:
 
           AAB="mobile/android/app/build/outputs/bundle/release/app-release.aab"
 
-          test -s "$AAB"
-
-          echo "Verifying AAB signature..."
-
           jarsigner -verify -certs "$AAB"
 
-          echo "Inspecting AAB signing certificate..."
+          AAB_SHA256="$(
+            keytool -printcert -jarfile "$AAB" \
+              | sed -n 's/^[[:space:]]*SHA256: //p' \
+              | head -n 1 \
+              | tr -d ':' \
+              | tr '[:upper:]' '[:lower:]'
+          )"
 
-          keytool -printcert -jarfile "$AAB"
+          echo "AAB certificate: $AAB_SHA256"
 
-          echo "AAB verification completed."
+          if [ "$AAB_SHA256" != "$EXPECTED_SIGNING_SHA256" ]; then
+            echo "::error::AAB was signed with an unexpected certificate."
+            exit 1
+          fi
+
+          echo "AAB signing identity verified."
 
       - name: Upload production APK and AAB
         uses: actions/upload-artifact@v4
