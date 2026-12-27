@@ -163,6 +163,40 @@ jobs:
           fi
 
       # ------------------------------------------
+      # EXPO AUTOLINKING DIAGNOSTICS
+      # ------------------------------------------
+
+      - name: Diagnose Expo inline modules
+        working-directory: mobile/android
+        env:
+          EXPO_DEBUG: "1"
+          NODE_OPTIONS: "--trace-uncaught"
+          JAVA_TOOL_OPTIONS: "-Xmx4g -XX:MaxMetaspaceSize=1g"
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "========== NODE VERSION =========="
+          node --version
+          npm --version
+
+          echo "========== EXPO AUTOLINKING PACKAGE =========="
+          npm ls expo-modules-autolinking expo --depth=1
+
+          echo "========== GRADLE INLINE MODULE DIAGNOSTIC =========="
+
+          chmod +x gradlew
+
+          ./gradlew \
+            :expo:generateInlineModules \
+            --no-daemon \
+            --stacktrace \
+            --info \
+            --max-workers=2 \
+            -Dorg.gradle.parallel=false \
+            -Pkotlin.compiler.execution.strategy=in-process
+
+      # ------------------------------------------
       # PRODUCTION SIGNING
       # ------------------------------------------
 
@@ -232,6 +266,8 @@ jobs:
         working-directory: mobile/android
         env:
           JAVA_TOOL_OPTIONS: "-Xmx4g -XX:MaxMetaspaceSize=1g"
+          EXPO_DEBUG: "1"
+          NODE_OPTIONS: "--trace-uncaught"
         shell: bash
         run: |
           set -euo pipefail
@@ -243,6 +279,7 @@ jobs:
           ./gradlew \
             --no-daemon \
             --stacktrace \
+            --info \
             --max-workers=2 \
             -Dorg.gradle.parallel=false \
             -Pkotlin.compiler.execution.strategy=in-process \
