@@ -163,7 +163,39 @@ jobs:
           fi
 
       # ------------------------------------------
-      # EXPO AUTOLINKING DIAGNOSTICS
+      # ANDROID EXPO AUTOLINKING VALIDATION
+      # ------------------------------------------
+
+      - name: Validate Expo autolinking dependencies
+        working-directory: mobile
+        shell: bash
+        run: |
+          set -u
+
+          echo "========== NODE VERSION =========="
+          node --version
+          npm --version
+
+          echo "========== DEPENDENCY VERSIONS =========="
+          npm ls expo react-native expo-modules-autolinking --depth=1 || true
+
+          echo "========== EXPO DOCTOR =========="
+          npx expo-doctor || true
+
+          echo "========== AUTOLINKING VERIFY =========="
+          npx expo-modules-autolinking verify --verbose || true
+
+          echo "========== ANDROID AUTOLINKING RESOLUTION =========="
+          npx expo-modules-autolinking resolve --platform android || true
+
+          echo "========== NODE PACKAGE RESOLUTION =========="
+          node -e "console.log(require.resolve('expo/package.json'))"
+          node -e "console.log(require.resolve('expo-modules-autolinking'))"
+
+          echo "========== VALIDATION COMPLETE =========="
+
+      # ------------------------------------------
+      # EXPO INLINE MODULE DIAGNOSTICS
       # ------------------------------------------
 
       - name: Diagnose Expo inline modules
@@ -192,6 +224,7 @@ jobs:
             --no-daemon \
             --stacktrace \
             --info \
+            --console=plain \
             --max-workers=2 \
             -Dorg.gradle.parallel=false \
             -Pkotlin.compiler.execution.strategy=in-process
@@ -280,6 +313,7 @@ jobs:
             --no-daemon \
             --stacktrace \
             --info \
+            --console=plain \
             --max-workers=2 \
             -Dorg.gradle.parallel=false \
             -Pkotlin.compiler.execution.strategy=in-process \
