@@ -43,16 +43,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-
           df -h /
-
           sudo rm -rf /usr/share/dotnet
           sudo rm -rf /opt/ghc
           sudo rm -rf /usr/local/share/powershell
           sudo apt-get clean
-
           docker system prune -af || true
-
           df -h /
 
       - name: Setup Node
@@ -87,6 +83,21 @@ jobs:
       - name: Validate Expo configuration
         working-directory: mobile
         run: npx expo config --type public
+
+      - name: Validate Expo dependencies
+        working-directory: mobile
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          npm ls expo react-native expo-modules-autolinking --depth=1
+
+          node -e "
+            const expo = require('expo/package.json');
+            const autolinking = require('expo-modules-autolinking/package.json');
+            console.log('Expo:', expo.version);
+            console.log('Autolinking:', autolinking.version);
+          "
 
       - name: Generate Android native project
         working-directory: mobile
@@ -135,16 +146,41 @@ jobs:
 
           PROPERTIES="mobile/android/gradle.properties"
 
-          sed -i -E \
-            '/^(org\.gradle\.jvmargs|org\.gradle\.parallel|org\.gradle\.workers\.max|kotlin\.compiler\.execution\.strategy)=/d' \
-            "$PROPERTIES"
+          python3 - "$PROPERTIES" <<'PY'
+          import sys
+          from pathlib import Path
 
-          cat >> "$PROPERTIES" <<'EOF'
-          org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8
-          org.gradle.parallel=false
-          org.gradle.workers.max=2
-          kotlin.compiler.execution.strategy=in-process
-          EOF
+          path = Path(sys.argv[1])
+
+          existing = path.read_text() if path.exists() else ""
+
+          managed = {
+              "org.gradle.jvmargs",
+              "org.gradle.parallel",
+              "org.gradle.workers.max",
+              "kotlin.compiler.execution.strategy",
+          }
+
+          lines = [
+              line for line in existing.splitlines()
+              if not any(
+                  line.strip().startswith(key + "=")
+                  for key in managed
+              )
+          ]
+
+          lines.extend([
+              "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8",
+              "org.gradle.parallel=false",
+              "org.gradle.workers.max=2",
+              "kotlin.compiler.execution.strategy=in-process",
+          ])
+
+          path.write_text("\n".join(lines) + "\n")
+          print("Gradle properties configured successfully.")
+          PY
+
+          cat "$PROPERTIES"
 
       - name: Check available storage
         shell: bash
@@ -162,76 +198,9 @@ jobs:
             exit 1
           fi
 
-      # ------------------------------------------
-      # ANDROID EXPO AUTOLINKING VALIDATION
-      # ------------------------------------------
-
-      - name: Validate Expo autolinking dependencies
-        working-directory: mobile
-        shell: bash
-        run: |
-          set -u
-
-          echo "========== NODE VERSION =========="
-          node --version
-          npm --version
-
-          echo "========== DEPENDENCY VERSIONS =========="
-          npm ls expo react-native expo-modules-autolinking --depth=1 || true
-
-          echo "========== EXPO DOCTOR =========="
-          npx expo-doctor || true
-
-          echo "========== AUTOLINKING VERIFY =========="
-          npx expo-modules-autolinking verify --verbose || true
-
-          echo "========== ANDROID AUTOLINKING RESOLUTION =========="
-          npx expo-modules-autolinking resolve --platform android || true
-
-          echo "========== NODE PACKAGE RESOLUTION =========="
-          node -e "console.log(require.resolve('expo/package.json'))"
-          node -e "console.log(require.resolve('expo-modules-autolinking'))"
-
-          echo "========== VALIDATION COMPLETE =========="
-
-      # ------------------------------------------
-      # EXPO INLINE MODULE DIAGNOSTICS
-      # ------------------------------------------
-
-      - name: Diagnose Expo inline modules
-        working-directory: mobile/android
-        env:
-          EXPO_DEBUG: "1"
-          NODE_OPTIONS: "--trace-uncaught"
-          JAVA_TOOL_OPTIONS: "-Xmx4g -XX:MaxMetaspaceSize=1g"
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          echo "========== NODE VERSION =========="
-          node --version
-          npm --version
-
-          echo "========== EXPO AUTOLINKING PACKAGE =========="
-          npm ls expo-modules-autolinking expo --depth=1
-
-          echo "========== GRADLE INLINE MODULE DIAGNOSTIC =========="
-
-          chmod +x gradlew
-
-          ./gradlew \
-            :expo:generateInlineModules \
-            --no-daemon \
-            --stacktrace \
-            --info \
-            --console=plain \
-            --max-workers=2 \
-            -Dorg.gradle.parallel=false \
-            -Pkotlin.compiler.execution.strategy=in-process
-
-      # ------------------------------------------
+      # ==========================================
       # PRODUCTION SIGNING
-      # ------------------------------------------
+      # ==========================================
 
       - name: Download encrypted signing artifact
         uses: actions/download-artifact@v4
@@ -291,15 +260,14 @@ jobs:
 
           echo "Production signing identity verified."
 
-      # ------------------------------------------
-      # ANDROID RELEASE
-      # ------------------------------------------
+      # ==========================================
+      # ANDROID RELEASE BUILD
+      # ==========================================
 
       - name: Build production APK and AAB
         working-directory: mobile/android
         env:
           JAVA_TOOL_OPTIONS: "-Xmx4g -XX:MaxMetaspaceSize=1g"
-          EXPO_DEBUG: "1"
           NODE_OPTIONS: "--trace-uncaught"
         shell: bash
         run: |
@@ -312,7 +280,6 @@ jobs:
           ./gradlew \
             --no-daemon \
             --stacktrace \
-            --info \
             --console=plain \
             --max-workers=2 \
             -Dorg.gradle.parallel=false \
