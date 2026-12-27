@@ -33,6 +33,29 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # --------------------------------------------------
+      # RUNNER STORAGE MANAGEMENT
+      # --------------------------------------------------
+
+      - name: Free unnecessary runner storage
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "Disk space before cleanup:"
+          df -h /
+
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /opt/ghc
+          sudo rm -rf /usr/local/share/powershell
+
+          sudo apt-get clean
+
+          docker system prune -af || true
+
+          echo "Disk space after cleanup:"
+          df -h /
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -58,7 +81,11 @@ jobs:
           test -n "$UTVL_UPLOAD_STORE_PASSWORD"
           test -n "$UTVL_UPLOAD_KEY_PASSWORD"
 
-          echo "Project and secrets validated."
+          echo "Project and production secrets validated."
+
+      # --------------------------------------------------
+      # ANDROID SDK
+      # --------------------------------------------------
 
       - name: Configure Android SDK
         shell: bash
@@ -67,8 +94,11 @@ jobs:
 
           test -n "${ANDROID_HOME:-}"
 
-          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" \
-            -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1)"
+          SDKMANAGER="$(
+            find "$ANDROID_HOME/cmdline-tools" \
+              -type f -name sdkmanager 2>/dev/null \
+              | sort -V | tail -n 1
+          )"
 
           if [ -z "$SDKMANAGER" ]; then
             echo "::error::Android SDK command-line tools not found."
@@ -82,15 +112,52 @@ jobs:
             "platforms;android-35" \
             "build-tools;35.0.0"
 
+          test -x "$ANDROID_HOME/platform-tools/adb"
           test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
+
+          # Emulator images are unnecessary for this release build.
+          sudo rm -rf "$ANDROID_HOME/system-images"
+          sudo rm -rf "$ANDROID_HOME/emulator"
+
+          # Retain the Android 35 platform.
+          for dir in "$ANDROID_HOME"/platforms/android-*; do
+            [ -d "$dir" ] || continue
+            [ "$dir" = "$ANDROID_HOME/platforms/android-35" ] || \
+              sudo rm -rf "$dir"
+          done
+
+          # Retain the required build-tools version.
+          for dir in "$ANDROID_HOME"/build-tools/*; do
+            [ -d "$dir" ] || continue
+            [ "$dir" = "$ANDROID_HOME/build-tools/35.0.0" ] || \
+              sudo rm -rf "$dir"
+          done
+
+          echo "Android SDK configured."
+          df -h /
+
+      # --------------------------------------------------
+      # NODE DEPENDENCIES
+      # --------------------------------------------------
 
       - name: Install dependencies
         working-directory: mobile
-        run: npm ci
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+
+          npm cache clean --force
+
+          echo "Dependencies installed."
+          df -h /
 
       - name: Validate Expo configuration
         working-directory: mobile
         run: npx expo config --type public
+
+      # --------------------------------------------------
+      # NATIVE PROJECT GENERATION
+      # --------------------------------------------------
 
       - name: Generate Android native project
         working-directory: mobile
@@ -101,6 +168,9 @@ jobs:
             --platform android \
             --no-install \
             --non-interactive
+
+          echo "Android native project generated."
+          df -h /
 
       - name: Validate Gradle project
         shell: bash
@@ -115,21 +185,55 @@ jobs:
 
           echo "Gradle project validated."
 
+      # --------------------------------------------------
+      # GRADLE STABILITY
+      # --------------------------------------------------
+
       - name: Configure Gradle build environment
         shell: bash
         run: |
           set -euo pipefail
 
-          cat >> mobile/android/gradle.properties <<'EOF'
+          PROPERTIES="mobile/android/gradle.properties"
 
-          # UT-VL production build stability
+          # Replace existing declarations instead of appending duplicates.
+          sed -i -E \
+            '/^(org\.gradle\.jvmargs|org\.gradle\.parallel|org\.gradle\.workers\.max|kotlin\.compiler\.execution\.strategy)=/d' \
+            "$PROPERTIES"
+
+          cat >> "$PROPERTIES" <<'EOF'
+
+          # UT-VL production build configuration
           org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8
           org.gradle.parallel=false
           org.gradle.workers.max=2
           kotlin.compiler.execution.strategy=in-process
           EOF
 
-          echo "Gradle build environment configured."
+          echo "Gradle configuration:"
+          tail -n 8 "$PROPERTIES"
+
+      - name: Check available build storage
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          df -h /
+
+          AVAILABLE_GB="$(
+            df -BG --output=avail / | tail -n 1 | tr -dc '0-9'
+          )"
+
+          if [ "$AVAILABLE_GB" -lt 4 ]; then
+            echo "::error::Less than 4 GB of free storage remains."
+            exit 1
+          fi
+
+          echo "Sufficient initial build storage available."
+
+      # --------------------------------------------------
+      # PRODUCTION SIGNING
+      # --------------------------------------------------
 
       - name: Download production signing artifact
         uses: actions/download-artifact@v4
@@ -147,7 +251,7 @@ jobs:
 
           test -s signing-artifact/utvl-upload.p12.enc
 
-          echo "Encrypted keystore found."
+          echo "Encrypted production keystore found."
 
       - name: Decrypt production keystore
         shell: bash
@@ -166,7 +270,7 @@ jobs:
 
           test -s mobile/android/app/utvl-upload.p12
 
-          echo "Keystore decrypted."
+          echo "Production keystore decrypted."
 
       - name: Validate production signing identity
         shell: bash
@@ -194,18 +298,23 @@ jobs:
           fi
 
           if [ "$ACTUAL_SHA256" != "$EXPECTED_SIGNING_SHA256" ]; then
-            echo "::error::Signing certificate mismatch."
+            echo "::error::Production signing fingerprint mismatch."
             exit 1
           fi
 
           echo "Production signing identity verified."
 
+      # --------------------------------------------------
+      # PRODUCTION BUILD
+      # --------------------------------------------------
+
       - name: Build production APK and AAB
         working-directory: mobile/android
-        env:
-          JAVA_TOOL_OPTIONS: "-Xmx4g -XX:MaxMetaspaceSize=1g"
         run: |
           set -euo pipefail
+
+          echo "Starting UT-VL production Android build."
+          df -h /
 
           ./gradlew \
             --no-daemon \
@@ -216,6 +325,13 @@ jobs:
             clean \
             assembleRelease \
             bundleRelease
+
+          echo "Gradle build completed."
+          df -h /
+
+      # --------------------------------------------------
+      # ARTIFACT VALIDATION
+      # --------------------------------------------------
 
       - name: Validate release artifacts
         shell: bash
@@ -228,11 +344,17 @@ jobs:
           test -s "$APK"
           test -s "$AAB"
 
-          echo "APK:"
+          echo "APK size:"
           du -h "$APK"
 
-          echo "AAB:"
+          echo "AAB size:"
           du -h "$AAB"
+
+          echo "Both production artifacts exist."
+
+      # --------------------------------------------------
+      # APK SIGNATURE VERIFICATION
+      # --------------------------------------------------
 
       - name: Verify APK signature
         shell: bash
@@ -260,6 +382,10 @@ jobs:
 
           echo "APK signature verified."
 
+      # --------------------------------------------------
+      # AAB SIGNATURE VERIFICATION
+      # --------------------------------------------------
+
       - name: Verify AAB signature
         shell: bash
         run: |
@@ -284,6 +410,10 @@ jobs:
 
           echo "AAB signature verified."
 
+      # --------------------------------------------------
+      # PRODUCTION ARTIFACT UPLOAD
+      # --------------------------------------------------
+
       - name: Upload production APK and AAB
         uses: actions/upload-artifact@v4
         with:
@@ -293,3 +423,10 @@ jobs:
             mobile/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 30
+
+      - name: Final disk report
+        if: always()
+        shell: bash
+        run: |
+          echo "Final runner storage report:"
+          df -h /
