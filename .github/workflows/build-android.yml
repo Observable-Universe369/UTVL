@@ -5,6 +5,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: utvl-cross-platform-${{ github.ref }}
@@ -13,7 +14,7 @@ concurrency:
 jobs:
 
   # ==========================================
-  # ANDROID BUILD
+  # ANDROID PRODUCTION BUILD
   # ==========================================
 
   android:
@@ -38,11 +39,19 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Free runner storage
+        shell: bash
         run: |
+          set -euo pipefail
+
+          df -h /
+
           sudo rm -rf /usr/share/dotnet
           sudo rm -rf /opt/ghc
           sudo rm -rf /usr/local/share/powershell
           sudo apt-get clean
+
+          docker system prune -af || true
+
           df -h /
 
       - name: Setup Node
@@ -56,11 +65,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Validate secrets
+      - name: Validate project and secrets
+        shell: bash
         run: |
           set -euo pipefail
+
           test -f mobile/package.json
           test -f mobile/package-lock.json
+
           test -n "$EXPO_PUBLIC_SUPABASE_URL"
           test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
           test -n "$ENCRYPTION_PASSWORD"
@@ -71,11 +83,11 @@ jobs:
         working-directory: mobile
         run: npm ci --no-audit --no-fund
 
-      - name: Validate Expo
+      - name: Validate Expo configuration
         working-directory: mobile
         run: npx expo config --type public
 
-      - name: Generate Android project
+      - name: Generate Android native project
         working-directory: mobile
         run: |
           npx expo prebuild \
@@ -84,23 +96,48 @@ jobs:
             --non-interactive
 
       - name: Configure Android SDK
+        shell: bash
         run: |
           set -euo pipefail
-          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" \
-            -type f -name sdkmanager | sort -V | tail -n 1)"
+
+          test -n "${ANDROID_HOME:-}"
+
+          SDKMANAGER="$(
+            find "$ANDROID_HOME/cmdline-tools" \
+              -type f -name sdkmanager 2>/dev/null \
+              | sort -V | tail -n 1
+          )"
+
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::Android SDK manager not found."
+            exit 1
+          fi
+
           yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+
           "$SDKMANAGER" \
             "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0"
 
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
+
+          sudo rm -rf "$ANDROID_HOME/system-images"
+          sudo rm -rf "$ANDROID_HOME/emulator"
+
+          df -h /
+
       - name: Configure Gradle
+        shell: bash
         run: |
           set -euo pipefail
+
           PROPERTIES="mobile/android/gradle.properties"
+
           sed -i -E \
             '/^(org\.gradle\.jvmargs|org\.gradle\.parallel|org\.gradle\.workers\.max|kotlin\.compiler\.execution\.strategy)=/d' \
             "$PROPERTIES"
+
           cat >> "$PROPERTIES" <<'EOF'
           org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8
           org.gradle.parallel=false
@@ -108,7 +145,27 @@ jobs:
           kotlin.compiler.execution.strategy=in-process
           EOF
 
-      - name: Download signing key
+      - name: Check available storage
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          df -h /
+
+          AVAILABLE_GB="$(
+            df -BG --output=avail / | tail -n 1 | tr -dc '0-9'
+          )"
+
+          if [ "$AVAILABLE_GB" -lt 4 ]; then
+            echo "::error::Insufficient build storage."
+            exit 1
+          fi
+
+      # ------------------------------------------
+      # PRODUCTION SIGNING
+      # ------------------------------------------
+
+      - name: Download encrypted signing artifact
         uses: actions/download-artifact@v4
         with:
           name: UT-VL-Encrypted-Upload-Key
@@ -117,65 +174,137 @@ jobs:
           github-token: ${{ github.token }}
           path: signing-artifact
 
-      - name: Decrypt signing key
+      - name: Validate encrypted keystore
+        shell: bash
         run: |
           set -euo pipefail
+          test -s signing-artifact/utvl-upload.p12.enc
+
+      - name: Decrypt production keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+
           mkdir -p mobile/android/app
-          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
+
+          openssl enc -d \
+            -aes-256-cbc \
+            -pbkdf2 \
+            -iter 600000 \
             -in signing-artifact/utvl-upload.p12.enc \
             -out mobile/android/app/utvl-upload.p12 \
             -pass env:ENCRYPTION_PASSWORD
 
-      - name: Verify signing identity
+          test -s mobile/android/app/utvl-upload.p12
+
+      - name: Verify production signing identity
+        shell: bash
         run: |
           set -euo pipefail
-          keytool -list -v -storetype PKCS12 \
+
+          keytool -list -v \
+            -storetype PKCS12 \
             -keystore mobile/android/app/utvl-upload.p12 \
             -storepass "$UTVL_UPLOAD_STORE_PASSWORD" \
-            -alias utvl-upload > signing-identity.txt
+            -alias utvl-upload \
+            > signing-identity.txt
 
           ACTUAL="$(
-            sed -n 's/^[[:space:]]*SHA256: //p' signing-identity.txt |
-            head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]'
+            sed -n 's/^[[:space:]]*SHA256: //p' signing-identity.txt \
+              | head -n 1 \
+              | tr -d ':' \
+              | tr '[:upper:]' '[:lower:]'
           )"
 
-          test "$ACTUAL" = "$EXPECTED_SIGNING_SHA256"
+          if [ "$ACTUAL" != "$EXPECTED_SIGNING_SHA256" ]; then
+            echo "::error::Signing certificate mismatch."
+            exit 1
+          fi
 
-      - name: Build APK and AAB
+          echo "Production signing identity verified."
+
+      # ------------------------------------------
+      # ANDROID RELEASE
+      # ------------------------------------------
+
+      - name: Build production APK and AAB
         working-directory: mobile/android
         env:
           JAVA_TOOL_OPTIONS: "-Xmx4g -XX:MaxMetaspaceSize=1g"
+        shell: bash
         run: |
           set -euo pipefail
+
           chmod +x gradlew
+
+          df -h /
+
           ./gradlew \
             --no-daemon \
             --stacktrace \
             --max-workers=2 \
-            clean assembleRelease bundleRelease
+            -Dorg.gradle.parallel=false \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            clean \
+            assembleRelease \
+            bundleRelease
 
-      - name: Validate APK and AAB
+          df -h /
+
+      - name: Validate Android artifacts
+        shell: bash
         run: |
           set -euo pipefail
+
           APK="mobile/android/app/build/outputs/apk/release/app-release.apk"
           AAB="mobile/android/app/build/outputs/bundle/release/app-release.aab"
+
           test -s "$APK"
           test -s "$AAB"
 
+          du -h "$APK" "$AAB"
+
       - name: Verify APK signature
+        shell: bash
         run: |
           set -euo pipefail
+
           APK="mobile/android/app/build/outputs/apk/release/app-release.apk"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" \
+            verify --verbose "$APK"
+
           ACTUAL="$(
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" \
-              verify --print-certs "$APK" |
-            sed -n 's/.*certificate SHA-256 digest: //p' |
-            head -n 1 | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]'
+              verify --print-certs "$APK" \
+              | sed -n 's/.*certificate SHA-256 digest: //p' \
+              | head -n 1 \
+              | tr -d '[:space:]' \
+              | tr '[:upper:]' '[:lower:]'
           )"
+
           test "$ACTUAL" = "$EXPECTED_SIGNING_SHA256"
 
-      - name: Upload Android release
+      - name: Verify AAB signature
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          AAB="mobile/android/app/build/outputs/bundle/release/app-release.aab"
+
+          jarsigner -verify -certs "$AAB"
+
+          ACTUAL="$(
+            keytool -printcert -jarfile "$AAB" \
+              | sed -n 's/^[[:space:]]*SHA256: //p' \
+              | head -n 1 \
+              | tr -d ':' \
+              | tr '[:upper:]' '[:lower:]'
+          )"
+
+          test "$ACTUAL" = "$EXPECTED_SIGNING_SHA256"
+
+      - name: Upload Android production artifacts
         uses: actions/upload-artifact@v4
         with:
           name: UT-VL-Android-Production
@@ -185,12 +314,16 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Android final storage report
+        if: always()
+        run: df -h /
+
   # ==========================================
-  # IOS BUILD
+  # IOS SIMULATOR BUILD
   # ==========================================
 
   ios:
-    name: UT-VL iOS Simulator Build
+    name: UT-VL iOS Simulator
     runs-on: macos-15
     timeout-minutes: 160
 
@@ -209,9 +342,17 @@ jobs:
         with:
           node-version: '22.13.0'
 
-      - name: Validate project
+      - name: Setup Xcode
         run: |
           set -euo pipefail
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Validate project
+        shell: bash
+        run: |
+          set -euo pipefail
+
           test -f mobile/package.json
           test -f mobile/package-lock.json
 
@@ -235,18 +376,75 @@ jobs:
             --no-install \
             --non-interactive
 
+      - name: Validate iOS native project
+        working-directory: mobile
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test -d ios
+
+          find ios -maxdepth 2 \
+            \( -name '*.xcodeproj' -o -name '*.xcworkspace' \) \
+            -print
+
       - name: Install CocoaPods
         working-directory: mobile/ios
         run: pod install
 
+      - name: Discover Xcode workspace and scheme
+        working-directory: mobile/ios
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          WORKSPACE="$(
+            find . -maxdepth 1 -type d \
+              -name '*.xcworkspace' \
+              -print -quit
+          )"
+
+          if [ -z "$WORKSPACE" ]; then
+            echo "::error::Xcode workspace not found."
+            exit 1
+          fi
+
+          echo "IOS_WORKSPACE=$WORKSPACE" >> "$GITHUB_ENV"
+
+          xcodebuild -list -json \
+            -workspace "$WORKSPACE" > schemes.json
+
+          SCHEME="$(
+            python3 -c '
+          import json
+          with open("schemes.json") as f:
+              data = json.load(f)
+          schemes = data.get("workspace", {}).get("schemes", [])
+          if not schemes:
+              raise SystemExit("No Xcode schemes found")
+          print(schemes[0])
+          '
+          )"
+
+          if [ -z "$SCHEME" ]; then
+            echo "::error::No Xcode scheme found."
+            exit 1
+          fi
+
+          echo "IOS_SCHEME=$SCHEME" >> "$GITHUB_ENV"
+
+          echo "Workspace: $WORKSPACE"
+          echo "Scheme: $SCHEME"
+
       - name: Build iOS Simulator application
         working-directory: mobile/ios
+        shell: bash
         run: |
           set -euo pipefail
 
           xcodebuild \
-            -workspace utvlmobilegenerated.xcworkspace \
-            -scheme utvlmobilegenerated \
+            -workspace "$IOS_WORKSPACE" \
+            -scheme "$IOS_SCHEME" \
             -configuration Release \
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
@@ -254,10 +452,43 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
-      - name: Upload iOS Simulator application
+      - name: Validate and package iOS application
+        working-directory: mobile/ios
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APP="$(
+            find build/Build/Products/Release-iphonesimulator \
+              -maxdepth 1 \
+              -type d \
+              -name '*.app' \
+              -print -quit
+          )"
+
+          if [ -z "$APP" ]; then
+            echo "::error::iOS Simulator application not found."
+            exit 1
+          fi
+
+          test -d "$APP"
+
+          ditto -c -k --sequesterRsrc --keepParent \
+            "$APP" \
+            UT-VL-iOS-Simulator.zip
+
+          test -s UT-VL-iOS-Simulator.zip
+
+          du -h UT-VL-iOS-Simulator.zip
+
+      - name: Upload iOS Simulator artifact
         uses: actions/upload-artifact@v4
         with:
           name: UT-VL-iOS-Simulator
-          path: mobile/ios/build/Build/Products/Release-iphonesimulator/*.app
+          path: mobile/ios/UT-VL-iOS-Simulator.zip
           if-no-files-found: error
           retention-days: 30
+
+      - name: iOS final storage report
+        if: always()
+        run: df -h /
