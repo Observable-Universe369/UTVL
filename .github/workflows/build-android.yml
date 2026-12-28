@@ -1,574 +1,564 @@
+
 name: UT-VL Cross-Platform Production Builds
 
 on:
-workflow_dispatch:
+  workflow_dispatch:
 
 permissions:
-contents: read
-actions: read
+  contents: read
+  actions: read
 
 concurrency:
-group: utvl-cross-platform-${{ github.ref }}
-cancel-in-progress: false
+  group: utvl-cross-platform-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
 
-==========================================
-
-ANDROID PRODUCTION BUILD
-
-==========================================
-
-android:
-name: UT-VL Android Production
-runs-on: ubuntu-24.04
-timeout-minutes: 240
-
-env:
-  EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-  EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-  EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-  EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
-
-  ENCRYPTION_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
-  UTVL_UPLOAD_STORE_PASSWORD: ${{ secrets.UTVL_UPLOAD_STORE_PASSWORD }}
-  UTVL_UPLOAD_KEY_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
-
-  EXPECTED_SIGNING_SHA256: "69ea2d37b5bc663ae481d8fc4f6fa68e1da5583f1bb20a9adf28a6d1f0f9e23c"
-
-steps:
-
-  - name: Checkout
-    uses: actions/checkout@v4
-
-  - name: Free runner storage
-    shell: bash
-    run: |
-      set -euo pipefail
-
-      df -h /
-
-      sudo rm -rf /usr/share/dotnet
-      sudo rm -rf /opt/ghc
-      sudo rm -rf /usr/local/share/powershell
-      sudo apt-get clean
-
-      docker system prune -af || true
-
-      df -h /
-
-  - name: Setup Node
-    uses: actions/setup-node@v4
-    with:
-      node-version: '22.13.0'
-
-  - name: Setup Java
-    uses: actions/setup-java@v5
-    with:
-      distribution: temurin
-      java-version: '17'
-
-  - name: Validate project and secrets
-    shell: bash
-    run: |
-      set -euo pipefail
-
-      test -f mobile/package.json
-      test -f mobile/package-lock.json
-
-      test -n "$EXPO_PUBLIC_SUPABASE_URL"
-      test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
-      test -n "$ENCRYPTION_PASSWORD"
-      test -n "$UTVL_UPLOAD_STORE_PASSWORD"
-      test -n "$UTVL_UPLOAD_KEY_PASSWORD"
-      test -n "$EXPECTED_SIGNING_SHA256"
-
-  - name: Install dependencies
-    working-directory: mobile
-    run: npm ci --no-audit --no-fund
-
-  - name: Validate Expo configuration
-    working-directory: mobile
-    run: npx expo config --type public
-
-  - name: Validate Expo dependencies
-    working-directory: mobile
-    shell: bash
-    run: |
-      set -euo pipefail
-
-      npm ls expo react-native expo-modules-autolinking --depth=1
-
-      node -e "
-        console.log('Expo:', require('expo/package.json').version);
-        console.log('React Native:', require('react-native/package.json').version);
-        console.log('Autolinking:', require('expo-modules-autolinking/package.json').version);
-      "
-
-  - name: Generate Android native project
-    working-directory: mobile
-    run: |
-      npx expo prebuild \
-        --platform android \
-        --no-install \
-        --non-interactive
-
-  - name: Configure Android SDK
-    shell: bash
-    run: |
-      set -euo pipefail
-
-      test -n "${ANDROID_HOME:-}"
-
-      SDKMANAGER="$(
-        find "$ANDROID_HOME/cmdline-tools" \
-          -type f -name sdkmanager 2>/dev/null \
-          | sort -V | tail -n 1
-      )"
-
-      if [ -z "$SDKMANAGER" ]; then
-        echo "::error::Android SDK manager not found."
-        exit 1
-      fi
-
-      yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
-
-      "$SDKMANAGER" --install \
-        "platform-tools" \
-        "platforms;android-37" \
-        "build-tools;37.0.0" \
-        "ndk;27.1.12297006" \
-        "cmake;3.22.1"
-
-      test -x "$ANDROID_HOME/build-tools/37.0.0/apksigner"
-
-      sudo rm -rf "$ANDROID_HOME/system-images"
-      sudo rm -rf "$ANDROID_HOME/emulator"
-
-      df -h /
-
-  - name: Configure Gradle
-    shell: bash
-    run: |
-      set -euo pipefail
-
-      PROPERTIES="mobile/android/gradle.properties"
-
-      test -f "$PROPERTIES"
-
-      python3 - "$PROPERTIES" <<'PY'
-      import sys
-      from pathlib import Path
-
-      path = Path(sys.argv[1])
-      existing = path.read_text()
-
-      managed = {
-          "org.gradle.jvmargs",
-          "org.gradle.parallel",
-          "org.gradle.workers.max",
-          "kotlin.compiler.execution.strategy",
-          "reactNativeArchitectures",
-      }
-
-      lines = [
-          line for line in existing.splitlines()
-          if not any(
-              line.strip().startswith(key + "=")
-              for key in managed
-          )
-      ]
-
-      lines.extend([
-          "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8",
-          "org.gradle.parallel=false",
-          "org.gradle.workers.max=2",
-          "kotlin.compiler.execution.strategy=in-process",
-          "reactNativeArchitectures=arm64-v8a,armeabi-v7a",
-      ])
-
-      path.write_text("\n".join(lines) + "\n")
-      print("Gradle configured successfully.")
-      PY
-
-      cat "$PROPERTIES"
-
-  - name: Check available storage
-    shell: bash
-    run: |
-      set -euo pipefail
-
-      df -h /
-
-      AVAILABLE_GB="$(
-        df -BG --output=avail / | tail -n 1 | tr -dc '0-9'
-      )"
-
-      if [ "$AVAILABLE_GB" -lt 6 ]; then
-        echo "::error::Insufficient build storage."
-        exit 1
-      fi
-
   # ==========================================
-  # PRODUCTION SIGNING
+  # ANDROID PRODUCTION BUILD
   # ==========================================
 
-  - name: Download encrypted signing artifact
-    uses: actions/download-artifact@v4
-    with:
-      name: UT-VL-Encrypted-Upload-Key
-      repository: ${{ github.repository }}
-      run-id: 49358326487
-      github-token: ${{ github.token }}
-      path: signing-artifact
+  android:
+    name: UT-VL Android Production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
 
-  - name: Validate encrypted keystore
-    shell: bash
-    run: |
-      set -euo pipefail
-
-      test -s signing-artifact/utvl-upload.p12.enc
-
-  - name: Decrypt production keystore
-    shell: bash
-    run: |
-      set -euo pipefail
-
-      mkdir -p mobile/android/app
-
-      openssl enc -d \
-        -aes-256-cbc \
-        -pbkdf2 \
-        -iter 600000 \
-        -in signing-artifact/utvl-upload.p12.enc \
-        -out mobile/android/app/utvl-upload.p12 \
-        -pass env:ENCRYPTION_PASSWORD
-
-      test -s mobile/android/app/utvl-upload.p12
-
-  - name: Verify production signing identity
-    shell: bash
-    run: |
-      set -euo pipefail
-
-      keytool -list -v \
-        -storetype PKCS12 \
-        -keystore mobile/android/app/utvl-upload.p12 \
-        -storepass "$UTVL_UPLOAD_STORE_PASSWORD" \
-        -alias utvl-upload \
-        > signing-identity.txt
-
-      ACTUAL="$(
-        sed -n 's/^[[:space:]]*SHA256: //p' signing-identity.txt \
-          | head -n 1 \
-          | tr -d ':' \
-          | tr '[:upper:]' '[:lower:]'
-      )"
-
-      EXPECTED="$(
-        printf '%s' "$EXPECTED_SIGNING_SHA256" \
-          | tr -d ':' \
-          | tr '[:upper:]' '[:lower:]'
-      )"
-
-      if [ "$ACTUAL" != "$EXPECTED" ]; then
-        echo "::error::Production signing certificate mismatch."
-        exit 1
-      fi
-
-      echo "Production signing identity verified."
-
-  # ==========================================
-  # ANDROID RELEASE BUILD
-  # ==========================================
-
-  - name: Build production APK and AAB
-    working-directory: mobile/android
     env:
-      JAVA_TOOL_OPTIONS: "-Xmx4g -XX:MaxMetaspaceSize=1g"
-      NODE_OPTIONS: "--trace-uncaught"
-    shell: bash
-    run: |
-      set -euo pipefail
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
 
-      chmod +x gradlew
+      ENCRYPTION_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
+      UTVL_UPLOAD_STORE_PASSWORD: ${{ secrets.UTVL_UPLOAD_STORE_PASSWORD }}
+      UTVL_UPLOAD_KEY_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
 
-      df -h /
+      EXPECTED_SIGNING_SHA256: "69ea2d37b5bc663ae481d8fc4f6fa68e1da5583f1bb20a9adf28a6d1f0f9e23c"
 
-      ./gradlew \
-        --no-daemon \
-        --stacktrace \
-        --console=plain \
-        --max-workers=2 \
-        -Dorg.gradle.parallel=false \
-        -Pkotlin.compiler.execution.strategy=in-process \
-        assembleRelease \
-        bundleRelease
+    steps:
 
-      df -h /
+      - name: Checkout
+        uses: actions/checkout@v4
 
-  - name: Validate Android artifacts
-    shell: bash
-    run: |
-      set -euo pipefail
+      - name: Free runner storage
+        shell: bash
+        run: |
+          set -euo pipefail
 
-      APK="mobile/android/app/build/outputs/apk/release/app-release.apk"
-      AAB="mobile/android/app/build/outputs/bundle/release/app-release.aab"
+          df -h /
 
-      test -s "$APK"
-      test -s "$AAB"
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /opt/ghc
+          sudo rm -rf /usr/local/share/powershell
+          sudo apt-get clean
 
-      du -h "$APK" "$AAB"
+          docker system prune -af || true
 
-  - name: Verify APK signature
-    shell: bash
-    run: |
-      set -euo pipefail
+          df -h /
 
-      APK="mobile/android/app/build/outputs/apk/release/app-release.apk"
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.0'
 
-      APKSIGNER="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
 
-      "$APKSIGNER" verify --verbose "$APK"
+      - name: Validate project and secrets
+        shell: bash
+        run: |
+          set -euo pipefail
 
-      ACTUAL="$(
-        "$APKSIGNER" verify --print-certs "$APK" \
-          | sed -n 's/.*certificate SHA-256 digest: //p' \
-          | head -n 1 \
-          | tr -d '[:space:]' \
-          | tr '[:upper:]' '[:lower:]'
-      )"
+          test -f mobile/package.json
+          test -f mobile/package-lock.json
 
-      EXPECTED="$(
-        printf '%s' "$EXPECTED_SIGNING_SHA256" \
-          | tr -d ':' \
-          | tr '[:upper:]' '[:lower:]'
-      )"
+          test -n "$EXPO_PUBLIC_SUPABASE_URL"
+          test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
+          test -n "$ENCRYPTION_PASSWORD"
+          test -n "$UTVL_UPLOAD_STORE_PASSWORD"
+          test -n "$UTVL_UPLOAD_KEY_PASSWORD"
+          test -n "$EXPECTED_SIGNING_SHA256"
 
-      if [ -z "$ACTUAL" ] || [ "$ACTUAL" != "$EXPECTED" ]; then
-        echo "::error::APK signing certificate mismatch."
-        exit 1
-      fi
+      - name: Install dependencies
+        working-directory: mobile
+        run: npm ci --no-audit --no-fund
 
-      echo "APK signature and signing identity verified."
+      - name: Validate Expo configuration
+        working-directory: mobile
+        run: npx expo config --type public
 
-  - name: Verify AAB signature
-    shell: bash
-    run: |
-      set -euo pipefail
+      - name: Validate Expo dependencies
+        working-directory: mobile
+        shell: bash
+        run: |
+          set -euo pipefail
 
-      AAB="mobile/android/app/build/outputs/bundle/release/app-release.aab"
+          npm ls expo react-native expo-modules-autolinking --depth=1
 
-      jarsigner -verify -certs "$AAB"
+          node -e "
+            console.log('Expo:', require('expo/package.json').version);
+            console.log('React Native:', require('react-native/package.json').version);
+            console.log('Autolinking:', require('expo-modules-autolinking/package.json').version);
+          "
 
-      ACTUAL="$(
-        keytool -printcert -jarfile "$AAB" \
-          | sed -n 's/^[[:space:]]*SHA256: //p' \
-          | head -n 1 \
-          | tr -d ':' \
-          | tr '[:upper:]' '[:lower:]'
-      )"
+      - name: Generate Android native project
+        working-directory: mobile
+        run: |
+          npx expo prebuild \
+            --platform android \
+            --no-install \
+            --non-interactive
 
-      EXPECTED="$(
-        printf '%s' "$EXPECTED_SIGNING_SHA256" \
-          | tr -d ':' \
-          | tr '[:upper:]' '[:lower:]'
-      )"
+      - name: Configure Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
 
-      if [ -z "$ACTUAL" ] || [ "$ACTUAL" != "$EXPECTED" ]; then
-        echo "::error::AAB signing certificate mismatch."
-        exit 1
-      fi
+          test -n "${ANDROID_HOME:-}"
 
-      echo "AAB signature and signing identity verified."
+          SDKMANAGER="$(
+            find "$ANDROID_HOME/cmdline-tools" \
+              -type f -name sdkmanager 2>/dev/null \
+              | sort -V | tail -n 1
+          )"
 
-  - name: Upload Android production artifacts
-    uses: actions/upload-artifact@v4
-    with:
-      name: UT-VL-Android-Production
-      path: |
-        mobile/android/app/build/outputs/apk/release/app-release.apk
-        mobile/android/app/build/outputs/bundle/release/app-release.aab
-      if-no-files-found: error
-      retention-days: 30
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::Android SDK manager not found."
+            exit 1
+          fi
 
-  - name: Android final storage report
-    if: always()
-    run: df -h /
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
 
-==========================================
+          "$SDKMANAGER" --install \
+            "platform-tools" \
+            "platforms;android-37" \
+            "build-tools;37.0.0" \
+            "ndk;27.1.12297006" \
+            "cmake;3.22.1"
 
-IOS SIMULATOR BUILD
+          test -x "$ANDROID_HOME/build-tools/37.0.0/apksigner"
 
-==========================================
+          sudo rm -rf "$ANDROID_HOME/system-images"
+          sudo rm -rf "$ANDROID_HOME/emulator"
 
-ios:
-name: UT-VL iOS Simulator
-runs-on: macos-15
-timeout-minutes: 180
+          df -h /
 
-env:
-  EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-  EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-  EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-  EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
+      - name: Configure Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
 
-steps:
+          PROPERTIES="mobile/android/gradle.properties"
 
-  - name: Checkout
-    uses: actions/checkout@v4
+          test -f "$PROPERTIES"
 
-  - name: Setup Node
-    uses: actions/setup-node@v4
-    with:
-      node-version: '22.13.0'
+          python3 - "$PROPERTIES" <<'PY'
+          import sys
+          from pathlib import Path
 
-  - name: Setup Xcode
-    shell: bash
-    run: |
-      set -euo pipefail
+          path = Path(sys.argv[1])
+          existing = path.read_text()
 
-      xcodebuild -version
-      xcodebuild -showsdks
+          managed = {
+              "org.gradle.jvmargs",
+              "org.gradle.parallel",
+              "org.gradle.workers.max",
+              "kotlin.compiler.execution.strategy",
+              "reactNativeArchitectures",
+          }
 
-  - name: Validate project
-    shell: bash
-    run: |
-      set -euo pipefail
+          lines = [
+              line for line in existing.splitlines()
+              if not any(
+                  line.strip().startswith(key + "=")
+                  for key in managed
+              )
+          ]
 
-      test -f mobile/package.json
-      test -f mobile/package-lock.json
+          lines.extend([
+              "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8",
+              "org.gradle.parallel=false",
+              "org.gradle.workers.max=2",
+              "kotlin.compiler.execution.strategy=in-process",
+              "reactNativeArchitectures=arm64-v8a,armeabi-v7a",
+          ])
 
-  - name: Install dependencies
-    working-directory: mobile
-    run: npm ci --no-audit --no-fund
+          path.write_text("\n".join(lines) + "\n")
+          print("Gradle configured successfully.")
+          PY
 
-  - name: Validate Expo configuration
-    working-directory: mobile
-    run: npx expo config --type public
+          cat "$PROPERTIES"
 
-  - name: Validate TypeScript
-    working-directory: mobile
-    run: npm run typecheck
+      - name: Check available storage
+        shell: bash
+        run: |
+          set -euo pipefail
 
-  - name: Generate iOS native project
-    working-directory: mobile
-    run: |
-      npx expo prebuild \
-        --platform ios \
-        --no-install \
-        --non-interactive
+          df -h /
 
-  - name: Validate iOS native project
-    working-directory: mobile
-    shell: bash
-    run: |
-      set -euo pipefail
+          AVAILABLE_GB="$(
+            df -BG --output=avail / | tail -n 1 | tr -dc '0-9'
+          )"
 
-      test -d ios
+          if [ "$AVAILABLE_GB" -lt 6 ]; then
+            echo "::error::Insufficient build storage."
+            exit 1
+          fi
 
-      find ios -maxdepth 2 \
-        \( -name '*.xcodeproj' -o -name '*.xcworkspace' \) \
-        -print
+      # ==========================================
+      # PRODUCTION SIGNING
+      # ==========================================
 
-      if ! find ios -maxdepth 2 \
-        \( -name '*.xcodeproj' -o -name '*.xcworkspace' \) \
-        -print -quit | grep -q .; then
-        echo "::error::No Xcode project or workspace found."
-        exit 1
-      fi
+      - name: Download encrypted signing artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: UT-VL-Encrypted-Upload-Key
+          repository: ${{ github.repository }}
+          run-id: 49358326487
+          github-token: ${{ github.token }}
+          path: signing-artifact
 
-  - name: Install CocoaPods
-    working-directory: mobile/ios
-    run: pod install
+      - name: Validate encrypted keystore
+        shell: bash
+        run: |
+          set -euo pipefail
 
-  - name: Discover Xcode workspace and scheme
-    working-directory: mobile/ios
-    shell: bash
-    run: |
-      set -euo pipefail
+          test -s signing-artifact/utvl-upload.p12.enc
 
-      WORKSPACE="$(
-        find . -maxdepth 1 -type d \
-          -name '*.xcworkspace' \
-          -print -quit
-      )"
+      - name: Decrypt production keystore
+        shell: bash
+        run: |
+          set -euo pipefail
 
-      if [ -z "$WORKSPACE" ]; then
-        echo "::error::Xcode workspace not found."
-        exit 1
-      fi
+          mkdir -p mobile/android/app
 
-      echo "IOS_WORKSPACE=$WORKSPACE" >> "$GITHUB_ENV"
+          openssl enc -d \
+            -aes-256-cbc \
+            -pbkdf2 \
+            -iter 600000 \
+            -in signing-artifact/utvl-upload.p12.enc \
+            -out mobile/android/app/utvl-upload.p12 \
+            -pass env:ENCRYPTION_PASSWORD
 
-      xcodebuild -list -json \
-        -workspace "$WORKSPACE" > schemes.json
+          test -s mobile/android/app/utvl-upload.p12
 
-      SCHEME="$(
-        python3 -c '
-      import json
-      with open("schemes.json") as f:
-          data = json.load(f)
-      schemes = data.get("workspace", {}).get("schemes", [])
-      if not schemes:
-          raise SystemExit("No Xcode schemes found")
-      print(schemes[0])
-      '
-      )"
+      - name: Verify production signing identity
+        shell: bash
+        run: |
+          set -euo pipefail
 
-      if [ -z "$SCHEME" ]; then
-        echo "::error::No Xcode scheme found."
-        exit 1
-      fi
+          keytool -list -v \
+            -storetype PKCS12 \
+            -keystore mobile/android/app/utvl-upload.p12 \
+            -storepass "$UTVL_UPLOAD_STORE_PASSWORD" \
+            -alias utvl-upload \
+            > signing-identity.txt
 
-      echo "IOS_SCHEME=$SCHEME" >> "$GITHUB_ENV"
+          ACTUAL="$(
+            sed -n 's/^[[:space:]]*SHA256: //p' signing-identity.txt \
+              | head -n 1 \
+              | tr -d ':' \
+              | tr '[:upper:]' '[:lower:]'
+          )"
 
-      echo "Workspace: $WORKSPACE"
-      echo "Scheme: $SCHEME"
+          EXPECTED="$(
+            printf '%s' "$EXPECTED_SIGNING_SHA256" \
+              | tr -d ':' \
+              | tr '[:upper:]' '[:lower:]'
+          )"
 
-  - name: Build iOS Simulator application
-    working-directory: mobile/ios
-    shell: bash
-    run: |
-      set -euo pipefail
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::Production signing certificate mismatch."
+            exit 1
+          fi
 
-      xcodebuild \
-        -workspace "$IOS_WORKSPACE" \
-        -scheme "$IOS_SCHEME" \
-        -configuration Release \
-        -sdk iphonesimulator \
-        -destination 'generic/platform=iOS Simulator' \
-        -derivedDataPath "$PWD/build" \
-        CODE_SIGNING_ALLOWED=NO \
-        build
+          echo "Production signing identity verified."
 
-  - name: Validate iOS build products
-    working-directory: mobile/ios
-    shell: bash
-    run: |
-      set -euo pipefail
+      # ==========================================
+      # ANDROID RELEASE BUILD
+      # ==========================================
 
-      APP_COUNT="$(
-        find build/Build/Products \
-          -type d -name '*.app' | wc -l
-      )"
+      - name: Build production APK and AAB
+        working-directory: mobile/android
+        env:
+          JAVA_TOOL_OPTIONS: "-Xmx4g -XX:MaxMetaspaceSize=1g"
+          NODE_OPTIONS: "--trace-uncaught"
+        shell: bash
+        run: |
+          set -euo pipefail
 
-      if [ "$APP_COUNT" -lt 1 ]; then
-        echo "::error::iOS simulator application was not generated."
-        exit 1
-      fi
+          chmod +x gradlew
 
-      find build/Build/Products \
-        -type d -name '*.app' -print
+          df -h /
 
-  - name: Upload iOS simulator artifact
-    uses: actions/upload-artifact@v4
-    with:
-      name: UT-VL-iOS-Simulator
-      path: mobile/ios/build/Build/Products/**/*.app
-      if-no-files-found: error
-      retention-days: 30
+          ./gradlew \
+            --no-daemon \
+            --stacktrace \
+            --console=plain \
+            --max-workers=2 \
+            -Dorg.gradle.parallel=false \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            assembleRelease \
+            bundleRelease
 
-  - name: iOS final storage report
-    if: always()
-    run: df -h /
+          df -h /
+
+      - name: Validate Android artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APK="mobile/android/app/build/outputs/apk/release/app-release.apk"
+          AAB="mobile/android/app/build/outputs/bundle/release/app-release.aab"
+
+          test -s "$APK"
+          test -s "$AAB"
+
+          du -h "$APK" "$AAB"
+
+      - name: Verify APK signature
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APK="mobile/android/app/build/outputs/apk/release/app-release.apk"
+
+          APKSIGNER="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+
+          "$APKSIGNER" verify --verbose "$APK"
+
+          ACTUAL="$(
+            "$APKSIGNER" verify --print-certs "$APK" \
+              | sed -n 's/.*certificate SHA-256 digest: //p' \
+              | head -n 1 \
+              | tr -d '[:space:]' \
+              | tr '[:upper:]' '[:lower:]'
+          )"
+
+          EXPECTED="$(
+            printf '%s' "$EXPECTED_SIGNING_SHA256" \
+              | tr -d ':' \
+              | tr '[:upper:]' '[:lower:]'
+          )"
+
+          if [ -z "$ACTUAL" ] || [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::APK signing certificate mismatch."
+            exit 1
+          fi
+
+          echo "APK signature and signing identity verified."
+
+      - name: Verify AAB signature
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          AAB="mobile/android/app/build/outputs/bundle/release/app-release.aab"
+
+          jarsigner -verify -certs "$AAB"
+
+          ACTUAL="$(
+            keytool -printcert -jarfile "$AAB" \
+              | sed -n 's/^[[:space:]]*SHA256: //p' \
+              | head -n 1 \
+              | tr -d ':' \
+              | tr '[:upper:]' '[:lower:]'
+          )"
+
+          EXPECTED="$(
+            printf '%s' "$EXPECTED_SIGNING_SHA256" \
+              | tr -d ':' \
+              | tr '[:upper:]' '[:lower:]'
+          )"
+
+          if [ -z "$ACTUAL" ] || [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::AAB signing certificate mismatch."
+            exit 1
+          fi
+
+          echo "AAB signature and signing identity verified."
+
+      - name: Upload Android production artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: UT-VL-Android-Production
+          path: |
+            mobile/android/app/build/outputs/apk/release/app-release.apk
+            mobile/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Android final storage report
+        if: always()
+        run: df -h /
+
+  # ==========================================
+  # IOS SIMULATOR BUILD
+  # ==========================================
+
+  ios:
+    name: UT-VL iOS Simulator
+    runs-on: macos-15
+    timeout-minutes: 180
+
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
+
+    steps:
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.0'
+
+      - name: Setup Xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Validate project
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test -f mobile/package.json
+          test -f mobile/package-lock.json
+
+      - name: Install dependencies
+        working-directory: mobile
+        run: npm ci --no-audit --no-fund
+
+      - name: Validate Expo configuration
+        working-directory: mobile
+        run: npx expo config --type public
+
+      - name: Validate TypeScript
+        working-directory: mobile
+        run: npm run typecheck
+
+      - name: Generate iOS native project
+        working-directory: mobile
+        run: |
+          npx expo prebuild \
+            --platform ios \
+            --no-install \
+            --non-interactive
+
+      - name: Validate iOS native project
+        working-directory: mobile
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test -d ios
+
+          find ios -maxdepth 2 \
+            \( -name '*.xcodeproj' -o -name '*.xcworkspace' \) \
+            -print
+
+      - name: Install CocoaPods
+        working-directory: mobile/ios
+        run: pod install
+
+      - name: Discover Xcode workspace and scheme
+        working-directory: mobile/ios
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          WORKSPACE="$(
+            find . -maxdepth 1 -type d \
+              -name '*.xcworkspace' \
+              -print -quit
+          )"
+
+          if [ -z "$WORKSPACE" ]; then
+            echo "::error::Xcode workspace not found."
+            exit 1
+          fi
+
+          echo "IOS_WORKSPACE=$WORKSPACE" >> "$GITHUB_ENV"
+
+          xcodebuild -list -json \
+            -workspace "$WORKSPACE" > schemes.json
+
+          SCHEME="$(
+            python3 -c '
+          import json
+          with open("schemes.json") as f:
+              data = json.load(f)
+          schemes = data.get("workspace", {}).get("schemes", [])
+          if not schemes:
+              raise SystemExit("No Xcode schemes found")
+          print(schemes[0])
+          '
+          )"
+
+          if [ -z "$SCHEME" ]; then
+            echo "::error::No Xcode scheme found."
+            exit 1
+          fi
+
+          echo "IOS_SCHEME=$SCHEME" >> "$GITHUB_ENV"
+
+          echo "Workspace: $WORKSPACE"
+          echo "Scheme: $SCHEME"
+
+      - name: Build iOS Simulator application
+        working-directory: mobile/ios
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          xcodebuild \
+            -workspace "$IOS_WORKSPACE" \
+            -scheme "$IOS_SCHEME" \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Validate iOS build products
+        working-directory: mobile/ios
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APP_COUNT="$(
+            find build/Build/Products \
+              -type d -name '*.app' | wc -l
+          )"
+
+          if [ "$APP_COUNT" -lt 1 ]; then
+            echo "::error::iOS simulator application was not generated."
+            exit 1
+          fi
+
+          find build/Build/Products \
+            -type d -name '*.app' -print
+
+      - name: Upload iOS simulator artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: UT-VL-iOS-Simulator
+          path: mobile/ios/build/Build/Products/**/*.app
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: iOS final storage report
+        if: always()
+        run: df -h /
