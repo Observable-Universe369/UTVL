@@ -15,7 +15,7 @@ concurrency:
 jobs:
 
   # ==========================================
-  # ANDROID PRODUCTION BUILD
+  # ANDROID PRODUCTION APK + AAB
   # ==========================================
 
   android:
@@ -82,6 +82,9 @@ jobs:
           test -n "$UTVL_UPLOAD_KEY_PASSWORD"
           test -n "$EXPECTED_SIGNING_SHA256"
 
+          java -version
+          node --version
+
       - name: Install dependencies
         working-directory: mobile
         run: npm ci --no-audit --no-fund
@@ -112,6 +115,10 @@ jobs:
             --no-install \
             --non-interactive
 
+      # ==========================================
+      # ANDROID SDK CONFIGURATION
+      # ==========================================
+
       - name: Configure Android SDK
         shell: bash
         run: |
@@ -119,32 +126,101 @@ jobs:
 
           test -n "${ANDROID_HOME:-}"
 
-          SDKMANAGER="$(
-            find "$ANDROID_HOME/cmdline-tools" \
-              -type f -name sdkmanager 2>/dev/null \
-              | sort -V | tail -n 1
-          )"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
 
-          if [ -z "$SDKMANAGER" ]; then
-            echo "::error::Android SDK manager not found."
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" \
+              -type f -name sdkmanager -print -quit)"
+          fi
+
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+            echo "::error::Android SDK manager unavailable."
             exit 1
           fi
 
+          echo "Accepting Android SDK licences..."
+
           yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
 
-          "$SDKMANAGER" --install \
-            "platform-tools" \
-            "platforms;android-37" \
-            "build-tools;37.0.0" \
-            "ndk;27.1.12297006" \
-            "cmake;3.22.1"
+          echo "Detecting Expo-generated Android SDK versions..."
 
-          test -x "$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          python3 <<'PY'
+          import re
+          from pathlib import Path
+
+          properties = Path("mobile/android/gradle.properties")
+          build_file = Path("mobile/android/build.gradle")
+
+          prop = properties.read_text() if properties.exists() else ""
+          gradle = build_file.read_text() if build_file.exists() else ""
+
+          def get_value(key, default=None):
+              match = re.search(
+                  rf"(?m)^\s*{re.escape(key)}\s*=\s*([^\s]+)",
+                  prop
+              )
+              if match:
+                  return match.group(1).strip("'\"")
+
+              match = re.search(
+                  rf"\b{re.escape(key)}\s*=\s*(?:Integer\.parseInt\()?\s*['\"]?(\d+(?:\.\d+)*)",
+                  gradle
+              )
+              if match:
+                  return match.group(1)
+
+              return default
+
+          compile_sdk = get_value("android.compileSdkVersion", "36")
+          build_tools = get_value("android.buildToolsVersion")
+
+          if not compile_sdk.isdigit():
+              raise SystemExit("Invalid compileSdkVersion")
+
+          if build_tools and not re.fullmatch(r"\d+\.\d+\.\d+", build_tools):
+              raise SystemExit("Invalid buildToolsVersion")
+
+          Path("/tmp/utvl-android-sdk.env").write_text(
+              f"UTVL_COMPILE_SDK={compile_sdk}\n"
+              + (f"UTVL_BUILD_TOOLS={build_tools}\n" if build_tools else "")
+          )
+
+          print("Compile SDK:", compile_sdk)
+          print("Build tools:", build_tools or "AGP managed")
+          PY
+
+          source /tmp/utvl-android-sdk.env
+
+          PACKAGES=(
+            "platform-tools"
+            "platforms;android-${UTVL_COMPILE_SDK}"
+            "ndk;27.1.12297006"
+            "cmake;3.22.1"
+          )
+
+          if [ -n "${UTVL_BUILD_TOOLS:-}" ]; then
+            PACKAGES+=("build-tools;${UTVL_BUILD_TOOLS}")
+          fi
+
+          echo "Installing required SDK packages..."
+
+          "$SDKMANAGER" --install "${PACKAGES[@]}"
+
+          test -d "$ANDROID_HOME/platforms/android-${UTVL_COMPILE_SDK}"
+          test -d "$ANDROID_HOME/ndk/27.1.12297006"
+
+          if [ -n "${UTVL_BUILD_TOOLS:-}" ]; then
+            test -x "$ANDROID_HOME/build-tools/${UTVL_BUILD_TOOLS}/apksigner"
+          fi
 
           sudo rm -rf "$ANDROID_HOME/system-images"
           sudo rm -rf "$ANDROID_HOME/emulator"
 
           df -h /
+
+      # ==========================================
+      # GRADLE CONFIGURATION
+      # ==========================================
 
       - name: Configure Gradle
         shell: bash
@@ -167,7 +243,6 @@ jobs:
               "org.gradle.parallel",
               "org.gradle.workers.max",
               "kotlin.compiler.execution.strategy",
-              "reactNativeArchitectures",
           }
 
           lines = [
@@ -183,14 +258,12 @@ jobs:
               "org.gradle.parallel=false",
               "org.gradle.workers.max=2",
               "kotlin.compiler.execution.strategy=in-process",
-              "reactNativeArchitectures=arm64-v8a,armeabi-v7a",
           ])
 
           path.write_text("\n".join(lines) + "\n")
-          print("Gradle configured successfully.")
-          PY
 
-          cat "$PROPERTIES"
+          print("Gradle configuration completed.")
+          PY
 
       - name: Check available storage
         shell: bash
@@ -270,7 +343,7 @@ jobs:
               | tr '[:upper:]' '[:lower:]'
           )"
 
-          if [ "$ACTUAL" != "$EXPECTED" ]; then
+          if [ -z "$ACTUAL" ] || [ "$ACTUAL" != "$EXPECTED" ]; then
             echo "::error::Production signing certificate mismatch."
             exit 1
           fi
@@ -317,6 +390,8 @@ jobs:
           test -s "$APK"
           test -s "$AAB"
 
+          echo "Android APK and AAB generated."
+
           du -h "$APK" "$AAB"
 
       - name: Verify APK signature
@@ -326,7 +401,13 @@ jobs:
 
           APK="mobile/android/app/build/outputs/apk/release/app-release.apk"
 
-          APKSIGNER="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          APKSIGNER="$(
+            find "$ANDROID_HOME/build-tools" \
+              -type f -name apksigner \
+              | sort -V | tail -n 1
+          )"
+
+          test -x "$APKSIGNER"
 
           "$APKSIGNER" verify --verbose "$APK"
 
@@ -349,7 +430,7 @@ jobs:
             exit 1
           fi
 
-          echo "APK signature and signing identity verified."
+          echo "APK signature verified."
 
       - name: Verify AAB signature
         shell: bash
@@ -379,7 +460,7 @@ jobs:
             exit 1
           fi
 
-          echo "AAB signature and signing identity verified."
+          echo "AAB signature verified."
 
       - name: Upload Android production artifacts
         uses: actions/upload-artifact@v4
@@ -462,9 +543,9 @@ jobs:
         run: |
           set -euo pipefail
 
-          test -d ios
+          test -d mobile/ios
 
-          find ios -maxdepth 2 \
+          find mobile/ios -maxdepth 2 \
             \( -name '*.xcodeproj' -o -name '*.xcworkspace' \) \
             -print
 
@@ -472,7 +553,11 @@ jobs:
         working-directory: mobile/ios
         run: pod install
 
-      - name: Discover Xcode workspace and scheme
+      # ==========================================
+      # IOS SCHEME DISCOVERY
+      # ==========================================
+
+      - name: Discover iOS application scheme
         working-directory: mobile/ios
         shell: bash
         run: |
@@ -489,38 +574,72 @@ jobs:
             exit 1
           fi
 
-          echo "IOS_WORKSPACE=$WORKSPACE" >> "$GITHUB_ENV"
-
           xcodebuild -list -json \
             -workspace "$WORKSPACE" > schemes.json
 
-          SCHEME="$(
-            python3 -c '
+          python3 - "$WORKSPACE" <<'PY'
           import json
+          import subprocess
+          import sys
+
+          workspace = sys.argv[1]
+
           with open("schemes.json") as f:
-              data = json.load(f)
-          schemes = data.get("workspace", {}).get("schemes", [])
-          if not schemes:
-              raise SystemExit("No Xcode schemes found")
-          print(schemes[0])
-          '
-          )"
+              schemes = json.load(f).get("workspace", {}).get("schemes", [])
 
-          if [ -z "$SCHEME" ]; then
-            echo "::error::No Xcode scheme found."
-            exit 1
-          fi
+          for scheme in schemes:
+              result = subprocess.run(
+                  [
+                      "xcodebuild",
+                      "-showBuildSettings",
+                      "-json",
+                      "-workspace", workspace,
+                      "-scheme", scheme,
+                      "-sdk", "iphonesimulator",
+                  ],
+                  capture_output=True,
+                  text=True,
+              )
 
-          echo "IOS_SCHEME=$SCHEME" >> "$GITHUB_ENV"
+              if result.returncode != 0:
+                  continue
 
-          echo "Workspace: $WORKSPACE"
-          echo "Scheme: $SCHEME"
+              try:
+                  targets = json.loads(result.stdout)
+              except json.JSONDecodeError:
+                  continue
+
+              is_application = any(
+                  item.get("buildSettings", {}).get("PRODUCT_TYPE")
+                  == "com.apple.product-type.application"
+                  for item in targets
+              )
+
+              if is_application:
+                  with open("selected-scheme.txt", "w") as f:
+                      f.write(scheme)
+
+                  print("Application scheme selected:", scheme)
+                  break
+          else:
+              raise SystemExit("No iOS application scheme found.")
+          PY
+
+          echo "IOS_WORKSPACE=$WORKSPACE" >> "$GITHUB_ENV"
+          echo "IOS_SCHEME=$(cat selected-scheme.txt)" >> "$GITHUB_ENV"
+
+      # ==========================================
+      # IOS RELEASE SIMULATOR BUILD
+      # ==========================================
 
       - name: Build iOS Simulator application
         working-directory: mobile/ios
         shell: bash
         run: |
           set -euo pipefail
+
+          echo "Workspace: $IOS_WORKSPACE"
+          echo "Scheme: $IOS_SCHEME"
 
           xcodebuild \
             -workspace "$IOS_WORKSPACE" \
@@ -538,18 +657,29 @@ jobs:
         run: |
           set -euo pipefail
 
-          APP_COUNT="$(
+          echo "Searching generated application bundles..."
+
+          find build -type d -name '*.app' -print
+
+          APP_PATH="$(
             find build/Build/Products \
-              -type d -name '*.app' | wc -l
+              -type d -name '*.app' \
+              -print -quit
           )"
 
-          if [ "$APP_COUNT" -lt 1 ]; then
-            echo "::error::iOS simulator application was not generated."
+          if [ -z "$APP_PATH" ]; then
+            echo "::error::iOS application bundle not generated."
+
+            echo "Available build products:"
+            find build/Build/Products -maxdepth 5 -print || true
+
             exit 1
           fi
 
-          find build/Build/Products \
-            -type d -name '*.app' -print
+          test -s "$APP_PATH/Info.plist"
+
+          echo "iOS application successfully generated:"
+          echo "$APP_PATH"
 
       - name: Upload iOS simulator artifact
         uses: actions/upload-artifact@v4
