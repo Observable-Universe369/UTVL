@@ -25,7 +25,7 @@ jobs:
     env:
       EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
 
       ENCRYPTION_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
       UTVL_UPLOAD_KEY_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
@@ -43,7 +43,7 @@ jobs:
           cache-dependency-path: mobile/package-lock.json
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -57,11 +57,11 @@ jobs:
           test -f package-lock.json
 
           for name in \
+            EXPO_PUBLIC_SUPABASE_URL \
+            EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY \
             ENCRYPTION_PASSWORD \
             UTVL_UPLOAD_KEY_PASSWORD \
-            UTVL_UPLOAD_STORE_PASSWORD \
-            EXPO_PUBLIC_SUPABASE_URL \
-            EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY; do
+            UTVL_UPLOAD_STORE_PASSWORD; do
 
             if [ -z "${!name:-}" ]; then
               echo "::error::Missing required environment variable: $name"
@@ -91,7 +91,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          : "${ANDROID_HOME:?Android SDK is unavailable on runner}"
+          : "${ANDROID_HOME:?Android SDK unavailable}"
 
           SDKMANAGER="$(
             find "$ANDROID_HOME/cmdline-tools" \
@@ -99,10 +99,7 @@ jobs:
               -print 2>/dev/null | sort -V | tail -n 1
           )"
 
-          if [ -z "$SDKMANAGER" ]; then
-            echo "::error::Android SDK manager not found."
-            exit 1
-          fi
+          test -n "$SDKMANAGER"
 
           yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
 
@@ -132,6 +129,7 @@ jobs:
           KEYSTORE="android/app/utvl-upload.p12"
 
           test -s "$ENCRYPTED"
+
           mkdir -p android/app
 
           openssl enc -d \
@@ -166,44 +164,47 @@ jobs:
         run: |
           set -euo pipefail
 
-          GRADLE_FILE="android/app/build.gradle"
+          GRADLE_FILE=""
+
+          for candidate in \
+            android/app/build.gradle \
+            android/app/build.gradle.kts; do
+
+            if [ -f "$candidate" ]; then
+              GRADLE_FILE="$candidate"
+              break
+            fi
+          done
+
+          if [ -z "$GRADLE_FILE" ]; then
+            echo "::error::Generated Android app Gradle file not found."
+            find android/app -maxdepth 2 -type f -print
+            exit 1
+          fi
+
           PROPERTIES="android/gradle.properties"
 
-          test -f "$GRADLE_FILE"
           test -f "$PROPERTIES"
-          test -s "android/app/utvl-upload.p12"
 
-          cat >> "$PROPERTIES" <<'EOF'
-
-          MYAPP_UPLOAD_STORE_FILE=utvl-upload.p12
-          MYAPP_UPLOAD_KEY_ALIAS=utvl-upload
-          EOF
-
-          cat >> "$GRADLE_FILE" <<'EOF'
-
-          // UT-VL production release signing configuration
-          android {
-              signingConfigs {
-                  release {
-                      storeFile file(MYAPP_UPLOAD_STORE_FILE)
-                      storePassword MYAPP_UPLOAD_STORE_PASSWORD
-                      keyAlias MYAPP_UPLOAD_KEY_ALIAS
-                      keyPassword MYAPP_UPLOAD_KEY_PASSWORD
-                  }
-              }
-
-              buildTypes {
-                  release {
-                      signingConfig signingConfigs.release
-                  }
-              }
+          grep -q "signingConfigs" "$GRADLE_FILE" || {
+            echo "::error::Release signing configuration is missing."
+            exit 1
           }
-          EOF
 
-          grep -q "signingConfigs" "$GRADLE_FILE"
-          grep -q "signingConfig signingConfigs.release" "$GRADLE_FILE"
+          grep -q "signingConfig signingConfigs.release" "$GRADLE_FILE" || {
+            echo "::error::Release build is not configured for production signing."
+            exit 1
+          }
 
-          echo "UT-VL production signing configuration installed."
+          if ! grep -q "^MYAPP_UPLOAD_STORE_FILE=" "$PROPERTIES"; then
+            echo "MYAPP_UPLOAD_STORE_FILE=utvl-upload.p12" >> "$PROPERTIES"
+          fi
+
+          if ! grep -q "^MYAPP_UPLOAD_KEY_ALIAS=" "$PROPERTIES"; then
+            echo "MYAPP_UPLOAD_KEY_ALIAS=utvl-upload" >> "$PROPERTIES"
+          fi
+
+          echo "Android signing configuration verified."
 
       - name: Build production APK and AAB
         shell: bash
@@ -214,6 +215,7 @@ jobs:
           set -euo pipefail
 
           cd android
+
           chmod +x gradlew
 
           ./gradlew \
@@ -258,10 +260,18 @@ jobs:
             head -n 1 | NORMALIZE
           )"
 
-          test "$APK_CERT" = "$EXPECTED"
-          test "$AAB_CERT" = "$EXPECTED"
+          if [ "$APK_CERT" != "$EXPECTED" ]; then
+            echo "::error::APK signing certificate mismatch."
+            exit 1
+          fi
+
+          if [ "$AAB_CERT" != "$EXPECTED" ]; then
+            echo "::error::AAB signing certificate mismatch."
+            exit 1
+          fi
 
           echo "Production APK and AAB signatures verified."
+
           du -h "$APK" "$AAB"
 
       - name: Upload Android production artifacts
@@ -286,7 +296,7 @@ jobs:
     env:
       EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
 
     steps:
       - name: Checkout
@@ -327,7 +337,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
           test -f ios/Podfile
+
           cd ios
           pod install
 
@@ -439,6 +451,7 @@ jobs:
           set -euo pipefail
 
           PRODUCTS="ios/build/Build/Products"
+
           test -d "$PRODUCTS"
 
           APP_PATH="$(
