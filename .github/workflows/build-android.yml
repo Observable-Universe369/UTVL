@@ -1,3 +1,4 @@
+
 name: UT-VL Cross-Platform Production Builds
 
 on:
@@ -170,15 +171,39 @@ jobs:
 
           test -f "$GRADLE_FILE"
           test -f "$PROPERTIES"
-
-          grep -q "signingConfigs" "$GRADLE_FILE"
-          grep -q "signingConfig signingConfigs.release" "$GRADLE_FILE"
+          test -s "android/app/utvl-upload.p12"
 
           cat >> "$PROPERTIES" <<'EOF'
 
           MYAPP_UPLOAD_STORE_FILE=utvl-upload.p12
           MYAPP_UPLOAD_KEY_ALIAS=utvl-upload
           EOF
+
+          cat >> "$GRADLE_FILE" <<'EOF'
+
+          // UT-VL production release signing configuration
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file(MYAPP_UPLOAD_STORE_FILE)
+                      storePassword MYAPP_UPLOAD_STORE_PASSWORD
+                      keyAlias MYAPP_UPLOAD_KEY_ALIAS
+                      keyPassword MYAPP_UPLOAD_KEY_PASSWORD
+                  }
+              }
+
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                  }
+              }
+          }
+          EOF
+
+          grep -q "signingConfigs" "$GRADLE_FILE"
+          grep -q "signingConfig signingConfigs.release" "$GRADLE_FILE"
+
+          echo "UT-VL production signing configuration installed."
 
       - name: Build production APK and AAB
         shell: bash
