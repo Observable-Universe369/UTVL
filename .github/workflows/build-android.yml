@@ -32,7 +32,8 @@ jobs:
       EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
 
-      ENCRYPTION_PASSWORD: ${{ secrets.ENCRYPTION_PASSWORD }}
+      # Use the ORIGINAL encryption password secret.
+      ENCRYPTION_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
       UTVL_UPLOAD_KEY_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
       UTVL_UPLOAD_STORE_PASSWORD: ${{ secrets.UTVL_UPLOAD_STORE_PASSWORD }}
 
@@ -450,9 +451,7 @@ jobs:
           print("Application scheme:", selected)
           PY
 
-          {
-            cat /tmp/utvl-ios-project.env
-          } >> "$GITHUB_ENV"
+          cat /tmp/utvl-ios-project.env >> "$GITHUB_ENV"
 
       # =====================================================
       # IOS SIMULATOR BUILD
