@@ -159,52 +159,125 @@ jobs:
 
           echo "UTVL_SIGNING_SHA256=$CERT" >> "$GITHUB_ENV"
 
+      
       - name: Configure Android production signing
         shell: bash
         run: |
           set -euo pipefail
 
-          GRADLE_FILE=""
+          GRADLE_FILE="android/app/build.gradle"
+          PROPERTIES="android/gradle.properties"
 
-          for candidate in \
-            android/app/build.gradle \
-            android/app/build.gradle.kts; do
-
-            if [ -f "$candidate" ]; then
-              GRADLE_FILE="$candidate"
-              break
-            fi
-          done
-
-          if [ -z "$GRADLE_FILE" ]; then
-            echo "::error::Generated Android app Gradle file not found."
-            find android/app -maxdepth 2 -type f -print
+          if [ ! -f "$GRADLE_FILE" ]; then
+            echo "::error::Expected Expo Groovy Gradle file not found."
             exit 1
           fi
 
-          PROPERTIES="android/gradle.properties"
-
           test -f "$PROPERTIES"
 
-          grep -q "signingConfigs" "$GRADLE_FILE" || {
-            echo "::error::Release signing configuration is missing."
-            exit 1
-          }
+          python3 <<'PY'
+          from pathlib import Path
+          import re
 
-          grep -q "signingConfig signingConfigs.release" "$GRADLE_FILE" || {
-            echo "::error::Release build is not configured for production signing."
-            exit 1
-          }
+          path = Path("android/app/build.gradle")
+          content = path.read_text()
+
+          if "utvlRelease" not in content:
+              match = re.search(r'\bbuildTypes\s*\{', content)
+
+              if not match:
+                  raise SystemExit("Android buildTypes block not found.")
+
+              signing = """
+              signingConfigs {
+                  utvlRelease {
+                      storeFile file("utvl-upload.p12")
+                      storePassword project.findProperty("MYAPP_UPLOAD_STORE_PASSWORD")
+                      keyAlias "utvl-upload"
+                      keyPassword project.findProperty("MYAPP_UPLOAD_KEY_PASSWORD")
+                  }
+              }
+
+              """
+
+              content = content[:match.start()] + signing + content[match.start():]
+
+          match = re.search(r'\bbuildTypes\s*\{', content)
+
+          if not match:
+              raise SystemExit("Android buildTypes block not found.")
+
+          start = content.find("{", match.start())
+
+          def find_block_end(source, opening):
+              depth = 0
+              quote = None
+              escaped = False
+
+              for i in range(opening, len(source)):
+                  char = source[i]
+
+                  if quote:
+                      if escaped:
+                          escaped = False
+                      elif char == "\\":
+                          escaped = True
+                      elif char == quote:
+                          quote = None
+                      continue
+
+                  if char in ("'", '"'):
+                      quote = char
+                  elif char == "{":
+                      depth += 1
+                  elif char == "}":
+                      depth -= 1
+                      if depth == 0:
+                          return i
+
+              raise SystemExit("Unbalanced Gradle braces.")
+
+          end = find_block_end(content, start)
+
+          build_types = content[start:end + 1]
+          release = re.search(r'\brelease\s*\{', build_types)
+
+          if not release:
+              raise SystemExit("Release build type not found.")
+
+          release_start = start + release.end() - 1
+          release_end = find_block_end(content, release_start)
+
+          release_block = content[release_start:release_end + 1]
+
+          release_block = re.sub(
+              r'^\s*signingConfig\s+signingConfigs\.[A-Za-z_]\w*\s*$',
+              '',
+              release_block,
+              flags=re.MULTILINE
+          )
+
+          release_block = release_block[:1] + """
+                  signingConfig signingConfigs.utvlRelease
+          """ + release_block[1:]
+
+          content = (
+              content[:release_start]
+              + release_block
+              + content[release_end + 1:]
+          )
+
+          path.write_text(content)
+          print("Production release signing configured.")
+          PY
+
+          grep -q "signingConfigs.utvlRelease" "$GRADLE_FILE"
 
           if ! grep -q "^MYAPP_UPLOAD_STORE_FILE=" "$PROPERTIES"; then
             echo "MYAPP_UPLOAD_STORE_FILE=utvl-upload.p12" >> "$PROPERTIES"
           fi
 
-          if ! grep -q "^MYAPP_UPLOAD_KEY_ALIAS=" "$PROPERTIES"; then
-            echo "MYAPP_UPLOAD_KEY_ALIAS=utvl-upload" >> "$PROPERTIES"
-          fi
-
-          echo "Android signing configuration verified."
+          echo "Android production signing configuration completed."
 
       - name: Build production APK and AAB
         shell: bash
