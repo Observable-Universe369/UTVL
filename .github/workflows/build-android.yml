@@ -1,4 +1,3 @@
-
 name: UT-VL Cross-Platform Production Builds
 
 on:
@@ -13,10 +12,6 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # =====================================================
-  # ANDROID PRODUCTION BUILD
-  # =====================================================
-
   android:
     name: UT-VL Android Production
     runs-on: ubuntu-24.04
@@ -32,7 +27,6 @@ jobs:
       EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
 
-      # Use the ORIGINAL encryption password secret.
       ENCRYPTION_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
       UTVL_UPLOAD_KEY_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
       UTVL_UPLOAD_STORE_PASSWORD: ${{ secrets.UTVL_UPLOAD_STORE_PASSWORD }}
@@ -97,10 +91,6 @@ jobs:
             --no-install \
             --non-interactive
 
-      # =====================================================
-      # ANDROID SDK
-      # =====================================================
-
       - name: Configure Android SDK
         shell: bash
         run: |
@@ -129,12 +119,6 @@ jobs:
           test -d "$ANDROID_HOME/platforms/android-36"
           test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
 
-          echo "Android SDK configured."
-
-      # =====================================================
-      # PRODUCTION SIGNING
-      # =====================================================
-
       - name: Download encrypted signing artifact
         uses: actions/download-artifact@v4
         with:
@@ -153,7 +137,6 @@ jobs:
           KEYSTORE="android/app/utvl-upload.p12"
 
           test -s "$ENCRYPTED"
-
           mkdir -p android/app
 
           openssl enc -d \
@@ -183,10 +166,6 @@ jobs:
 
           echo "UTVL_SIGNING_SHA256=$CERT" >> "$GITHUB_ENV"
 
-      # =====================================================
-      # GRADLE SIGNING CONFIGURATION
-      # =====================================================
-
       - name: Configure Android production signing
         shell: bash
         run: |
@@ -198,25 +177,14 @@ jobs:
           test -f "$GRADLE_FILE"
           test -f "$PROPERTIES"
 
-          grep -q "signingConfigs" "$GRADLE_FILE" || {
-            echo "::error::Android signing configuration missing."
-            exit 1
-          }
-
-          grep -q "signingConfig signingConfigs.release" "$GRADLE_FILE" || {
-            echo "::error::Release build is not configured for production signing."
-            exit 1
-          }
+          grep -q "signingConfigs" "$GRADLE_FILE"
+          grep -q "signingConfig signingConfigs.release" "$GRADLE_FILE"
 
           cat >> "$PROPERTIES" <<'EOF'
 
           MYAPP_UPLOAD_STORE_FILE=utvl-upload.p12
           MYAPP_UPLOAD_KEY_ALIAS=utvl-upload
           EOF
-
-      # =====================================================
-      # ANDROID RELEASE
-      # =====================================================
 
       - name: Build production APK and AAB
         shell: bash
@@ -227,7 +195,6 @@ jobs:
           set -euo pipefail
 
           cd android
-
           chmod +x gradlew
 
           ./gradlew \
@@ -272,18 +239,10 @@ jobs:
             head -n 1 | NORMALIZE
           )"
 
-          if [ "$APK_CERT" != "$EXPECTED" ]; then
-            echo "::error::APK production certificate mismatch."
-            exit 1
-          fi
-
-          if [ "$AAB_CERT" != "$EXPECTED" ]; then
-            echo "::error::AAB production certificate mismatch."
-            exit 1
-          fi
+          test "$APK_CERT" = "$EXPECTED"
+          test "$AAB_CERT" = "$EXPECTED"
 
           echo "Production APK and AAB signatures verified."
-
           du -h "$APK" "$AAB"
 
       - name: Upload Android production artifacts
@@ -295,10 +254,6 @@ jobs:
             mobile/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 30
-
-  # =====================================================
-  # IOS SIMULATOR BUILD
-  # =====================================================
 
   ios:
     name: UT-VL iOS Simulator
@@ -350,24 +305,13 @@ jobs:
             --no-install \
             --non-interactive
 
-      # =====================================================
-      # COCOAPODS
-      # =====================================================
-
       - name: Install CocoaPods dependencies
         shell: bash
         run: |
           set -euo pipefail
-
           test -f ios/Podfile
-
           cd ios
-
           pod install
-
-      # =====================================================
-      # IOS WORKSPACE AND SCHEME
-      # =====================================================
 
       - name: Discover iOS application scheme
         id: ios-project
@@ -453,10 +397,6 @@ jobs:
 
           cat /tmp/utvl-ios-project.env >> "$GITHUB_ENV"
 
-      # =====================================================
-      # IOS SIMULATOR BUILD
-      # =====================================================
-
       - name: Build iOS Simulator application
         shell: bash
         run: |
@@ -475,17 +415,12 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
-      # =====================================================
-      # IOS OUTPUT VALIDATION
-      # =====================================================
-
       - name: Validate iOS Simulator application
         shell: bash
         run: |
           set -euo pipefail
 
           PRODUCTS="ios/build/Build/Products"
-
           test -d "$PRODUCTS"
 
           APP_PATH="$(
@@ -511,8 +446,6 @@ jobs:
             ios/artifacts/UT-VL-iOS-Simulator.zip
 
           test -s ios/artifacts/UT-VL-iOS-Simulator.zip
-
-          echo "iOS Simulator application validated."
 
       - name: Upload iOS Simulator artifact
         uses: actions/upload-artifact@v4
