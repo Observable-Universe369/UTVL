@@ -11,8 +11,10 @@ import {
   ActivityIndicator,
   FlatList,
   Image,
+  Modal,
   Pressable,
   RefreshControl,
+  ScrollView,
   StatusBar,
   StyleSheet,
   Text,
@@ -22,6 +24,11 @@ import {
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+
+import {
+  ExpoSpeechRecognitionModule,
+  useSpeechRecognitionEvent,
+} from 'expo-speech-recognition';
 
 const API_URL =
   'https://utvl-edge-api.irraakfinance.workers.dev/api/videos';
@@ -47,6 +54,25 @@ const CATEGORIES = [
   'Finance',
   'Mathematics',
   'Physics',
+];
+
+const LANGUAGES = [
+  { label: 'English (India)', code: 'en-IN' },
+  { label: 'English (US)', code: 'en-US' },
+  { label: 'Hindi', code: 'hi-IN' },
+  { label: 'Gujarati', code: 'gu-IN' },
+  { label: 'Bengali', code: 'bn-IN' },
+  { label: 'Tamil', code: 'ta-IN' },
+  { label: 'Telugu', code: 'te-IN' },
+  { label: 'Marathi', code: 'mr-IN' },
+  { label: 'Kannada', code: 'kn-IN' },
+  { label: 'Malayalam', code: 'ml-IN' },
+  { label: 'Spanish', code: 'es-ES' },
+  { label: 'French', code: 'fr-FR' },
+  { label: 'German', code: 'de-DE' },
+  { label: 'Arabic', code: 'ar-SA' },
+  { label: 'Japanese', code: 'ja-JP' },
+  { label: 'Chinese', code: 'zh-CN' },
 ];
 
 type Video = {
@@ -320,10 +346,46 @@ export default function ExploreScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
 
+  const [selectedLanguage, setSelectedLanguage] =
+    useState('en-IN');
+
+  const [languageModalVisible, setLanguageModalVisible] =
+    useState(false);
+
+  const [recognizing, setRecognizing] = useState(false);
+  const [voiceError, setVoiceError] = useState('');
+
   const offsetRef = useRef(0);
   const hasMoreRef = useRef(true);
   const loadingRef = useRef(false);
   const mountedRef = useRef(true);
+
+  useSpeechRecognitionEvent('start', () => {
+    setRecognizing(true);
+    setVoiceError('');
+  });
+
+  useSpeechRecognitionEvent('end', () => {
+    setRecognizing(false);
+  });
+
+  useSpeechRecognitionEvent('result', (event) => {
+    const transcript = event.results?.[0]?.transcript;
+
+    if (typeof transcript === 'string' && transcript.trim()) {
+      setSearch(transcript.trim());
+    }
+  });
+
+  useSpeechRecognitionEvent('error', (event) => {
+    setRecognizing(false);
+
+    if (event.error === 'aborted') return;
+
+    setVoiceError(
+      event.message || 'Voice recognition failed. Please try again.'
+    );
+  });
 
   const loadVideos = useCallback(
     async (reset = false) => {
@@ -432,6 +494,58 @@ export default function ExploreScreen() {
     };
   }, [loadVideos]);
 
+  useEffect(() => {
+    return () => {
+      try {
+        ExpoSpeechRecognitionModule.abort();
+      } catch {
+        // Recognition may already be inactive.
+      }
+    };
+  }, []);
+
+  const startVoiceSearch = useCallback(async () => {
+    setVoiceError('');
+
+    try {
+      const permission =
+        await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+
+      if (!permission.granted) {
+        setVoiceError(
+          'Microphone permission is required for voice search.'
+        );
+        return;
+      }
+
+      ExpoSpeechRecognitionModule.start({
+        lang: selectedLanguage,
+        interimResults: true,
+        continuous: false,
+      });
+    } catch (err) {
+      setVoiceError(
+        err instanceof Error
+          ? err.message
+          : 'Could not start voice search.'
+      );
+    }
+  }, [selectedLanguage]);
+
+  const toggleVoiceSearch = useCallback(() => {
+    if (recognizing) {
+      ExpoSpeechRecognitionModule.stop();
+      return;
+    }
+
+    startVoiceSearch();
+  }, [recognizing, startVoiceSearch]);
+
+  const selectedLanguageLabel =
+    LANGUAGES.find(
+      (language) => language.code === selectedLanguage
+    )?.label || 'English (India)';
+
   const filteredVideos = useMemo(() => {
     const query = search.trim().toLowerCase();
 
@@ -536,7 +650,56 @@ export default function ExploreScreen() {
             <Text style={styles.clearSearch}>✕</Text>
           </Pressable>
         )}
+
+        <Pressable
+          onPress={toggleVoiceSearch}
+          style={[
+            styles.micButton,
+            recognizing && styles.micButtonActive,
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel={
+            recognizing ? 'Stop voice search' : 'Start voice search'
+          }
+        >
+          <Text
+            style={[
+              styles.micIcon,
+              recognizing && styles.micIconActive,
+            ]}
+          >
+            {recognizing ? '■' : '🎙'}
+          </Text>
+        </Pressable>
       </View>
+
+      <Pressable
+        style={styles.languageSelector}
+        onPress={() => setLanguageModalVisible(true)}
+      >
+        <Text style={styles.languageSelectorText}>
+          Voice language: {selectedLanguageLabel}
+        </Text>
+        <Text style={styles.languageSelectorArrow}>⌄</Text>
+      </Pressable>
+
+      {recognizing && (
+        <View style={styles.voiceStatus}>
+          <View style={styles.recordingDot} />
+          <Text style={styles.voiceStatusText}>
+            Listening... Speak your search.
+          </Text>
+          <Pressable onPress={() => ExpoSpeechRecognitionModule.stop()}>
+            <Text style={styles.stopVoiceText}>Stop</Text>
+          </Pressable>
+        </View>
+      )}
+
+      {!!voiceError && (
+        <Text style={styles.voiceError}>
+          {voiceError}
+        </Text>
+      )}
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>
@@ -674,6 +837,7 @@ export default function ExploreScreen() {
         ListEmptyComponent={renderEmpty}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -696,6 +860,71 @@ export default function ExploreScreen() {
           ) : undefined
         }
       />
+
+      <Modal
+        visible={languageModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setLanguageModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.languageModal}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>
+                Voice search language
+              </Text>
+
+              <Pressable
+                onPress={() => setLanguageModalVisible(false)}
+              >
+                <Text style={styles.modalClose}>✕</Text>
+              </Pressable>
+            </View>
+
+            <Text style={styles.modalDescription}>
+              Choose the language you will speak when searching.
+            </Text>
+
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              style={styles.languageList}
+            >
+              {LANGUAGES.map((language) => {
+                const active =
+                  selectedLanguage === language.code;
+
+                return (
+                  <Pressable
+                    key={language.code}
+                    style={[
+                      styles.languageOption,
+                      active && styles.languageOptionActive,
+                    ]}
+                    onPress={() => {
+                      setSelectedLanguage(language.code);
+                      setLanguageModalVisible(false);
+                      setVoiceError('');
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.languageOptionText,
+                        active && styles.languageOptionTextActive,
+                      ]}
+                    >
+                      {language.label}
+                    </Text>
+
+                    {active && (
+                      <Text style={styles.languageCheck}>✓</Text>
+                    )}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -775,7 +1004,7 @@ const styles = StyleSheet.create({
   },
 
   searchContainer: {
-    height: 52,
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 14,
@@ -783,7 +1012,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 12,
-    marginBottom: 29,
+    marginBottom: 10,
   },
 
   searchIcon: {
@@ -803,6 +1032,95 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
     fontSize: 17,
     padding: 5,
+  },
+
+  micButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: COLORS.surfaceLight,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 7,
+  },
+
+  micButtonActive: {
+    backgroundColor: COLORS.white,
+    borderColor: COLORS.white,
+  },
+
+  micIcon: {
+    color: COLORS.white,
+    fontSize: 16,
+  },
+
+  micIconActive: {
+    color: COLORS.background,
+    fontSize: 13,
+  },
+
+  languageSelector: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 7,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    marginBottom: 12,
+  },
+
+  languageSelectorText: {
+    color: COLORS.muted,
+    fontSize: 10,
+    fontWeight: '600',
+  },
+
+  languageSelectorArrow: {
+    color: COLORS.white,
+    fontSize: 16,
+    marginLeft: 9,
+  },
+
+  voiceStatus: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 11,
+    backgroundColor: COLORS.surfaceLight,
+    borderRadius: 9,
+    marginBottom: 12,
+  },
+
+  recordingDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#FFFFFF',
+    marginRight: 9,
+  },
+
+  voiceStatusText: {
+    flex: 1,
+    color: COLORS.white,
+    fontSize: 11,
+  },
+
+  stopVoiceText: {
+    color: COLORS.muted,
+    fontSize: 11,
+    fontWeight: '800',
+    paddingLeft: 8,
+  },
+
+  voiceError: {
+    color: '#E0A0A0',
+    fontSize: 11,
+    lineHeight: 17,
+    marginBottom: 12,
   },
 
   sectionHeader: {
@@ -992,5 +1310,84 @@ const styles = StyleSheet.create({
 
   footerLoader: {
     paddingVertical: 20,
+  },
+
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: '#000000CC',
+    justifyContent: 'flex-end',
+  },
+
+  languageModal: {
+    maxHeight: '75%',
+    backgroundColor: COLORS.surface,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: 20,
+    paddingTop: 22,
+    paddingBottom: 30,
+  },
+
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+
+  modalTitle: {
+    color: COLORS.white,
+    fontSize: 18,
+    fontWeight: '800',
+  },
+
+  modalClose: {
+    color: COLORS.muted,
+    fontSize: 20,
+    padding: 5,
+  },
+
+  modalDescription: {
+    color: COLORS.muted,
+    fontSize: 11,
+    lineHeight: 18,
+    marginTop: 8,
+    marginBottom: 15,
+  },
+
+  languageList: {
+    flexGrow: 0,
+  },
+
+  languageOption: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 13,
+    borderRadius: 9,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+
+  languageOptionActive: {
+    backgroundColor: COLORS.surfaceLight,
+  },
+
+  languageOptionText: {
+    color: COLORS.muted,
+    fontSize: 13,
+  },
+
+  languageOptionTextActive: {
+    color: COLORS.white,
+    fontWeight: '700',
+  },
+
+  languageCheck: {
+    color: COLORS.white,
+    fontSize: 16,
+    fontWeight: '800',
   },
 });
