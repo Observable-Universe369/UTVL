@@ -169,10 +169,9 @@ jobs:
           set -euo pipefail
 
           GRADLE_FILE="android/app/build.gradle"
-          PROPERTIES="android/gradle.properties"
 
           test -f "$GRADLE_FILE"
-          test -f "$PROPERTIES"
+          test -s "android/app/utvl-upload.p12"
 
           python3 <<'PY'
           from pathlib import Path
@@ -209,62 +208,150 @@ jobs:
 
               raise SystemExit("Unbalanced Gradle braces.")
 
-          if not re.search(r'\bsigningConfigs\s*\{', content):
-              match = re.search(r'\bbuildTypes\s*\{', content)
-              if not match:
-                  raise SystemExit("buildTypes block not found.")
+          android_match = re.search(r'\bandroid\s*\{', content)
+          if not android_match:
+              raise SystemExit("Android block not found.")
 
-              signing = """
-          signingConfigs {
-              utvlRelease {
-                  storeFile file("utvl-upload.p12")
-                  storePassword project.findProperty("MYAPP_UPLOAD_STORE_PASSWORD")
-                  keyAlias "utvl-upload"
-                  keyPassword project.findProperty("MYAPP_UPLOAD_KEY_PASSWORD")
+          android_open = content.find("{", android_match.start())
+          android_close = find_block_end(content, android_open)
+
+          android_block = content[android_open + 1:android_close]
+
+          signing_match = re.search(r'\bsigningConfigs\s*\{', android_block)
+
+          signing_config = """
+              signingConfigs {
+                  utvlRelease {
+                      storeFile file("utvl-upload.p12")
+                      storePassword System.getenv("UTVL_UPLOAD_STORE_PASSWORD")
+                      keyAlias "utvl-upload"
+                      keyPassword System.getenv("UTVL_UPLOAD_KEY_PASSWORD")
+                  }
               }
-          }
-
           """
-              content = content[:match.start()] + signing + content[match.start():]
 
-          match = re.search(r'\bbuildTypes\s*\{', content)
-          if not match:
+          if signing_match:
+              signing_open = android_open + 1 + android_block.find(
+                  "{", signing_match.start()
+              )
+              signing_close = find_block_end(content, signing_open)
+
+              existing = content[signing_open + 1:signing_close]
+
+              utvl_match = re.search(r'\butvlRelease\s*\{', existing)
+
+              if utvl_match:
+                  utvl_open = signing_open + 1 + existing.find(
+                      "{", utvl_match.start()
+                  )
+                  utvl_close = find_block_end(content, utvl_open)
+
+                  content = (
+                      content[:utvl_open] +
+                      """
+                      {
+                          storeFile file("utvl-upload.p12")
+                          storePassword System.getenv("UTVL_UPLOAD_STORE_PASSWORD")
+                          keyAlias "utvl-upload"
+                          keyPassword System.getenv("UTVL_UPLOAD_KEY_PASSWORD")
+                      }
+                      """ +
+                      content[utvl_close + 1:]
+                  )
+              else:
+                  content = (
+                      content[:signing_close] +
+                      """
+                      utvlRelease {
+                          storeFile file("utvl-upload.p12")
+                          storePassword System.getenv("UTVL_UPLOAD_STORE_PASSWORD")
+                          keyAlias "utvl-upload"
+                          keyPassword System.getenv("UTVL_UPLOAD_KEY_PASSWORD")
+                      }
+                      """ +
+                      content[signing_close:]
+                  )
+          else:
+              content = (
+                  content[:android_close] +
+                  signing_config +
+                  content[android_close:]
+              )
+
+          android_match = re.search(r'\bandroid\s*\{', content)
+          android_open = content.find("{", android_match.start())
+          android_close = find_block_end(content, android_open)
+
+          android_block = content[android_open + 1:android_close]
+
+          build_match = re.search(r'\bbuildTypes\s*\{', android_block)
+          if not build_match:
               raise SystemExit("buildTypes block not found.")
 
-          start = content.find("{", match.start())
-          end = find_block_end(content, start)
+          build_open = android_open + 1 + android_block.find(
+              "{", build_match.start()
+          )
+          build_close = find_block_end(content, build_open)
 
-          release = re.search(r'\brelease\s*\{', content[start:end + 1])
-          if not release:
-              raise SystemExit("Release build type not found.")
-
-          release_start = start + release.end() - 1
-          release_end = find_block_end(content, release_start)
-
-          block = content[release_start:release_end + 1]
-
-          block = re.sub(
-              r'^\s*signingConfig\s+signingConfigs\.[A-Za-z_]\w*\s*$',
-              '',
-              block,
-              flags=re.MULTILINE
+          release_match = re.search(
+              r'\brelease\s*\{',
+              content[build_open + 1:build_close]
           )
 
-          block = block[:1] + """
-              signingConfig signingConfigs.utvlRelease
-          """ + block[1:]
+          if not release_match:
+              raise SystemExit("Release build type not found.")
 
-          content = content[:release_start] + block + content[release_end + 1:]
+          release_open = (
+              build_open + 1 +
+              content[build_open + 1:build_close].find(
+                  "{", release_match.start()
+              )
+          )
+
+          release_close = find_block_end(content, release_open)
+
+          release_block = content[release_open + 1:release_close]
+
+          release_block = re.sub(
+              r'(?m)^\s*signingConfig\s+signingConfigs\.\w+\s*$',
+              '',
+              release_block
+          )
+
+          release_block = (
+              "\n                signingConfig signingConfigs.utvlRelease\n" +
+              release_block
+          )
+
+          content = (
+              content[:release_open + 1] +
+              release_block +
+              content[release_close:]
+          )
 
           path.write_text(content)
-          print("Production signing configured.")
+
+          print("Android production signing configured.")
           PY
 
-          grep -q "signingConfigs.utvlRelease" "$GRADLE_FILE"
+          grep -n -A12 "signingConfigs" "$GRADLE_FILE"
+          grep -q "signingConfig signingConfigs.utvlRelease" "$GRADLE_FILE"
 
-          if ! grep -q "^MYAPP_UPLOAD_STORE_FILE=" "$PROPERTIES"; then
-            echo "MYAPP_UPLOAD_STORE_FILE=utvl-upload.p12" >> "$PROPERTIES"
-          fi
+      - name: Validate Gradle signing configuration
+        shell: bash
+        env:
+          ORG_GRADLE_PROJECT_MYAPP_UPLOAD_STORE_PASSWORD: ${{ secrets.UTVL_UPLOAD_STORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_MYAPP_UPLOAD_KEY_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          cd android
+
+          ./gradlew \
+            --no-daemon \
+            --stacktrace \
+            --console=plain \
+            :app:tasks
 
       - name: Diagnose Expo inline modules
         shell: bash
@@ -299,8 +386,8 @@ jobs:
       - name: Build production APK and AAB
         shell: bash
         env:
-          ORG_GRADLE_PROJECT_MYAPP_UPLOAD_STORE_PASSWORD: ${{ secrets.UTVL_UPLOAD_STORE_PASSWORD }}
-          ORG_GRADLE_PROJECT_MYAPP_UPLOAD_KEY_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
+          UTVL_UPLOAD_STORE_PASSWORD: ${{ secrets.UTVL_UPLOAD_STORE_PASSWORD }}
+          UTVL_UPLOAD_KEY_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
         run: |
           set -euo pipefail
 
