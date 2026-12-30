@@ -7,17 +7,33 @@ permissions:
   contents: read
 
 jobs:
-  upload:
+  upload-and-verify:
     runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify encrypted signing key exists
+      - name: Verify encrypted file
+        run: test -f signing/utvl-upload.p12.enc
+
+      - name: Decrypt and validate keystore
+        env:
+          ENC_PASS: ${{ secrets.UTVL_NEW_STORE_PASSWORD }}
+          STORE_PASS: ${{ secrets.UTVL_NEW_STORE_PASSWORD }}
         run: |
-          test -f signing/utvl-upload.p12.enc
-          echo "Encrypted signing key found."
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
+            -in signing/utvl-upload.p12.enc \
+            -out "$RUNNER_TEMP/utvl-upload.p12" \
+            -pass env:ENC_PASS
+
+          keytool -list \
+            -storetype PKCS12 \
+            -keystore "$RUNNER_TEMP/utvl-upload.p12" \
+            -storepass "$STORE_PASS" \
+            -alias utvl-upload
+
+          echo "Keystore validation successful."
 
       - name: Upload encrypted signing key
         uses: actions/upload-artifact@v4
@@ -28,4 +44,3 @@ jobs:
           retention-days: 30
           compression-level: 6
           overwrite: false
-          include-hidden-files: false
