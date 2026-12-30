@@ -1,0 +1,47 @@
+
+name: UT-VL Generate New Android Signing Key
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate-signing-key:
+    name: Generate Android Upload Key
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Generate signing key
+        env:
+          STORE_PASSWORD: ${{ secrets.UTVL_NEW_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.UTVL_NEW_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "Missing UTVL_NEW_STORE_PASSWORD or UTVL_NEW_KEY_PASSWORD."
+            exit 1
+          fi
+
+          mkdir -p signing
+
+          keytool -genkeypair \
+            -v \
+            -keystore signing/utvl-upload.p12 \
+            -storetype PKCS12 \
+            -storepass "$STORE_PASSWORD" \
+            -keypass "$KEY_PASSWORD" \
+            -alias utvl-upload \
+            -keyalg RSA \
+            -keysize 4096 \
+            -validity 10000 \
+            -dname "CN=UT-VL, OU=Mobile, O=UT-VL, L=Ahmedabad, ST=Gujarat, C=IN"
+
+      - name: Upload signing key artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: UT-VL-New-Android-Signing-Key
+          path: signing/utvl-upload.p12
+          retention-days: 90
