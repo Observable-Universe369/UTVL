@@ -1,3 +1,4 @@
+
 name: UT-VL Cross-Platform Production Builds
 
 on:
@@ -30,6 +31,8 @@ jobs:
       UTVL_UPLOAD_KEY_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
       UTVL_UPLOAD_STORE_PASSWORD: ${{ secrets.UTVL_UPLOAD_STORE_PASSWORD }}
 
+      NODE_OPTIONS: --trace-uncaught --trace-warnings
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -40,6 +43,28 @@ jobs:
           node-version: '22.13.0'
           cache: npm
           cache-dependency-path: mobile/package-lock.json
+
+      - name: Verify Node.js environment
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "Node executable:"
+          command -v node
+
+          node --version
+          npm --version
+
+          node -e '
+            const major = Number(process.versions.node.split(".")[0]);
+            const minor = Number(process.versions.node.split(".")[1]);
+
+            if (major < 22 || (major === 22 && minor < 13)) {
+              throw new Error("UT-VL requires Node.js >=22.13.0");
+            }
+          '
+
+          echo "NODE_BINARY=$(command -v node)" >> "$GITHUB_ENV"
 
       - name: Setup Java
         uses: actions/setup-java@v5
@@ -71,8 +96,40 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Verify installed dependency versions
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          node -e '
+            const p = require("./package.json");
+
+            console.log("Expo:", p.dependencies.expo);
+            console.log("React:", p.dependencies.react);
+            console.log("React Native:", p.dependencies["react-native"]);
+
+            console.log("Installed versions:");
+
+            for (const name of [
+              "expo",
+              "expo-modules-autolinking",
+              "react",
+              "react-native",
+              "react-native-nitro-modules"
+            ]) {
+              try {
+                console.log(name + ":", require(name + "/package.json").version);
+              } catch {
+                console.log(name + ": package metadata unavailable");
+              }
+            }
+          '
+
       - name: Validate Expo configuration
         run: npx expo config --type public
+
+      - name: Validate Expo dependency compatibility
+        run: npx expo install --check
 
       - name: Validate TypeScript
         run: npm run typecheck
@@ -84,6 +141,19 @@ jobs:
             --clean \
             --no-install \
             --non-interactive
+
+      - name: Verify Android native project
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test -f android/settings.gradle
+          test -f android/build.gradle
+          test -f android/app/build.gradle
+          test -f android/gradle.properties
+          test -x android/gradlew
+
+          echo "Android native project generated successfully."
 
       - name: Configure Android SDK
         shell: bash
@@ -166,11 +236,7 @@ jobs:
           GRADLE_FILE="android/app/build.gradle"
           PROPERTIES="android/gradle.properties"
 
-          if [ ! -f "$GRADLE_FILE" ]; then
-            echo "::error::Expected Expo Groovy Gradle file not found."
-            exit 1
-          fi
-
+          test -f "$GRADLE_FILE"
           test -f "$PROPERTIES"
 
           python3 <<'PY'
@@ -179,33 +245,6 @@ jobs:
 
           path = Path("android/app/build.gradle")
           content = path.read_text()
-
-          if "utvlRelease" not in content:
-              match = re.search(r'\bbuildTypes\s*\{', content)
-
-              if not match:
-                  raise SystemExit("Android buildTypes block not found.")
-
-              signing = """
-              signingConfigs {
-                  utvlRelease {
-                      storeFile file("utvl-upload.p12")
-                      storePassword project.findProperty("MYAPP_UPLOAD_STORE_PASSWORD")
-                      keyAlias "utvl-upload"
-                      keyPassword project.findProperty("MYAPP_UPLOAD_KEY_PASSWORD")
-                  }
-              }
-
-              """
-
-              content = content[:match.start()] + signing + content[match.start():]
-
-          match = re.search(r'\bbuildTypes\s*\{', content)
-
-          if not match:
-              raise SystemExit("Android buildTypes block not found.")
-
-          start = content.find("{", match.start())
 
           def find_block_end(source, opening):
               depth = 0
@@ -235,6 +274,32 @@ jobs:
 
               raise SystemExit("Unbalanced Gradle braces.")
 
+          if not re.search(r'\bsigningConfigs\s*\{', content):
+              match = re.search(r'\bbuildTypes\s*\{', content)
+
+              if not match:
+                  raise SystemExit("Android buildTypes block not found.")
+
+              signing = """
+              signingConfigs {
+                  utvlRelease {
+                      storeFile file("utvl-upload.p12")
+                      storePassword project.findProperty("MYAPP_UPLOAD_STORE_PASSWORD")
+                      keyAlias "utvl-upload"
+                      keyPassword project.findProperty("MYAPP_UPLOAD_KEY_PASSWORD")
+                  }
+              }
+
+              """
+
+              content = content[:match.start()] + signing + content[match.start():]
+
+          match = re.search(r'\bbuildTypes\s*\{', content)
+
+          if not match:
+              raise SystemExit("Android buildTypes block not found.")
+
+          start = content.find("{", match.start())
           end = find_block_end(content, start)
 
           build_types = content[start:end + 1]
@@ -255,9 +320,13 @@ jobs:
               flags=re.MULTILINE
           )
 
-          release_block = release_block[:1] + """
+          if not re.search(
+              r'signingConfig\s+signingConfigs\.utvlRelease',
+              release_block
+          ):
+              release_block = release_block[:1] + """
                   signingConfig signingConfigs.utvlRelease
-          """ + release_block[1:]
+              """ + release_block[1:]
 
           content = (
               content[:release_start]
@@ -266,6 +335,7 @@ jobs:
           )
 
           path.write_text(content)
+
           print("Production release signing configured.")
           PY
 
@@ -275,7 +345,41 @@ jobs:
             echo "MYAPP_UPLOAD_STORE_FILE=utvl-upload.p12" >> "$PROPERTIES"
           fi
 
-          echo "Android production signing configuration completed."
+      - name: Diagnose Expo inline modules
+        id: inline-diagnostics
+        shell: bash
+        run: |
+          set -uo pipefail
+
+          echo "Node binary: $NODE_BINARY"
+          "$NODE_BINARY" --version
+
+          echo "Expo package versions:"
+          npm ls expo expo-modules-autolinking --depth=0
+
+          cd android
+
+          chmod +x gradlew
+
+          set +e
+
+          ./gradlew \
+            --no-daemon \
+            --stacktrace \
+            --info \
+            --console=plain \
+            --max-workers=2 \
+            :expo:generateInlineModules \
+            2>&1 | tee ../inline-modules-diagnostic.log
+
+          STATUS=${PIPESTATUS[0]}
+
+          set -e
+
+          if [ "$STATUS" -ne 0 ]; then
+            echo "::error::Expo inline module generation failed."
+            exit "$STATUS"
+          fi
 
       - name: Build production APK and AAB
         shell: bash
@@ -283,11 +387,18 @@ jobs:
           ORG_GRADLE_PROJECT_MYAPP_UPLOAD_STORE_PASSWORD: ${{ secrets.UTVL_UPLOAD_STORE_PASSWORD }}
           ORG_GRADLE_PROJECT_MYAPP_UPLOAD_KEY_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
         run: |
-          set -euo pipefail
+          set -uo pipefail
 
           cd android
 
           chmod +x gradlew
+
+          echo "Using Node:"
+          "$NODE_BINARY" --version
+
+          ./gradlew --version
+
+          set +e
 
           ./gradlew \
             --no-daemon \
@@ -300,12 +411,24 @@ jobs:
             :app:bundleRelease \
             2>&1 | tee ../android-build.log
 
-      - name: Preserve Android diagnostic log
+          STATUS=${PIPESTATUS[0]}
+
+          set -e
+
+          if [ "$STATUS" -ne 0 ]; then
+            echo "::error::Android production build failed."
+            tail -n 150 ../android-build.log
+            exit "$STATUS"
+          fi
+
+      - name: Preserve Android diagnostic logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: UT-VL-Android-Build-Diagnostic
-          path: mobile/android-build.log
+          path: |
+            mobile/android-build.log
+            mobile/inline-modules-diagnostic.log
           if-no-files-found: warn
           retention-days: 7
 
@@ -380,6 +503,8 @@ jobs:
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
 
+      NODE_OPTIONS: --trace-uncaught --trace-warnings
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -407,11 +532,19 @@ jobs:
           cache: npm
           cache-dependency-path: mobile/package-lock.json
 
+      - name: Verify Node.js
+        run: |
+          node --version
+          npm --version
+
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
       - name: Validate Expo configuration
         run: npx expo config --type public
+
+      - name: Validate Expo dependency compatibility
+        run: npx expo install --check
 
       - name: Validate TypeScript
         run: npm run typecheck
@@ -435,7 +568,6 @@ jobs:
           pod install
 
       - name: Discover iOS application scheme
-        id: ios-project
         shell: bash
         run: |
           set -euo pipefail
