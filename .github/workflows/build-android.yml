@@ -26,11 +26,9 @@ jobs:
       EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
-
       ENCRYPTION_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
       UTVL_UPLOAD_KEY_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
       UTVL_UPLOAD_STORE_PASSWORD: ${{ secrets.UTVL_UPLOAD_STORE_PASSWORD }}
-
       NODE_OPTIONS: --trace-uncaught --trace-warnings
 
     steps:
@@ -43,28 +41,6 @@ jobs:
           node-version: '22.13.0'
           cache: npm
           cache-dependency-path: mobile/package-lock.json
-
-      - name: Verify Node.js environment
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          echo "Node executable:"
-          command -v node
-
-          node --version
-          npm --version
-
-          node -e '
-            const major = Number(process.versions.node.split(".")[0]);
-            const minor = Number(process.versions.node.split(".")[1]);
-
-            if (major < 22 || (major === 22 && minor < 13)) {
-              throw new Error("UT-VL requires Node.js >=22.13.0");
-            }
-          '
-
-          echo "NODE_BINARY=$(command -v node)" >> "$GITHUB_ENV"
 
       - name: Setup Java
         uses: actions/setup-java@v5
@@ -96,34 +72,18 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Verify installed dependency versions
+      - name: Align Expo dependencies
         shell: bash
         run: |
           set -euo pipefail
 
-          node -e '
-            const p = require("./package.json");
-
-            console.log("Expo:", p.dependencies.expo);
-            console.log("React:", p.dependencies.react);
-            console.log("React Native:", p.dependencies["react-native"]);
-
-            console.log("Installed versions:");
-
-            for (const name of [
-              "expo",
-              "expo-modules-autolinking",
-              "react",
-              "react-native",
-              "react-native-nitro-modules"
-            ]) {
-              try {
-                console.log(name + ":", require(name + "/package.json").version);
-              } catch {
-                console.log(name + ": package metadata unavailable");
-              }
-            }
-          '
+          npx expo install \
+            @expo/ui@~58.2.1 \
+            expo@~58.1.5 \
+            expo-linking@~58.0.18 \
+            expo-router@~58.1.2 \
+            expo-splash-screen@~58.0.16 \
+            --no-save
 
       - name: Validate Expo configuration
         run: npx expo config --type public
@@ -141,19 +101,6 @@ jobs:
             --clean \
             --no-install \
             --non-interactive
-
-      - name: Verify Android native project
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          test -f android/settings.gradle
-          test -f android/build.gradle
-          test -f android/app/build.gradle
-          test -f android/gradle.properties
-          test -x android/gradlew
-
-          echo "Android native project generated successfully."
 
       - name: Configure Android SDK
         shell: bash
@@ -198,7 +145,6 @@ jobs:
           KEYSTORE="android/app/utvl-upload.p12"
 
           test -s "$ENCRYPTED"
-
           mkdir -p android/app
 
           openssl enc -d \
@@ -276,67 +222,53 @@ jobs:
 
           if not re.search(r'\bsigningConfigs\s*\{', content):
               match = re.search(r'\bbuildTypes\s*\{', content)
-
               if not match:
-                  raise SystemExit("Android buildTypes block not found.")
+                  raise SystemExit("buildTypes block not found.")
 
               signing = """
-              signingConfigs {
-                  utvlRelease {
-                      storeFile file("utvl-upload.p12")
-                      storePassword project.findProperty("MYAPP_UPLOAD_STORE_PASSWORD")
-                      keyAlias "utvl-upload"
-                      keyPassword project.findProperty("MYAPP_UPLOAD_KEY_PASSWORD")
-                  }
+          signingConfigs {
+              utvlRelease {
+                  storeFile file("utvl-upload.p12")
+                  storePassword project.findProperty("MYAPP_UPLOAD_STORE_PASSWORD")
+                  keyAlias "utvl-upload"
+                  keyPassword project.findProperty("MYAPP_UPLOAD_KEY_PASSWORD")
               }
+          }
 
-              """
-
+          """
               content = content[:match.start()] + signing + content[match.start():]
 
           match = re.search(r'\bbuildTypes\s*\{', content)
-
           if not match:
-              raise SystemExit("Android buildTypes block not found.")
+              raise SystemExit("buildTypes block not found.")
 
           start = content.find("{", match.start())
           end = find_block_end(content, start)
 
-          build_types = content[start:end + 1]
-          release = re.search(r'\brelease\s*\{', build_types)
-
+          release = re.search(r'\brelease\s*\{', content[start:end + 1])
           if not release:
               raise SystemExit("Release build type not found.")
 
           release_start = start + release.end() - 1
           release_end = find_block_end(content, release_start)
 
-          release_block = content[release_start:release_end + 1]
+          block = content[release_start:release_end + 1]
 
-          release_block = re.sub(
+          block = re.sub(
               r'^\s*signingConfig\s+signingConfigs\.[A-Za-z_]\w*\s*$',
               '',
-              release_block,
+              block,
               flags=re.MULTILINE
           )
 
-          if not re.search(
-              r'signingConfig\s+signingConfigs\.utvlRelease',
-              release_block
-          ):
-              release_block = release_block[:1] + """
-                  signingConfig signingConfigs.utvlRelease
-              """ + release_block[1:]
+          block = block[:1] + """
+              signingConfig signingConfigs.utvlRelease
+          """ + block[1:]
 
-          content = (
-              content[:release_start]
-              + release_block
-              + content[release_end + 1:]
-          )
+          content = content[:release_start] + block + content[release_end + 1:]
 
           path.write_text(content)
-
-          print("Production release signing configured.")
+          print("Production signing configured.")
           PY
 
           grep -q "signingConfigs.utvlRelease" "$GRADLE_FILE"
@@ -346,23 +278,17 @@ jobs:
           fi
 
       - name: Diagnose Expo inline modules
-        id: inline-diagnostics
         shell: bash
         run: |
           set -uo pipefail
 
-          echo "Node binary: $NODE_BINARY"
-          "$NODE_BINARY" --version
-
-          echo "Expo package versions:"
+          node --version
           npm ls expo expo-modules-autolinking --depth=0
 
           cd android
-
           chmod +x gradlew
 
           set +e
-
           ./gradlew \
             --no-daemon \
             --stacktrace \
@@ -373,7 +299,6 @@ jobs:
             2>&1 | tee ../inline-modules-diagnostic.log
 
           STATUS=${PIPESTATUS[0]}
-
           set -e
 
           if [ "$STATUS" -ne 0 ]; then
@@ -387,18 +312,10 @@ jobs:
           ORG_GRADLE_PROJECT_MYAPP_UPLOAD_STORE_PASSWORD: ${{ secrets.UTVL_UPLOAD_STORE_PASSWORD }}
           ORG_GRADLE_PROJECT_MYAPP_UPLOAD_KEY_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
         run: |
-          set -uo pipefail
+          set -euo pipefail
 
           cd android
-
           chmod +x gradlew
-
-          echo "Using Node:"
-          "$NODE_BINARY" --version
-
-          ./gradlew --version
-
-          set +e
 
           ./gradlew \
             --no-daemon \
@@ -410,16 +327,6 @@ jobs:
             :app:assembleRelease \
             :app:bundleRelease \
             2>&1 | tee ../android-build.log
-
-          STATUS=${PIPESTATUS[0]}
-
-          set -e
-
-          if [ "$STATUS" -ne 0 ]; then
-            echo "::error::Android production build failed."
-            tail -n 150 ../android-build.log
-            exit "$STATUS"
-          fi
 
       - name: Preserve Android diagnostic logs
         if: always()
@@ -465,18 +372,17 @@ jobs:
             head -n 1 | NORMALIZE
           )"
 
-          if [ "$APK_CERT" != "$EXPECTED" ]; then
-            echo "::error::APK signing certificate mismatch."
+          test "$APK_CERT" = "$EXPECTED" || {
+            echo "::error::APK certificate mismatch."
             exit 1
-          fi
+          }
 
-          if [ "$AAB_CERT" != "$EXPECTED" ]; then
-            echo "::error::AAB signing certificate mismatch."
+          test "$AAB_CERT" = "$EXPECTED" || {
+            echo "::error::AAB certificate mismatch."
             exit 1
-          fi
+          }
 
-          echo "Production APK and AAB signatures verified."
-
+          echo "Production signatures verified."
           du -h "$APK" "$AAB"
 
       - name: Upload Android production artifacts
@@ -491,7 +397,7 @@ jobs:
 
   ios:
     name: UT-VL iOS Simulator
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 180
 
     defaults:
@@ -503,27 +409,14 @@ jobs:
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
 
-      NODE_OPTIONS: --trace-uncaught --trace-warnings
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Select Xcode 26.3
+      - name: Setup Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: '26.3'
-
-      - name: Validate Xcode and Swift toolchain
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          xcodebuild -version
-          swift --version
-          xcodebuild -showsdks
-
-          swift --version | grep -Eq 'Swift version 6\.[2-9]'
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -532,13 +425,25 @@ jobs:
           cache: npm
           cache-dependency-path: mobile/package-lock.json
 
-      - name: Verify Node.js
+      - name: Validate Xcode
         run: |
-          node --version
-          npm --version
+          set -euo pipefail
+          xcodebuild -version
+          swift --version
+          xcodebuild -showsdks
 
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+
+      - name: Align Expo dependencies
+        run: |
+          npx expo install \
+            @expo/ui@~58.2.1 \
+            expo@~58.1.5 \
+            expo-linking@~58.0.18 \
+            expo-router@~58.1.2 \
+            expo-splash-screen@~58.0.16 \
+            --no-save
 
       - name: Validate Expo configuration
         run: npx expo config --type public
@@ -558,12 +463,9 @@ jobs:
             --non-interactive
 
       - name: Install CocoaPods dependencies
-        shell: bash
         run: |
           set -euo pipefail
-
           test -f ios/Podfile
-
           cd ios
           pod install
 
@@ -579,10 +481,7 @@ jobs:
               -print | head -n 1
           )"
 
-          if [ -z "$WORKSPACE" ]; then
-            echo "::error::Xcode workspace not found."
-            exit 1
-          fi
+          test -n "$WORKSPACE"
 
           xcodebuild -list -json \
             -workspace "$WORKSPACE" > /tmp/utvl-schemes.json
@@ -598,10 +497,6 @@ jobs:
               data = json.load(f)
 
           schemes = data.get("workspace", {}).get("schemes", [])
-
-          if not schemes:
-              raise SystemExit("No Xcode schemes found.")
-
           selected = None
 
           for scheme in schemes:
@@ -626,15 +521,12 @@ jobs:
               except json.JSONDecodeError:
                   continue
 
-              for target in targets:
-                  settings = target.get("buildSettings", {})
-
-                  if settings.get("PRODUCT_TYPE") == \
-                     "com.apple.product-type.application":
-                      selected = scheme
-                      break
-
-              if selected:
+              if any(
+                  t.get("buildSettings", {}).get("PRODUCT_TYPE")
+                  == "com.apple.product-type.application"
+                  for t in targets
+              ):
+                  selected = scheme
                   break
 
           if not selected:
@@ -645,13 +537,12 @@ jobs:
               f.write(f"IOS_SCHEME={selected}\n")
 
           print("Workspace:", workspace)
-          print("Application scheme:", selected)
+          print("Scheme:", selected)
           PY
 
           cat /tmp/utvl-ios-project.env >> "$GITHUB_ENV"
 
       - name: Build iOS Simulator application
-        shell: bash
         run: |
           set -euo pipefail
 
@@ -674,7 +565,6 @@ jobs:
           set -euo pipefail
 
           PRODUCTS="ios/build/Build/Products"
-
           test -d "$PRODUCTS"
 
           APP_PATH="$(
@@ -685,12 +575,7 @@ jobs:
               -print -quit
           )"
 
-          if [ -z "$APP_PATH" ]; then
-            echo "::error::iOS Simulator application was not generated."
-            find "$PRODUCTS" -maxdepth 5 -print || true
-            exit 1
-          fi
-
+          test -n "$APP_PATH"
           test -s "$APP_PATH/Info.plist"
 
           mkdir -p ios/artifacts
