@@ -357,7 +357,7 @@ jobs:
 
   ios:
     name: UT-VL iOS Simulator
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 180
 
     defaults:
