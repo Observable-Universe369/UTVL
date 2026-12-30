@@ -1,0 +1,24 @@
+
+name: UT-VL Secure Signing Key Upload
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Upload encrypted signing key
+        uses: actions/upload-artifact@v4
+        with:
+          name: UT-VL-Encrypted-Upload-Key
+          path: signing/utvl-upload.p12.enc
+          if-no-files-found: error
+          retention-days: 30
