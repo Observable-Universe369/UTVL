@@ -1,4 +1,3 @@
-
 name: UT-VL Secure Signing Key Upload
 
 on:
@@ -15,6 +14,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Verify encrypted signing key exists
+        run: |
+          test -f signing/utvl-upload.p12.enc
+          echo "Encrypted signing key found."
+
       - name: Upload encrypted signing key
         uses: actions/upload-artifact@v4
         with:
@@ -22,3 +26,6 @@ jobs:
           path: signing/utvl-upload.p12.enc
           if-no-files-found: error
           retention-days: 30
+          compression-level: 6
+          overwrite: false
+          include-hidden-files: false
