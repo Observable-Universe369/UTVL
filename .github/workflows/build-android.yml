@@ -292,11 +292,22 @@ jobs:
           ./gradlew \
             --no-daemon \
             --stacktrace \
+            --info \
             --console=plain \
             --max-workers=2 \
             clean \
             :app:assembleRelease \
-            :app:bundleRelease
+            :app:bundleRelease \
+            2>&1 | tee ../android-build.log
+
+      - name: Preserve Android diagnostic log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: UT-VL-Android-Build-Diagnostic
+          path: mobile/android-build.log
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Verify Android artifacts and signatures
         shell: bash
