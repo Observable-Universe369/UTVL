@@ -8,17 +8,18 @@ const MAX_CANDIDATES = 1000;
 const POST_TYPES = ["discussion", "question", "idea", "announcement"];
 const REACTION_TYPES = ["like", "insightful", "helpful", "celebrate"];
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function json(data, status, cors = {}) {
+function json(data, status = 200, cors = {}) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       ...cors,
       "Content-Type": "application/json; charset=utf-8",
       "X-Content-Type-Options": "nosniff",
-      "Cache-Control": "no-store"
-    }
+      "Cache-Control": "no-store",
+    },
   });
 }
 
@@ -26,14 +27,14 @@ function corsHeaders(request, env) {
   const origin = request.headers.get("Origin");
   const allowed = (env.ALLOWED_ORIGINS || "")
     .split(",")
-    .map(v => v.trim())
+    .map((v) => v.trim())
     .filter(Boolean);
 
   const headers = {
-    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Access-Control-Max-Age": "86400",
-    "Vary": "Origin"
+    Vary: "Origin",
   };
 
   if (origin && allowed.includes(origin)) {
@@ -47,6 +48,7 @@ function getSql(env) {
   if (!env.DATABASE_URL) {
     throw new Error("Database configuration missing");
   }
+
   return neon(env.DATABASE_URL);
 }
 
@@ -76,6 +78,7 @@ function getLimit(url) {
 
 function getOffset(url) {
   const value = Number(url.searchParams.get("offset"));
+
   return Number.isSafeInteger(value)
     ? Math.min(1000000, Math.max(0, value))
     : 0;
@@ -88,7 +91,8 @@ async function authenticate(request, env) {
   if (!match) return null;
 
   const supabaseUrl = env.SUPABASE_URL;
-  const apiKey = env.SUPABASE_ANON_KEY || env.SUPABASE_PUBLISHABLE_KEY;
+  const apiKey =
+    env.SUPABASE_ANON_KEY || env.SUPABASE_PUBLISHABLE_KEY;
 
   if (!supabaseUrl || !apiKey) {
     throw new Error("Supabase authentication configuration missing");
@@ -99,8 +103,8 @@ async function authenticate(request, env) {
     {
       headers: {
         Authorization: `Bearer ${match[1]}`,
-        apikey: apiKey
-      }
+        apikey: apiKey,
+      },
     }
   );
 
@@ -119,10 +123,14 @@ async function requireUser(request, env, cors) {
   if (!user) {
     return {
       user: null,
-      response: json({
-        success: false,
-        error: "Authentication required. Please sign in."
-      }, 401, cors)
+      response: json(
+        {
+          success: false,
+          error: "Authentication required. Please sign in.",
+        },
+        401,
+        cors
+      ),
     };
   }
 
@@ -165,9 +173,9 @@ async function getVideos(url, env) {
       limit,
       offset,
       hasMore,
-      nextOffset: hasMore ? offset + videos.length : null
+      nextOffset: hasMore ? offset + videos.length : null,
     },
-    videos
+    videos,
   };
 }
 
@@ -177,35 +185,100 @@ async function getVideos(url, env) {
 
 const PREFERENCE_TERMS = {
   mood: {
-    focused: ["programming", "mathematics", "coding", "algorithm", "engineering", "computer science", "deep learning"],
-    curious: ["discovery", "astronomy", "research", "universe", "exploration", "science", "theory"],
-    relaxed: ["nature", "documentary", "creativity", "design", "explained", "history"],
-    "low energy": ["beginner", "basics", "introduction", "simple", "fundamentals", "explained"]
+    focused: [
+      "programming",
+      "mathematics",
+      "coding",
+      "algorithm",
+      "engineering",
+      "computer science",
+      "deep learning",
+    ],
+    curious: [
+      "discovery",
+      "astronomy",
+      "research",
+      "universe",
+      "exploration",
+      "science",
+      "theory",
+    ],
+    relaxed: [
+      "nature",
+      "documentary",
+      "creativity",
+      "design",
+      "explained",
+      "history",
+    ],
+    "low energy": [
+      "beginner",
+      "basics",
+      "introduction",
+      "simple",
+      "fundamentals",
+      "explained",
+    ],
   },
   goal: {
-    "learn something": ["lesson", "lecture", "explained", "introduction", "education", "fundamentals"],
-    "build a skill": ["tutorial", "project", "programming", "coding", "practical", "build", "implementation"],
-    "solve problems": ["problem", "challenge", "algorithm", "mathematics", "solution", "puzzle"],
-    "explore ideas": ["discovery", "research", "theory", "ideas", "future", "universe", "innovation"]
-  }
+    "learn something": [
+      "lesson",
+      "lecture",
+      "explained",
+      "introduction",
+      "education",
+      "fundamentals",
+    ],
+    "build a skill": [
+      "tutorial",
+      "project",
+      "programming",
+      "coding",
+      "practical",
+      "build",
+      "implementation",
+    ],
+    "solve problems": [
+      "problem",
+      "challenge",
+      "algorithm",
+      "mathematics",
+      "solution",
+      "puzzle",
+    ],
+    "explore ideas": [
+      "discovery",
+      "research",
+      "theory",
+      "ideas",
+      "future",
+      "universe",
+      "innovation",
+    ],
+  },
 };
 
 function getPreferenceTerms(type, value) {
   const key = normalize(value);
-  return PREFERENCE_TERMS[type]?.[key] ||
-    key.split(/[\s,]+/).filter(word => word.length > 2);
+
+  return (
+    PREFERENCE_TERMS[type]?.[key] ||
+    key.split(/[\s,]+/).filter((word) => word.length > 2)
+  );
 }
 
 function videoText(video) {
-  return normalize([
-    video.title,
-    video.description,
-    video.category,
-    video.topics,
-    video.language,
-    video.channel_name,
-    video.source
-  ].join(" "));
+  return normalize(
+    [
+      video.title,
+      video.description,
+      video.category,
+      video.topics,
+      video.language,
+      video.channel_name,
+      video.source,
+    ].join(" ")
+  );
 }
 
 function scoreVideo(video, session) {
@@ -225,6 +298,7 @@ function scoreVideo(video, session) {
   }
 
   const difficulty = normalize(session.difficulty);
+
   if (difficulty && content.includes(difficulty)) score += 5;
 
   const duration = Number(video.duration_seconds);
@@ -233,9 +307,12 @@ function scoreVideo(video, session) {
   if (Number.isFinite(duration) && duration > 0 && available > 0) {
     if (duration <= available) {
       score += 5;
-      score += Math.max(0, 2 - Math.abs(available - duration) / available);
+      score += Math.max(
+        0,
+        2 - Math.abs(available - duration) / available
+      );
     } else {
-      score -= Math.min(8, (duration - available) / available * 4);
+      score -= Math.min(8, ((duration - available) / available) * 4);
     }
   }
 
@@ -264,13 +341,20 @@ async function createSession(request, env, cors) {
   const available = Number(body.available_time_minutes);
 
   if (
-    !mood || !situation || !goal || !difficulty ||
+    !mood ||
+    !situation ||
+    !goal ||
+    !difficulty ||
     ![5, 10, 20, 30, 60].includes(available)
   ) {
-    return json({
-      success: false,
-      error: "All five session preferences are required."
-    }, 400, cors);
+    return json(
+      {
+        success: false,
+        error: "All five session preferences are required.",
+      },
+      400,
+      cors
+    );
   }
 
   const sql = getSql(env);
@@ -291,10 +375,14 @@ async function getRecommendations(url, env, cors) {
   const sessionId = cleanText(url.searchParams.get("session_id"), 50);
 
   if (!UUID_RE.test(sessionId)) {
-    return json({
-      success: false,
-      error: "A valid session_id is required."
-    }, 400, cors);
+    return json(
+      {
+        success: false,
+        error: "A valid session_id is required.",
+      },
+      400,
+      cors
+    );
   }
 
   const sql = getSql(env);
@@ -308,7 +396,11 @@ async function getRecommendations(url, env, cors) {
   `;
 
   if (!sessions.length) {
-    return json({ success: false, error: "Learning session not found." }, 404, cors);
+    return json(
+      { success: false, error: "Learning session not found." },
+      404,
+      cors
+    );
   }
 
   const candidates = await sql`
@@ -326,7 +418,7 @@ async function getRecommendations(url, env, cors) {
   const category = normalize(url.searchParams.get("category"));
 
   const ranked = candidates
-    .filter(video => {
+    .filter((video) => {
       const content = videoText(video);
 
       if (search && !content.includes(search)) return false;
@@ -336,14 +428,16 @@ async function getRecommendations(url, env, cors) {
         category !== "for you" &&
         !normalize(video.category).includes(category) &&
         !content.includes(category)
-      ) return false;
+      ) {
+        return false;
+      }
 
       return true;
     })
     .map((video, index) => ({
       video,
       score: scoreVideo(video, sessions[0]),
-      index
+      index,
     }))
     .sort((a, b) => b.score - a.score || a.index - b.index);
 
@@ -352,19 +446,23 @@ async function getRecommendations(url, env, cors) {
   const page = ranked.slice(offset, offset + limit);
   const hasMore = offset + page.length < ranked.length;
 
-  return json({
-    success: true,
-    session_id: sessionId,
-    count: page.length,
-    total: ranked.length,
-    pagination: {
-      limit,
-      offset,
-      hasMore,
-      nextOffset: hasMore ? offset + page.length : null
+  return json(
+    {
+      success: true,
+      session_id: sessionId,
+      count: page.length,
+      total: ranked.length,
+      pagination: {
+        limit,
+        offset,
+        hasMore,
+        nextOffset: hasMore ? offset + page.length : null,
+      },
+      videos: page.map((item) => item.video),
     },
-    videos: page.map(item => item.video)
-  }, 200, cors);
+    200,
+    cors
+  );
 }
 
 // --------------------------------------------------
@@ -382,56 +480,93 @@ async function getPosts(url, request, env, cors) {
     SELECT
       p.post_id,
       p.author_id,
+
+      COALESCE(
+        NULLIF(profile.display_name, ''),
+        NULLIF(profile.username, ''),
+        'UT-VL Member'
+      ) AS author_name,
+
+      profile.username,
+      profile.utvl_id,
+      profile.avatar_url,
+
       p.content,
       p.post_type,
       p.visibility,
       p.created_at,
       p.updated_at,
+
       (
-        SELECT COUNT(*)::int FROM public.community_comments c
+        SELECT COUNT(*)::int
+        FROM public.community_comments c
         WHERE c.post_id = p.post_id
       ) AS comment_count,
+
       (
-        SELECT COUNT(*)::int FROM public.community_reactions r
+        SELECT COUNT(*)::int
+        FROM public.community_reactions r
         WHERE r.post_id = p.post_id
       ) AS reaction_count,
+
       (
-        SELECT COUNT(*)::int FROM public.community_reactions r
+        SELECT COUNT(*)::int
+        FROM public.community_reactions r
         WHERE r.post_id = p.post_id
           AND r.reaction_type = 'like'
       ) AS like_count,
-      EXISTS (
-        SELECT 1 FROM public.community_reactions r
+
+      (
+        SELECT r.reaction_type
+        FROM public.community_reactions r
         WHERE r.post_id = p.post_id
           AND r.user_id = ${user?.id ?? null}::uuid
-      ) AS has_reacted,
+        LIMIT 1
+      ) AS user_reaction,
+
       EXISTS (
-        SELECT 1 FROM public.community_bookmarks b
+        SELECT 1
+        FROM public.community_bookmarks b
         WHERE b.post_id = p.post_id
           AND b.user_id = ${user?.id ?? null}::uuid
       ) AS is_bookmarked
+
     FROM public.community_posts p
+
+    LEFT JOIN public.utvl_profiles profile
+      ON profile.id = p.author_id
+
     WHERE p.visibility = 'public'
+
     ORDER BY p.created_at DESC, p.post_id DESC
-    LIMIT ${limit}
+
+    LIMIT ${limit + 1}
     OFFSET ${offset}
   `;
 
-  return json({
-    success: true,
-    count: posts.length,
-    pagination: {
-      limit,
-      offset,
-      hasMore: posts.length === limit,
-      nextOffset: offset + posts.length
+  const hasMore = posts.length > limit;
+  const page = posts.slice(0, limit);
+
+  return json(
+    {
+      success: true,
+      count: page.length,
+      pagination: {
+        limit,
+        offset,
+        hasMore,
+        nextOffset: hasMore ? offset + page.length : null,
+      },
+      posts: page,
     },
-    posts
-  }, 200, cors);
+    200,
+    cors
+  );
 }
 
 async function createPost(request, env, cors) {
   const auth = await requireUser(request, env, cors);
+
   if (auth.response) return auth.response;
 
   let body;
@@ -442,11 +577,20 @@ async function createPost(request, env, cors) {
     return json({ success: false, error: "Invalid JSON" }, 400, cors);
   }
 
-  const content = typeof body.content === "string" ? body.content.trim() : "";
+  const content =
+    typeof body.content === "string" ? body.content.trim() : "";
+
   const type = cleanText(body.post_type || "discussion", 30);
 
   if (!content || content.length > 10000) {
-    return json({ success: false, error: "Post content must contain 1–10000 characters." }, 400, cors);
+    return json(
+      {
+        success: false,
+        error: "Post content must contain 1–10000 characters.",
+      },
+      400,
+      cors
+    );
   }
 
   if (!POST_TYPES.includes(type)) {
@@ -466,34 +610,9 @@ async function createPost(request, env, cors) {
   return json({ success: true, post: rows[0] }, 201, cors);
 }
 
-async function getComments(postId, url, env, cors) {
-  const sql = getSql(env);
-
-  const posts = await sql`
-    SELECT post_id FROM public.community_posts
-    WHERE post_id = ${postId}::uuid AND visibility = 'public'
-    LIMIT 1
-  `;
-
-  if (!posts.length) {
-    return json({ success: false, error: "Post not found." }, 404, cors);
-  }
-
-  const comments = await sql`
-    SELECT comment_id, post_id, author_id, parent_comment_id,
-      content, created_at, updated_at
-    FROM public.community_comments
-    WHERE post_id = ${postId}::uuid
-    ORDER BY created_at ASC
-    LIMIT ${getLimit(url)}
-    OFFSET ${getOffset(url)}
-  `;
-
-  return json({ success: true, count: comments.length, comments }, 200, cors);
-}
-
-async function createComment(postId, request, env, cors) {
+async function updatePost(postId, request, env, cors) {
   const auth = await requireUser(request, env, cors);
+
   if (auth.response) return auth.response;
 
   let body;
@@ -504,22 +623,213 @@ async function createComment(postId, request, env, cors) {
     return json({ success: false, error: "Invalid JSON" }, 400, cors);
   }
 
-  const content = typeof body.content === "string" ? body.content.trim() : "";
+  const content =
+    typeof body.content === "string" ? body.content.trim() : "";
+
+  const type = cleanText(body.post_type, 30);
+
+  if (!content || content.length > 10000) {
+    return json(
+      {
+        success: false,
+        error: "Post content must contain 1–10000 characters.",
+      },
+      400,
+      cors
+    );
+  }
+
+  if (!POST_TYPES.includes(type)) {
+    return json({ success: false, error: "Invalid post type." }, 400, cors);
+  }
+
+  const sql = getSql(env);
+
+  const rows = await sql`
+    UPDATE public.community_posts
+    SET
+      content = ${content},
+      post_type = ${type},
+      updated_at = NOW()
+    WHERE post_id = ${postId}::uuid
+      AND author_id = ${auth.user.id}::uuid
+      AND visibility = 'public'
+    RETURNING *
+  `;
+
+  if (!rows.length) {
+    return json(
+      {
+        success: false,
+        error: "Post not found or you do not own this post.",
+      },
+      404,
+      cors
+    );
+  }
+
+  return json({ success: true, post: rows[0] }, 200, cors);
+}
+
+async function deletePost(postId, request, env, cors) {
+  const auth = await requireUser(request, env, cors);
+
+  if (auth.response) return auth.response;
+
+  const sql = getSql(env);
+
+  const posts = await sql`
+    SELECT post_id
+    FROM public.community_posts
+    WHERE post_id = ${postId}::uuid
+      AND author_id = ${auth.user.id}::uuid
+    LIMIT 1
+  `;
+
+  if (!posts.length) {
+    return json(
+      {
+        success: false,
+        error: "Post not found or you do not own this post.",
+      },
+      404,
+      cors
+    );
+  }
+
+  // Delete dependent records explicitly to avoid relying on
+  // database foreign-key cascade configuration.
+  await sql`
+    DELETE FROM public.community_comments
+    WHERE post_id = ${postId}::uuid
+  `;
+
+  await sql`
+    DELETE FROM public.community_reactions
+    WHERE post_id = ${postId}::uuid
+  `;
+
+  await sql`
+    DELETE FROM public.community_bookmarks
+    WHERE post_id = ${postId}::uuid
+  `;
+
+  await sql`
+    DELETE FROM public.community_posts
+    WHERE post_id = ${postId}::uuid
+      AND author_id = ${auth.user.id}::uuid
+  `;
+
+  return json({ success: true, deleted: true }, 200, cors);
+}
+
+async function getComments(postId, url, env, cors) {
+  const sql = getSql(env);
+
+  const posts = await sql`
+    SELECT post_id
+    FROM public.community_posts
+    WHERE post_id = ${postId}::uuid
+      AND visibility = 'public'
+    LIMIT 1
+  `;
+
+  if (!posts.length) {
+    return json({ success: false, error: "Post not found." }, 404, cors);
+  }
+
+  const limit = getLimit(url);
+  const offset = getOffset(url);
+
+  const comments = await sql`
+    SELECT
+      c.comment_id,
+      c.post_id,
+      c.author_id,
+
+      COALESCE(
+        NULLIF(profile.display_name, ''),
+        NULLIF(profile.username, ''),
+        'UT-VL Member'
+      ) AS author_name,
+
+      profile.username,
+      profile.utvl_id,
+      profile.avatar_url,
+
+      c.parent_comment_id,
+      c.content,
+      c.created_at,
+      c.updated_at
+
+    FROM public.community_comments c
+
+    LEFT JOIN public.utvl_profiles profile
+      ON profile.id = c.author_id
+
+    WHERE c.post_id = ${postId}::uuid
+
+    ORDER BY c.created_at ASC
+
+    LIMIT ${limit}
+    OFFSET ${offset}
+  `;
+
+  return json(
+    {
+      success: true,
+      count: comments.length,
+      comments,
+    },
+    200,
+    cors
+  );
+}
+
+async function createComment(postId, request, env, cors) {
+  const auth = await requireUser(request, env, cors);
+
+  if (auth.response) return auth.response;
+
+  let body;
+
+  try {
+    body = await request.json();
+  } catch {
+    return json({ success: false, error: "Invalid JSON" }, 400, cors);
+  }
+
+  const content =
+    typeof body.content === "string" ? body.content.trim() : "";
+
   const parentId = body.parent_comment_id || null;
 
   if (!content || content.length > 5000) {
-    return json({ success: false, error: "Comment must contain 1–5000 characters." }, 400, cors);
+    return json(
+      {
+        success: false,
+        error: "Comment must contain 1–5000 characters.",
+      },
+      400,
+      cors
+    );
   }
 
   if (parentId !== null && !UUID_RE.test(parentId)) {
-    return json({ success: false, error: "Invalid parent comment ID." }, 400, cors);
+    return json(
+      { success: false, error: "Invalid parent comment ID." },
+      400,
+      cors
+    );
   }
 
   const sql = getSql(env);
 
   const posts = await sql`
-    SELECT post_id FROM public.community_posts
-    WHERE post_id = ${postId}::uuid AND visibility = 'public'
+    SELECT post_id
+    FROM public.community_posts
+    WHERE post_id = ${postId}::uuid
+      AND visibility = 'public'
     LIMIT 1
   `;
 
@@ -529,14 +839,19 @@ async function createComment(postId, request, env, cors) {
 
   if (parentId !== null) {
     const parents = await sql`
-      SELECT comment_id FROM public.community_comments
+      SELECT comment_id
+      FROM public.community_comments
       WHERE comment_id = ${parentId}::uuid
         AND post_id = ${postId}::uuid
       LIMIT 1
     `;
 
     if (!parents.length) {
-      return json({ success: false, error: "Parent comment not found." }, 404, cors);
+      return json(
+        { success: false, error: "Parent comment not found." },
+        404,
+        cors
+      );
     }
   }
 
@@ -544,8 +859,12 @@ async function createComment(postId, request, env, cors) {
     INSERT INTO public.community_comments
       (post_id, author_id, parent_comment_id, content)
     VALUES
-      (${postId}::uuid, ${auth.user.id}::uuid,
-       ${parentId}::uuid, ${content})
+      (
+        ${postId}::uuid,
+        ${auth.user.id}::uuid,
+        ${parentId}::uuid,
+        ${content}
+      )
     RETURNING *
   `;
 
@@ -554,6 +873,7 @@ async function createComment(postId, request, env, cors) {
 
 async function createReaction(postId, request, env, cors) {
   const auth = await requireUser(request, env, cors);
+
   if (auth.response) return auth.response;
 
   let body;
@@ -573,8 +893,10 @@ async function createReaction(postId, request, env, cors) {
   const sql = getSql(env);
 
   const posts = await sql`
-    SELECT post_id FROM public.community_posts
-    WHERE post_id = ${postId}::uuid AND visibility = 'public'
+    SELECT post_id
+    FROM public.community_posts
+    WHERE post_id = ${postId}::uuid
+      AND visibility = 'public'
     LIMIT 1
   `;
 
@@ -599,6 +921,7 @@ async function createReaction(postId, request, env, cors) {
 
 async function deleteReaction(postId, request, env, cors) {
   const auth = await requireUser(request, env, cors);
+
   if (auth.response) return auth.response;
 
   const sql = getSql(env);
@@ -609,18 +932,21 @@ async function deleteReaction(postId, request, env, cors) {
       AND user_id = ${auth.user.id}::uuid
   `;
 
-  return json({ success: true }, 200, cors);
+  return json({ success: true, removed: true }, 200, cors);
 }
 
 async function createBookmark(postId, request, env, cors) {
   const auth = await requireUser(request, env, cors);
+
   if (auth.response) return auth.response;
 
   const sql = getSql(env);
 
   const posts = await sql`
-    SELECT post_id FROM public.community_posts
-    WHERE post_id = ${postId}::uuid AND visibility = 'public'
+    SELECT post_id
+    FROM public.community_posts
+    WHERE post_id = ${postId}::uuid
+      AND visibility = 'public'
     LIMIT 1
   `;
 
@@ -635,15 +961,20 @@ async function createBookmark(postId, request, env, cors) {
     RETURNING *
   `;
 
-  return json({
-    success: true,
-    bookmarked: true,
-    bookmark: rows[0] || null
-  }, 200, cors);
+  return json(
+    {
+      success: true,
+      bookmarked: true,
+      bookmark: rows[0] || null,
+    },
+    200,
+    cors
+  );
 }
 
 async function deleteBookmark(postId, request, env, cors) {
   const auth = await requireUser(request, env, cors);
+
   if (auth.response) return auth.response;
 
   const sql = getSql(env);
@@ -654,7 +985,11 @@ async function deleteBookmark(postId, request, env, cors) {
       AND user_id = ${auth.user.id}::uuid
   `;
 
-  return json({ success: true, bookmarked: false }, 200, cors);
+  return json(
+    { success: true, bookmarked: false },
+    200,
+    cors
+  );
 }
 
 async function handleCommunity(request, url, env, cors) {
@@ -662,8 +997,19 @@ async function handleCommunity(request, url, env, cors) {
   const method = request.method;
 
   if (path === "/api/community/posts") {
-    if (method === "GET") return getPosts(url, request, env, cors);
-    if (method === "POST") return createPost(request, env, cors);
+    if (method === "GET") {
+      return getPosts(url, request, env, cors);
+    }
+
+    if (method === "POST") {
+      return createPost(request, env, cors);
+    }
+
+    return json(
+      { success: false, error: "Method not allowed." },
+      405,
+      cors
+    );
   }
 
   const match = path.match(
@@ -675,24 +1021,57 @@ async function handleCommunity(request, url, env, cors) {
   const postId = match[1];
   const resource = match[2];
 
-  if (!resource) return null;
+  if (!resource) {
+    if (method === "PATCH") {
+      return updatePost(postId, request, env, cors);
+    }
+
+    if (method === "DELETE") {
+      return deletePost(postId, request, env, cors);
+    }
+
+    return json(
+      { success: false, error: "Method not allowed." },
+      405,
+      cors
+    );
+  }
 
   if (resource === "comments") {
-    if (method === "GET") return getComments(postId, url, env, cors);
-    if (method === "POST") return createComment(postId, request, env, cors);
+    if (method === "GET") {
+      return getComments(postId, url, env, cors);
+    }
+
+    if (method === "POST") {
+      return createComment(postId, request, env, cors);
+    }
   }
 
   if (resource === "reactions") {
-    if (method === "POST") return createReaction(postId, request, env, cors);
-    if (method === "DELETE") return deleteReaction(postId, request, env, cors);
+    if (method === "POST") {
+      return createReaction(postId, request, env, cors);
+    }
+
+    if (method === "DELETE") {
+      return deleteReaction(postId, request, env, cors);
+    }
   }
 
   if (resource === "bookmarks") {
-    if (method === "POST") return createBookmark(postId, request, env, cors);
-    if (method === "DELETE") return deleteBookmark(postId, request, env, cors);
+    if (method === "POST") {
+      return createBookmark(postId, request, env, cors);
+    }
+
+    if (method === "DELETE") {
+      return deleteBookmark(postId, request, env, cors);
+    }
   }
 
-  return json({ success: false, error: "Method not allowed." }, 405, cors);
+  return json(
+    { success: false, error: "Method not allowed." },
+    405,
+    cors
+  );
 }
 
 // --------------------------------------------------
@@ -705,7 +1084,11 @@ export default {
     const { origin, headers: cors } = corsHeaders(request, env);
 
     if (origin && !cors["Access-Control-Allow-Origin"]) {
-      return json({ success: false, error: "Origin not allowed" }, 403, cors);
+      return json(
+        { success: false, error: "Origin not allowed" },
+        403,
+        cors
+      );
     }
 
     if (request.method === "OPTIONS") {
@@ -714,15 +1097,20 @@ export default {
 
     try {
       if (url.pathname === "/api/health" && request.method === "GET") {
-        return json({
-          success: true,
-          service: "UT-VL Edge API",
-          status: "operational"
-        }, 200, cors);
+        return json(
+          {
+            success: true,
+            service: "UT-VL Edge API",
+            status: "operational",
+          },
+          200,
+          cors
+        );
       }
 
       if (url.pathname.startsWith("/api/community")) {
         const result = await handleCommunity(request, url, env, cors);
+
         if (result) return result;
       }
 
@@ -750,18 +1138,29 @@ export default {
         url.pathname === "/api/recommendations" ||
         url.pathname === "/api/recommendations/sessions"
       ) {
-        return json({ success: false, error: "Method not allowed" }, 405, cors);
+        return json(
+          { success: false, error: "Method not allowed" },
+          405,
+          cors
+        );
       }
 
-      return json({ success: false, error: "Endpoint not found" }, 404, cors);
-
+      return json(
+        { success: false, error: "Endpoint not found" },
+        404,
+        cors
+      );
     } catch (error) {
       console.error("UT-VL Edge API error:", error);
 
-      return json({
-        success: false,
-        error: "The service is temporarily unavailable."
-      }, 503, cors);
+      return json(
+        {
+          success: false,
+          error: "The service is temporarily unavailable.",
+        },
+        503,
+        cors
+      );
     }
-  }
+  },
 };
