@@ -49,18 +49,12 @@ jobs:
         run: |
           set -euo pipefail
 
-          test -n "${ANDROID_HOME:-}" || {
-            echo "::error::Android SDK is not available."
-            exit 1
-          }
+          test -n "${ANDROID_HOME:-}"
 
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" \
             -type f -name sdkmanager -print -quit)"
 
-          test -n "$SDKMANAGER" || {
-            echo "::error::Android SDK manager not found."
-            exit 1
-          }
+          test -n "$SDKMANAGER"
 
           yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
 
@@ -153,13 +147,14 @@ jobs:
           cd ios
           pod install
 
-      - name: Locate iOS workspace and scheme
+      - name: Locate iOS workspace and application scheme
         id: ios-project
         run: |
           set -euo pipefail
 
           WORKSPACE="$(find ios -maxdepth 3 \
             -name '*.xcworkspace' \
+            -not -path '*/Pods/*' \
             -print -quit)"
 
           test -n "$WORKSPACE" || {
@@ -167,21 +162,22 @@ jobs:
             exit 1
           }
 
-          SCHEME="$(
-            xcodebuild -list -workspace "$WORKSPACE" 2>/dev/null |
-            sed -n '/Schemes:/,$p' |
-            grep -E '^[[:space:]]+[A-Za-z0-9_.-]+[[:space:]]*$' |
-            head -n 1 |
-            xargs
-          )"
+          SCHEMES="$(xcodebuild -list -json -workspace "$WORKSPACE")"
 
-          test -n "$SCHEME" || {
-            echo "::error::No Xcode scheme found."
-            exit 1
-          }
+          SCHEME="$(echo "$SCHEMES" | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)
+          schemes = data.get("workspace", {}).get("schemes", [])
+          if not schemes:
+              raise SystemExit("No Xcode schemes found.")
+          print(schemes[0])
+          ')"
 
           echo "workspace=$WORKSPACE" >> "$GITHUB_OUTPUT"
           echo "scheme=$SCHEME" >> "$GITHUB_OUTPUT"
+
+          echo "Workspace: $WORKSPACE"
+          echo "Scheme: $SCHEME"
 
       - name: Build iOS Simulator application
         run: |
@@ -193,25 +189,32 @@ jobs:
             -configuration Release \
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build/ios \
+            -derivedDataPath "$PWD/build/ios" \
             CODE_SIGNING_ALLOWED=NO \
             build
 
-      - name: Package iOS application
+      - name: Find and package iOS application
         run: |
           set -euo pipefail
 
-          APP_PATH="build/ios/Build/Products/Release-iphonesimulator"
+          BUILD_ROOT="build/ios/Build/Products"
 
-          APP="$(find "$APP_PATH" \
-            -maxdepth 1 \
+          echo "Searching for application bundle..."
+
+          APP="$(find "$BUILD_ROOT" \
+            -type d \
             -name '*.app' \
-            -print -quit)"
+            -not -path '*/PlugIns/*' \
+            -print -quit 2>/dev/null || true)"
 
-          test -n "$APP" || {
-            echo "::error::iOS Simulator app was not generated."
+          if [ -z "$APP" ]; then
+            echo "::error::iOS application bundle not found."
+            echo "Available build products:"
+            find "$BUILD_ROOT" -maxdepth 5 -print || true
             exit 1
-          }
+          fi
+
+          echo "Found: $APP"
 
           mkdir -p dist
 
@@ -219,7 +222,11 @@ jobs:
             "$APP" \
             dist/UT-VL-iOS-Simulator.zip
 
-      - name: Upload iOS application
+          test -s dist/UT-VL-iOS-Simulator.zip
+
+          ls -lh dist/UT-VL-iOS-Simulator.zip
+
+      - name: Upload iOS Simulator application
         uses: actions/upload-artifact@v4
         with:
           name: UT-VL-iOS-Simulator
