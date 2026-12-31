@@ -1,1 +1,244 @@
 
+name: UT-VL Cross-Platform Builds
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: utvl-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    name: UT-VL Android Build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+
+    defaults:
+      run:
+        working-directory: mobile
+
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.0
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Configure Android SDK
+        run: |
+          set -euo pipefail
+          test -n "${ANDROID_HOME:-}"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" \
+            -type f -name sdkmanager -print -quit)"
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" \
+            "platform-tools" \
+            "platforms;android-36" \
+            "build-tools;36.0.0"
+      - name: Generate Android project
+        run: |
+          npx expo prebuild \
+            --platform android \
+            --clean \
+            --no-install \
+            --non-interactive
+      - name: Build Android APK
+        run: |
+          set -euo pipefail
+          cd android
+          chmod +x gradlew
+          ./gradlew \
+            --no-daemon \
+            --stacktrace \
+            --console=plain \
+            --max-workers=2 \
+            :app:assembleDebug
+      - name: Verify Android APK
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK" || {
+            echo "::error::Android APK was not generated."
+            exit 1
+          }
+          ls -lh "$APK"
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: UT-VL-Android-APK
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  ios:
+    name: UT-VL iOS Simulator Build
+    runs-on: macos-15
+    timeout-minutes: 120
+
+    defaults:
+      run:
+        working-directory: mobile
+
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.0
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate iOS project
+        run: |
+          npx expo prebuild \
+            --platform ios \
+            --clean \
+            --no-install \
+            --non-interactive
+      - name: Install CocoaPods dependencies
+        run: |
+          cd ios
+          pod install
+      - name: Identify UT-VL application scheme
+        id: ios-project
+        run: |
+          set -euo pipefail
+          WORKSPACE="$(find ios -maxdepth 3 \
+            -name '*.xcworkspace' \
+            -not -path '*/Pods/*' \
+            -print -quit)"
+          test -n "$WORKSPACE" || {
+            echo "::error::Xcode workspace not found."
+            exit 1
+          }
+          echo "Workspace: $WORKSPACE"
+          SCHEMES="$(
+            xcodebuild -list -json -workspace "$WORKSPACE"
+          )"
+          echo "$SCHEMES"
+          SELECTED_SCHEME=""
+          while IFS= read -r SCHEME; do
+            [ -n "$SCHEME" ] || continue
+            echo "Checking scheme: $SCHEME"
+            SETTINGS="$(
+              xcodebuild \
+                -showBuildSettings \
+                -workspace "$WORKSPACE" \
+                -scheme "$SCHEME" \
+                -sdk iphonesimulator \
+                2>/dev/null || true
+            )"
+            BUNDLE_ID="$(
+              echo "$SETTINGS" |
+              sed -n 's/^[[:space:]]*PRODUCT_BUNDLE_IDENTIFIER = //p' |
+              head -n 1
+            )"
+            PRODUCT_TYPE="$(
+              echo "$SETTINGS" |
+              sed -n 's/^[[:space:]]*PRODUCT_TYPE = //p' |
+              head -n 1
+            )"
+            echo "Bundle ID: $BUNDLE_ID"
+            echo "Product type: $PRODUCT_TYPE"
+            if [ "$BUNDLE_ID" = "com.utvl.app" ] &&
+               [ "$PRODUCT_TYPE" = "com.apple.product-type.application" ]; then
+              SELECTED_SCHEME="$SCHEME"
+              break
+            fi
+          done < <(
+            echo "$SCHEMES" | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)
+          for scheme in data.get("workspace", {}).get("schemes", []):
+              print(scheme)
+          '
+          )
+          if [ -z "$SELECTED_SCHEME" ]; then
+            echo "::error::Could not identify the UT-VL application scheme."
+            echo "Available schemes:"
+            echo "$SCHEMES"
+            exit 1
+          fi
+          echo "Selected UT-VL scheme: $SELECTED_SCHEME"
+          echo "workspace=$WORKSPACE" >> "$GITHUB_OUTPUT"
+          echo "scheme=$SELECTED_SCHEME" >> "$GITHUB_OUTPUT"
+      - name: Build UT-VL iOS Simulator application
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -workspace "${{ steps.ios-project.outputs.workspace }}" \
+            -scheme "${{ steps.ios-project.outputs.scheme }}" \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$PWD/build/ios" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+      - name: Package UT-VL iOS application
+        run: |
+          set -euo pipefail
+          BUILD_ROOT="build/ios/Build/Products"
+          APP="$(find "$BUILD_ROOT" \
+            -type d \
+            -name '*.app' \
+            -not -path '*/PlugIns/*' \
+            -print -quit)"
+          if [ -z "$APP" ]; then
+            echo "::error::UT-VL application was not generated."
+            find "$BUILD_ROOT" -maxdepth 5 -print || true
+            exit 1
+          fi
+          echo "UT-VL application: $APP"
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy \
+            -c "Print CFBundleIdentifier" \
+            "$APP/Info.plist")
+          test "$BUNDLE_ID" = "com.utvl.app" || {
+            echo "::error::Unexpected iOS bundle identifier: $BUNDLE_ID"
+            exit 1
+          }
+          mkdir -p dist
+          ditto -c -k --sequesterRsrc --keepParent \
+            "$APP" \
+            dist/UT-VL-iOS-Simulator.zip
+          test -s dist/UT-VL-iOS-Simulator.zip
+          ls -lh dist/UT-VL-iOS-Simulator.zip
+      - name: Upload UT-VL iOS Simulator application
+        uses: actions/upload-artifact@v4
+        with:
+          name: UT-VL-iOS-Simulator
+          path: mobile/dist/UT-VL-iOS-Simulator.zip
+          if-no-files-found: error
+          retention-days: 30
