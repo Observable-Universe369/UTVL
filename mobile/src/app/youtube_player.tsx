@@ -22,8 +22,10 @@ import { WebView } from 'react-native-webview';
 const NativeWebView =
   WebView as unknown as React.ComponentType<any>;
 
+// YouTube mobile WebView identity.
+// Must match the Android application ID.
 const APP_ORIGIN =
-  'https://utvl-edge-api.irraakfinance.workers.dev';
+  'https://com.anonymous.utvlmobilegenerated';
 
 const COLORS = {
   background: '#000000',
@@ -363,16 +365,13 @@ function YouTubePlayerComponent({
     [onReady, onStateChange, onProgress, onError]
   );
 
-  const handleWebViewError = useCallback(
-    () => {
-      const message = 'Unable to load the video player.';
+  const handleWebViewError = useCallback(() => {
+    const message = 'Unable to load the video player.';
 
-      setReady(true);
-      setLoadingError(message);
-      onError?.(-2, message);
-    },
-    [onError]
-  );
+    setReady(true);
+    setLoadingError(message);
+    onError?.(-2, message);
+  }, [onError]);
 
   if (!validVideoId) {
     return (
