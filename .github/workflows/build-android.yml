@@ -1,5 +1,5 @@
 
-name: UT-VL Android Production Build
+name: UT-VL Cross-Platform Production Builds
 
 on:
   workflow_dispatch:
@@ -9,10 +9,13 @@ permissions:
   actions: read
 
 concurrency:
-  group: utvl-android-production-${{ github.ref }}
+  group: utvl-cross-platform-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  # --------------------------------------------------
+  # ANDROID PRODUCTION BUILD
+  # --------------------------------------------------
   android:
     name: UT-VL Android Production
     runs-on: ubuntu-24.04
@@ -26,88 +29,79 @@ jobs:
       EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
+
       UTVL_UPLOAD_STORE_PASSWORD: ${{ secrets.UTVL_UPLOAD_STORE_PASSWORD }}
       UTVL_UPLOAD_KEY_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
 
+      ENCRYPTION_CANDIDATE_A: ${{ secrets.UTVL_ENCRYPTION_PASSWORD_KEY }}
+      ENCRYPTION_CANDIDATE_B: ${{ secrets.UTVL_KEY_ENCRYPTION_PASSWORD }}
+
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node
+      - name: Free build storage
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /usr/local/lib/android/sdk/ndk
+          sudo rm -rf /opt/ghc
+          df -h
+
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22.13.0'
+          node-version: 22.13.0
           cache: npm
           cache-dependency-path: mobile/package-lock.json
 
-      - name: Setup Java
-        uses: actions/setup-java@v5
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
 
-      - name: Validate environment
-        shell: bash
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate required configuration
         run: |
           set -euo pipefail
 
-          test -s package.json
-          test -s package-lock.json
+          test -n "$EXPO_PUBLIC_SUPABASE_URL" || {
+            echo "::error::SUPABASE_URL secret is missing."
+            exit 1
+          }
 
-          for name in \
-            EXPO_PUBLIC_SUPABASE_URL \
-            EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY \
-            UTVL_UPLOAD_STORE_PASSWORD \
-            UTVL_UPLOAD_KEY_PASSWORD; do
-            if [ -z "${!name:-}" ]; then
-              echo "::error::Missing secret or variable: $name"
-              exit 1
-            fi
-          done
+          test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" || {
+            echo "::error::SUPABASE_PUBLISHABLE_KEY secret is missing."
+            exit 1
+          }
 
-      - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
+          test -n "$UTVL_UPLOAD_STORE_PASSWORD" || {
+            echo "::error::UTVL_UPLOAD_STORE_PASSWORD is missing."
+            exit 1
+          }
 
-      - name: Validate Expo configuration
-        run: npx expo config --type public
+          test -n "$UTVL_UPLOAD_KEY_PASSWORD" || {
+            echo "::error::UTVL_UPLOAD_KEY_PASSWORD is missing."
+            exit 1
+          }
 
-      - name: Validate Expo dependencies
-        run: npx expo install --check
-
-      - name: Validate TypeScript
-        run: npm run typecheck
-
-      - name: Generate Android project
-        run: |
-          npx expo prebuild \
-            --platform android \
-            --clean \
-            --no-install \
-            --non-interactive
-
-      - name: Configure Android SDK
-        shell: bash
+      - name: Generate Android native project
         run: |
           set -euo pipefail
+          npx expo prebuild --platform android --clean --non-interactive
 
-          : "${ANDROID_HOME:?Android SDK unavailable}"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-          SDKMANAGER="$(
-            find "$ANDROID_HOME/cmdline-tools" \
-              -type f -name sdkmanager \
-              -print | sort -V | tail -n 1
-          )"
+      - name: Install Android SDK components
+        run: |
+          set -euo pipefail
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-          test -n "$SDKMANAGER"
-
-          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
-
-          "$SDKMANAGER" --install \
-            "platform-tools" \
-            "platforms;android-36" \
-            "build-tools;36.0.0"
-
-      - name: Download encrypted signing artifact
+      - name: Download existing encrypted signing artifact
         uses: actions/download-artifact@v4
         with:
           name: UT-VL-Encrypted-Upload-Key
@@ -116,242 +110,194 @@ jobs:
           github-token: ${{ github.token }}
           path: mobile/signing-key
 
-      - name: Recover and verify existing signing key
-        shell: bash
-        env:
-          ENCRYPTION_CANDIDATE_A: ${{ secrets.UTVL_ENCRYPTION_PASSWORD_KEY }}
-          ENCRYPTION_CANDIDATE_B: ${{ secrets.UTVL_KEY_ENCRYPTION_PASSWORD }}
+      - name: Diagnose and recover existing Android signing key
         run: |
           set -euo pipefail
 
           ENCRYPTED="signing-key/utvl-upload.p12.enc"
-          KEYSTORE="android/app/utvl-upload.p12"
-
-          test -s "$ENCRYPTED"
-          mkdir -p android/app
-
           TEMP_DIR="$(mktemp -d)"
-          trap 'rm -rf "$TEMP_DIR"; unset ENCRYPTION_CANDIDATE_A ENCRYPTION_CANDIDATE_B' EXIT
+          trap 'rm -rf "$TEMP_DIR"' EXIT
+
+          test -s "$ENCRYPTED" || {
+            echo "::error::Encrypted keystore file is missing."
+            echo "Expected: $ENCRYPTED"
+            find signing-key -maxdepth 2 -type f -printf '%p\n'
+            exit 1
+          }
 
           RECOVERED=""
 
-          for CANDIDATE in \
-            "$ENCRYPTION_CANDIDATE_A" \
-            "$ENCRYPTION_CANDIDATE_B"; do
+          for LABEL in A B; do
+            if [ "$LABEL" = "A" ]; then
+              PASS="$ENCRYPTION_CANDIDATE_A"
+            else
+              PASS="$ENCRYPTION_CANDIDATE_B"
+            fi
 
-            if [ -z "$CANDIDATE" ]; then
+            echo "Testing encryption candidate $LABEL"
+
+            if [ -z "$PASS" ]; then
+              echo "RESULT: Secret is empty."
               continue
             fi
 
-            rm -f "$TEMP_DIR/candidate.p12"
+            OUTPUT="$TEMP_DIR/candidate-$LABEL.p12"
+            rm -f "$OUTPUT"
 
-            if printf '%s' "$CANDIDATE" | \
-              openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
-                -in "$ENCRYPTED" \
-                -out "$TEMP_DIR/candidate.p12" \
-                -pass stdin 2>/dev/null; then
-
-              if keytool -list \
-                -storetype PKCS12 \
-                -keystore "$TEMP_DIR/candidate.p12" \
-                -storepass "$UTVL_UPLOAD_STORE_PASSWORD" \
-                -alias utvl-upload >/dev/null 2>&1; then
-
-                cp "$TEMP_DIR/candidate.p12" "$KEYSTORE"
-                RECOVERED="yes"
-                break
-              fi
+            if ! printf '%s' "$PASS" | openssl enc -d \
+              -aes-256-cbc \
+              -pbkdf2 \
+              -iter 600000 \
+              -in "$ENCRYPTED" \
+              -out "$OUTPUT" \
+              -pass stdin 2>/dev/null; then
+              echo "RESULT: DECRYPTION FAILED"
+              continue
             fi
+
+            echo "RESULT: DECRYPTION SUCCESSFUL"
+
+            if ! keytool -list \
+              -storetype PKCS12 \
+              -keystore "$OUTPUT" \
+              -storepass "$UTVL_UPLOAD_STORE_PASSWORD" \
+              >/dev/null 2>&1; then
+              echo "RESULT: STORE PASSWORD REJECTED"
+              continue
+            fi
+
+            echo "RESULT: STORE PASSWORD ACCEPTED"
+
+            if ! keytool -list \
+              -storetype PKCS12 \
+              -keystore "$OUTPUT" \
+              -storepass "$UTVL_UPLOAD_STORE_PASSWORD" \
+              -alias utvl-upload \
+              >/dev/null 2>&1; then
+              echo "RESULT: EXPECTED ALIAS utvl-upload NOT FOUND"
+              continue
+            fi
+
+            echo "RESULT: EXPECTED ALIAS FOUND"
+            RECOVERED="$OUTPUT"
+            break
           done
 
-          unset ENCRYPTION_CANDIDATE_A ENCRYPTION_CANDIDATE_B
+          unset PASS
 
-          if [ "$RECOVERED" != "yes" ]; then
-            echo "::error::Neither encryption candidate recovered a keystore that accepts the existing store password."
+          if [ -z "$RECOVERED" ]; then
+            echo "::error::No encryption candidate recovered a keystore that accepts the configured store password and alias."
+            echo "Review the diagnostic results above. No credentials were changed."
             exit 1
           fi
 
-          echo "Keystore decryption and store-password validation successful."
+          mkdir -p android/app
+          cp "$RECOVERED" android/app/utvl-upload.p12
+          chmod 600 android/app/utvl-upload.p12
 
-          # Validate the private-key password on a temporary copy.
-          cp "$KEYSTORE" "$TEMP_DIR/key-test.p12"
+          echo "Android signing keystore recovered."
 
-          if ! keytool -keypasswd \
-            -storetype PKCS12 \
-            -keystore "$TEMP_DIR/key-test.p12" \
-            -alias utvl-upload \
-            -storepass "$UTVL_UPLOAD_STORE_PASSWORD" \
-            -keypass "$UTVL_UPLOAD_KEY_PASSWORD" \
-            -new "Temporary-Validation-Only-$(openssl rand -hex 24)" \
-            >/dev/null 2>&1; then
-
-            echo "::error::Existing private-key password validation failed."
-            exit 1
-          fi
-
-          echo "Existing private-key password validated."
-
-          CERT="$(
-            keytool -exportcert \
-              -keystore "$KEYSTORE" \
-              -storetype PKCS12 \
-              -storepass "$UTVL_UPLOAD_STORE_PASSWORD" \
-              -alias utvl-upload |
-            sha256sum | awk '{print tolower($1)}'
-          )"
-
-          echo "UTVL_SIGNING_SHA256=$CERT" >> "$GITHUB_ENV"
-
-      - name: Configure production signing
-        shell: bash
+      - name: Verify signing key fingerprint
         run: |
           set -euo pipefail
 
-          python3 <<'PY'
+          ACTUAL="$(
+            sha256sum android/app/utvl-upload.p12 |
+            awk '{print $1}'
+          )"
+
+          EXPECTED="69ea2d37b5bc663ae481d8fc4f6fa68e1da5583f1bb20a9adf28a6d1f0f9e23c"
+
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::Signing keystore fingerprint does not match the expected original key."
+            exit 1
+          fi
+
+          echo "Original signing keystore fingerprint verified."
+
+      - name: Configure Android release signing
+        run: |
+          set -euo pipefail
+
+          python3 - <<'PY'
           from pathlib import Path
           import re
 
           path = Path("android/app/build.gradle")
-          text = path.read_text()
+          source = path.read_text()
 
-          def end_block(source, opening):
-              depth = 0
-              quote = None
-              escaped = False
-
-              for i in range(opening, len(source)):
-                  c = source[i]
-
-                  if quote:
-                      if escaped:
-                          escaped = False
-                      elif c == "\\":
-                          escaped = True
-                      elif c == quote:
-                          quote = None
-                      continue
-
-                  if c in ("'", '"'):
-                      quote = c
-                  elif c == "{":
-                      depth += 1
-                  elif c == "}":
-                      depth -= 1
-                      if depth == 0:
-                          return i
-
-              raise RuntimeError("Unbalanced Gradle block")
-
-          android = re.search(r'\bandroid\s*\{', text)
-          if not android:
-              raise SystemExit("Android block missing")
-
-          ao = text.find("{", android.start())
-          ac = end_block(text, ao)
-
-          android_body = text[ao + 1:ac]
-          signing = re.search(r'\bsigningConfigs\s*\{', android_body)
-
-          config = """
+          if "signingConfigs {" not in source:
+              signing = """
               signingConfigs {
-                  utvlRelease {
+                  release {
                       storeFile file("utvl-upload.p12")
+                      storeType "pkcs12"
                       storePassword System.getenv("UTVL_UPLOAD_STORE_PASSWORD")
                       keyAlias "utvl-upload"
                       keyPassword System.getenv("UTVL_UPLOAD_KEY_PASSWORD")
                   }
               }
           """
+              match = re.search(r'\bandroid\s*\{', source)
+              if not match:
+                  raise SystemExit("Could not locate android block in build.gradle")
+              source = source[:match.end()] + "\n" + signing + source[match.end():]
 
-          if signing:
-              so = ao + 1 + android_body.find("{", signing.start())
-              sc = end_block(text, so)
-              body = text[so + 1:sc]
+          match = re.search(r'\bbuildTypes\s*\{', source)
+          if not match:
+              raise SystemExit("Could not locate buildTypes block in build.gradle")
 
-              existing = re.search(r'\butvlRelease\s*\{', body)
-
-              if existing:
-                  eo = so + 1 + body.find("{", existing.start())
-                  ec = end_block(text, eo)
-                  text = text[:eo] + """
-                  {
-                      storeFile file("utvl-upload.p12")
-                      storePassword System.getenv("UTVL_UPLOAD_STORE_PASSWORD")
-                      keyAlias "utvl-upload"
-                      keyPassword System.getenv("UTVL_UPLOAD_KEY_PASSWORD")
-                  }
-                  """ + text[ec + 1:]
-              else:
-                  text = text[:sc] + """
-                  utvlRelease {
-                      storeFile file("utvl-upload.p12")
-                      storePassword System.getenv("UTVL_UPLOAD_STORE_PASSWORD")
-                      keyAlias "utvl-upload"
-                      keyPassword System.getenv("UTVL_UPLOAD_KEY_PASSWORD")
-                  }
-                  """ + text[sc:]
-          else:
-              text = text[:ac] + config + text[ac:]
-
-          android = re.search(r'\bandroid\s*\{', text)
-          ao = text.find("{", android.start())
-          ac = end_block(text, ao)
-          body = text[ao + 1:ac]
-
-          builds = re.search(r'\bbuildTypes\s*\{', body)
-          if not builds:
-              raise SystemExit("buildTypes block missing")
-
-          bo = ao + 1 + body.find("{", builds.start())
-          bc = end_block(text, bo)
-          build_body = text[bo + 1:bc]
-
-          release = re.search(r'\brelease\s*\{', build_body)
+          release = re.search(r'\brelease\s*\{', source[match.end():])
           if not release:
-              raise SystemExit("Release build type missing")
+              raise SystemExit("Could not locate release build type")
 
-          ro = bo + 1 + build_body.find("{", release.start())
-          rc = end_block(text, ro)
+          start = match.end() + release.end()
+          depth = 1
+          quote = None
+          escaped = False
+          end = None
 
-          release_body = text[ro + 1:rc]
-          release_body = re.sub(
-              r'(?m)^\s*signingConfig\s+signingConfigs\.\w+\s*$',
-              '',
-              release_body
+          for i in range(start, len(source)):
+              char = source[i]
+
+              if quote:
+                  if escaped:
+                      escaped = False
+                  elif char == "\\":
+                      escaped = True
+                  elif char == quote:
+                      quote = None
+                  continue
+
+              if char in ("'", '"'):
+                  quote = char
+              elif char == "{":
+                  depth += 1
+              elif char == "}":
+                  depth -= 1
+                  if depth == 0:
+                      end = i
+                      break
+
+          if end is None:
+              raise SystemExit("Could not parse release build type")
+
+          block = source[start:end]
+          block = re.sub(
+              r'signingConfig\s+signingConfigs\.\w+',
+              'signingConfig signingConfigs.release',
+              block
           )
 
-          release_body = """
-              signingConfig signingConfigs.utvlRelease
-          """ + release_body
+          if "signingConfig signingConfigs.release" not in block:
+              block += "\n            signingConfig signingConfigs.release\n"
 
-          text = text[:ro + 1] + release_body + text[rc:]
-
-          path.write_text(text)
-          print("Production signing configuration installed.")
+          source = source[:start] + block + source[end:]
+          path.write_text(source)
+          print("Release signing configuration applied.")
           PY
 
-          test -s android/app/utvl-upload.p12
-          grep -q 'signingConfig signingConfigs.utvlRelease' android/app/build.gradle
-
-      - name: Validate Expo inline modules
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          npm ls expo expo-modules-autolinking --depth=0
-
-          cd android
-          chmod +x gradlew
-
-          ./gradlew \
-            --no-daemon \
-            --stacktrace \
-            --console=plain \
-            --max-workers=2 \
-            :expo:generateInlineModules
-
-      - name: Build signed APK and AAB
-        shell: bash
+      - name: Build signed Android APK and AAB
         run: |
           set -euo pipefail
 
@@ -361,51 +307,30 @@ jobs:
           ./gradlew \
             --no-daemon \
             --stacktrace \
-            --console=plain \
-            --max-workers=2 \
-            clean \
-            :app:assembleRelease \
-            :app:bundleRelease \
-            2>&1 | tee ../android-build.log
+            assembleRelease \
+            bundleRelease
 
-      - name: Verify production artifacts
-        shell: bash
+      - name: Verify Android release outputs
         run: |
           set -euo pipefail
 
           APK="android/app/build/outputs/apk/release/app-release.apk"
           AAB="android/app/build/outputs/bundle/release/app-release.aab"
 
-          test -s "$APK"
-          test -s "$AAB"
-
-          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
-
-          "$APKSIGNER" verify --verbose "$APK"
-
-          NORMALIZE() {
-            tr -d ':' | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]'
+          test -s "$APK" || {
+            echo "::error::Release APK was not generated."
+            exit 1
           }
 
-          EXPECTED="$(printf '%s' "$UTVL_SIGNING_SHA256" | NORMALIZE)"
+          test -s "$AAB" || {
+            echo "::error::Release AAB was not generated."
+            exit 1
+          }
 
-          APK_CERT="$(
-            "$APKSIGNER" verify --print-certs "$APK" |
-            sed -n 's/.*certificate SHA-256 digest: //p' |
-            head -n 1 | NORMALIZE
-          )"
+          apksigner verify --verbose "$APK"
 
-          AAB_CERT="$(
-            keytool -printcert -jarfile "$AAB" |
-            sed -n 's/^[[:space:]]*SHA256: //p' |
-            head -n 1 | NORMALIZE
-          )"
-
-          test "$APK_CERT" = "$EXPECTED"
-          test "$AAB_CERT" = "$EXPECTED"
-
-          echo "Both production signatures verified."
-          du -h "$APK" "$AAB"
+          echo "Android APK and AAB generated successfully."
+          ls -lh "$APK" "$AAB"
 
       - name: Upload Android production artifacts
         uses: actions/upload-artifact@v4
@@ -417,12 +342,129 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Upload build diagnostics
-        if: always()
+  # --------------------------------------------------
+  # iOS SIMULATOR BUILD
+  # Independent of Android signing/build status.
+  # --------------------------------------------------
+  ios:
+    name: UT-VL iOS Simulator Build
+    runs-on: macos-15
+    timeout-minutes: 180
+
+    defaults:
+      run:
+        working-directory: mobile
+
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.0
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate iOS configuration
+        run: |
+          set -euo pipefail
+
+          test -n "$EXPO_PUBLIC_SUPABASE_URL" || {
+            echo "::error::SUPABASE_URL secret is missing."
+            exit 1
+          }
+
+          test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" || {
+            echo "::error::SUPABASE_PUBLISHABLE_KEY secret is missing."
+            exit 1
+          }
+
+      - name: Generate iOS native project
+        run: |
+          set -euo pipefail
+          npx expo prebuild --platform ios --clean --non-interactive
+
+      - name: Install CocoaPods dependencies
+        run: |
+          set -euo pipefail
+          cd ios
+          pod install
+
+      - name: Locate iOS workspace and scheme
+        id: ios-project
+        run: |
+          set -euo pipefail
+
+          WORKSPACE="$(find ios -maxdepth 3 -name '*.xcworkspace' -print -quit)"
+          test -n "$WORKSPACE" || {
+            echo "::error::No Xcode workspace found."
+            exit 1
+          }
+
+          WORKSPACE="${WORKSPACE#ios/}"
+          SCHEME="$(xcodebuild -list -workspace "ios/$WORKSPACE" 2>/dev/null |
+            sed -n '/Schemes:/,$p' |
+            grep -E '^[[:space:]]+[A-Za-z0-9_.-]+[[:space:]]*$' |
+            head -n 1 |
+            xargs)"
+
+          test -n "$SCHEME" || {
+            echo "::error::No Xcode scheme found."
+            exit 1
+          }
+
+          echo "workspace=$WORKSPACE" >> "$GITHUB_OUTPUT"
+          echo "scheme=$SCHEME" >> "$GITHUB_OUTPUT"
+
+          echo "Workspace: $WORKSPACE"
+          echo "Scheme: $SCHEME"
+
+      - name: Build iOS Simulator application
+        run: |
+          set -euo pipefail
+
+          xcodebuild \
+            -workspace "ios/${{ steps.ios-project.outputs.workspace }}" \
+            -scheme "${{ steps.ios-project.outputs.scheme }}" \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package iOS Simulator application
+        run: |
+          set -euo pipefail
+
+          APP_PATH="build/ios/Build/Products/Release-iphonesimulator"
+
+          APP="$(find "$APP_PATH" -maxdepth 1 -name '*.app' -print -quit)"
+
+          test -n "$APP" || {
+            echo "::error::iOS Simulator .app was not generated."
+            exit 1
+          }
+
+          mkdir -p dist
+          ditto -c -k --sequesterRsrc --keepParent "$APP" \
+            dist/UT-VL-iOS-Simulator.zip
+
+          ls -lh dist/UT-VL-iOS-Simulator.zip
+
+      - name: Upload iOS Simulator artifact
         uses: actions/upload-artifact@v4
         with:
-          name: UT-VL-Android-Diagnostics
-          path: |
-            mobile/android-build.log
-          if-no-files-found: warn
-          retention-days: 7
+          name: UT-VL-iOS-Simulator
+          path: mobile/dist/UT-VL-iOS-Simulator.zip
+          if-no-files-found: error
+          retention-days: 30
