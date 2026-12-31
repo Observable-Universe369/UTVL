@@ -147,7 +147,7 @@ jobs:
           cd ios
           pod install
 
-      - name: Locate iOS workspace and application scheme
+      - name: Identify UT-VL application scheme
         id: ios-project
         run: |
           set -euo pipefail
@@ -158,28 +158,77 @@ jobs:
             -print -quit)"
 
           test -n "$WORKSPACE" || {
-            echo "::error::No Xcode workspace found."
+            echo "::error::Xcode workspace not found."
             exit 1
           }
 
-          SCHEMES="$(xcodebuild -list -json -workspace "$WORKSPACE")"
+          echo "Workspace: $WORKSPACE"
 
-          SCHEME="$(echo "$SCHEMES" | python3 -c '
+          SCHEMES="$(
+            xcodebuild -list -json -workspace "$WORKSPACE"
+          )"
+
+          echo "$SCHEMES"
+
+          SELECTED_SCHEME=""
+
+          while IFS= read -r SCHEME; do
+            [ -n "$SCHEME" ] || continue
+
+            echo "Checking scheme: $SCHEME"
+
+            SETTINGS="$(
+              xcodebuild \
+                -showBuildSettings \
+                -workspace "$WORKSPACE" \
+                -scheme "$SCHEME" \
+                -sdk iphonesimulator \
+                2>/dev/null || true
+            )"
+
+            BUNDLE_ID="$(
+              echo "$SETTINGS" |
+              sed -n 's/^[[:space:]]*PRODUCT_BUNDLE_IDENTIFIER = //p' |
+              head -n 1
+            )"
+
+            PRODUCT_TYPE="$(
+              echo "$SETTINGS" |
+              sed -n 's/^[[:space:]]*PRODUCT_TYPE = //p' |
+              head -n 1
+            )"
+
+            echo "Bundle ID: $BUNDLE_ID"
+            echo "Product type: $PRODUCT_TYPE"
+
+            if [ "$BUNDLE_ID" = "com.utvl.app" ] &&
+               [ "$PRODUCT_TYPE" = "com.apple.product-type.application" ]; then
+              SELECTED_SCHEME="$SCHEME"
+              break
+            fi
+
+          done < <(
+            echo "$SCHEMES" | python3 -c '
           import json, sys
           data = json.load(sys.stdin)
-          schemes = data.get("workspace", {}).get("schemes", [])
-          if not schemes:
-              raise SystemExit("No Xcode schemes found.")
-          print(schemes[0])
-          ')"
+          for scheme in data.get("workspace", {}).get("schemes", []):
+              print(scheme)
+          '
+          )
+
+          if [ -z "$SELECTED_SCHEME" ]; then
+            echo "::error::Could not identify the UT-VL application scheme."
+            echo "Available schemes:"
+            echo "$SCHEMES"
+            exit 1
+          fi
+
+          echo "Selected UT-VL scheme: $SELECTED_SCHEME"
 
           echo "workspace=$WORKSPACE" >> "$GITHUB_OUTPUT"
-          echo "scheme=$SCHEME" >> "$GITHUB_OUTPUT"
+          echo "scheme=$SELECTED_SCHEME" >> "$GITHUB_OUTPUT"
 
-          echo "Workspace: $WORKSPACE"
-          echo "Scheme: $SCHEME"
-
-      - name: Build iOS Simulator application
+      - name: Build UT-VL iOS Simulator application
         run: |
           set -euo pipefail
 
@@ -193,28 +242,34 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
-      - name: Find and package iOS application
+      - name: Package UT-VL iOS application
         run: |
           set -euo pipefail
 
           BUILD_ROOT="build/ios/Build/Products"
 
-          echo "Searching for application bundle..."
-
           APP="$(find "$BUILD_ROOT" \
             -type d \
             -name '*.app' \
             -not -path '*/PlugIns/*' \
-            -print -quit 2>/dev/null || true)"
+            -print -quit)"
 
           if [ -z "$APP" ]; then
-            echo "::error::iOS application bundle not found."
-            echo "Available build products:"
+            echo "::error::UT-VL application was not generated."
             find "$BUILD_ROOT" -maxdepth 5 -print || true
             exit 1
           fi
 
-          echo "Found: $APP"
+          echo "UT-VL application: $APP"
+
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy \
+            -c "Print CFBundleIdentifier" \
+            "$APP/Info.plist")
+
+          test "$BUNDLE_ID" = "com.utvl.app" || {
+            echo "::error::Unexpected iOS bundle identifier: $BUNDLE_ID"
+            exit 1
+          }
 
           mkdir -p dist
 
@@ -226,7 +281,7 @@ jobs:
 
           ls -lh dist/UT-VL-iOS-Simulator.zip
 
-      - name: Upload iOS Simulator application
+      - name: Upload UT-VL iOS Simulator application
         uses: actions/upload-artifact@v4
         with:
           name: UT-VL-iOS-Simulator
