@@ -13,9 +13,6 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # --------------------------------------------------
-  # ANDROID PRODUCTION BUILD
-  # --------------------------------------------------
   android:
     name: UT-VL Android Production
     runs-on: ubuntu-24.04
@@ -29,10 +26,8 @@ jobs:
       EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
-
       UTVL_UPLOAD_STORE_PASSWORD: ${{ secrets.UTVL_UPLOAD_STORE_PASSWORD }}
       UTVL_UPLOAD_KEY_PASSWORD: ${{ secrets.UTVL_UPLOAD_KEY_PASSWORD }}
-
       ENCRYPTION_CANDIDATE_A: ${{ secrets.UTVL_ENCRYPTION_PASSWORD_KEY }}
       ENCRYPTION_CANDIDATE_B: ${{ secrets.UTVL_KEY_ENCRYPTION_PASSWORD }}
 
@@ -69,12 +64,12 @@ jobs:
           set -euo pipefail
 
           test -n "$EXPO_PUBLIC_SUPABASE_URL" || {
-            echo "::error::SUPABASE_URL secret is missing."
+            echo "::error::SUPABASE_URL is missing."
             exit 1
           }
 
           test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" || {
-            echo "::error::SUPABASE_PUBLISHABLE_KEY secret is missing."
+            echo "::error::SUPABASE_PUBLISHABLE_KEY is missing."
             exit 1
           }
 
@@ -89,17 +84,12 @@ jobs:
           }
 
       - name: Generate Android native project
-        run: |
-          set -euo pipefail
-          npx expo prebuild --platform android --clean --non-interactive
+        run: npx expo prebuild --platform android --clean --non-interactive
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK components
-        run: |
-          set -euo pipefail
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
       - name: Download existing encrypted signing artifact
         uses: actions/download-artifact@v4
@@ -110,7 +100,7 @@ jobs:
           github-token: ${{ github.token }}
           path: mobile/signing-key
 
-      - name: Diagnose and recover existing Android signing key
+      - name: Recover and verify existing Android signing key
         run: |
           set -euo pipefail
 
@@ -119,8 +109,7 @@ jobs:
           trap 'rm -rf "$TEMP_DIR"' EXIT
 
           test -s "$ENCRYPTED" || {
-            echo "::error::Encrypted keystore file is missing."
-            echo "Expected: $ENCRYPTED"
+            echo "::error::Encrypted signing artifact is missing."
             find signing-key -maxdepth 2 -type f -printf '%p\n'
             exit 1
           }
@@ -172,9 +161,8 @@ jobs:
               -storetype PKCS12 \
               -keystore "$OUTPUT" \
               -storepass "$UTVL_UPLOAD_STORE_PASSWORD" \
-              -alias utvl-upload \
-              >/dev/null 2>&1; then
-              echo "RESULT: EXPECTED ALIAS utvl-upload NOT FOUND"
+              -alias utvl-upload >/dev/null 2>&1; then
+              echo "RESULT: EXPECTED ALIAS NOT FOUND"
               continue
             fi
 
@@ -186,8 +174,7 @@ jobs:
           unset PASS
 
           if [ -z "$RECOVERED" ]; then
-            echo "::error::No encryption candidate recovered a keystore that accepts the configured store password and alias."
-            echo "Review the diagnostic results above. No credentials were changed."
+            echo "::error::No encryption candidate recovered the expected keystore."
             exit 1
           fi
 
@@ -197,23 +184,19 @@ jobs:
 
           echo "Android signing keystore recovered."
 
-      - name: Verify signing key fingerprint
+      - name: Verify original signing key fingerprint
         run: |
           set -euo pipefail
 
-          ACTUAL="$(
-            sha256sum android/app/utvl-upload.p12 |
-            awk '{print $1}'
-          )"
-
+          ACTUAL="$(sha256sum android/app/utvl-upload.p12 | awk '{print $1}')"
           EXPECTED="69ea2d37b5bc663ae481d8fc4f6fa68e1da5583f1bb20a9adf28a6d1f0f9e23c"
 
           if [ "$ACTUAL" != "$EXPECTED" ]; then
-            echo "::error::Signing keystore fingerprint does not match the expected original key."
+            echo "::error::Signing key fingerprint mismatch."
             exit 1
           fi
 
-          echo "Original signing keystore fingerprint verified."
+          echo "Original signing key verified."
 
       - name: Configure Android release signing
         run: |
@@ -240,16 +223,16 @@ jobs:
           """
               match = re.search(r'\bandroid\s*\{', source)
               if not match:
-                  raise SystemExit("Could not locate android block in build.gradle")
+                  raise SystemExit("Could not locate android block.")
               source = source[:match.end()] + "\n" + signing + source[match.end():]
 
           match = re.search(r'\bbuildTypes\s*\{', source)
           if not match:
-              raise SystemExit("Could not locate buildTypes block in build.gradle")
+              raise SystemExit("Could not locate buildTypes block.")
 
           release = re.search(r'\brelease\s*\{', source[match.end():])
           if not release:
-              raise SystemExit("Could not locate release build type")
+              raise SystemExit("Could not locate release build type.")
 
           start = match.end() + release.end()
           depth = 1
@@ -280,7 +263,7 @@ jobs:
                       break
 
           if end is None:
-              raise SystemExit("Could not parse release build type")
+              raise SystemExit("Could not parse release block.")
 
           block = source[start:end]
           block = re.sub(
@@ -294,21 +277,16 @@ jobs:
 
           source = source[:start] + block + source[end:]
           path.write_text(source)
-          print("Release signing configuration applied.")
+
+          print("Android release signing configured.")
           PY
 
       - name: Build signed Android APK and AAB
         run: |
           set -euo pipefail
-
           cd android
           chmod +x gradlew
-
-          ./gradlew \
-            --no-daemon \
-            --stacktrace \
-            assembleRelease \
-            bundleRelease
+          ./gradlew --no-daemon --stacktrace assembleRelease bundleRelease
 
       - name: Verify Android release outputs
         run: |
@@ -318,18 +296,16 @@ jobs:
           AAB="android/app/build/outputs/bundle/release/app-release.aab"
 
           test -s "$APK" || {
-            echo "::error::Release APK was not generated."
+            echo "::error::APK missing."
             exit 1
           }
 
           test -s "$AAB" || {
-            echo "::error::Release AAB was not generated."
+            echo "::error::AAB missing."
             exit 1
           }
 
           apksigner verify --verbose "$APK"
-
-          echo "Android APK and AAB generated successfully."
           ls -lh "$APK" "$AAB"
 
       - name: Upload Android production artifacts
@@ -342,10 +318,6 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # --------------------------------------------------
-  # iOS SIMULATOR BUILD
-  # Independent of Android signing/build status.
-  # --------------------------------------------------
   ios:
     name: UT-VL iOS Simulator Build
     runs-on: macos-15
@@ -379,19 +351,17 @@ jobs:
           set -euo pipefail
 
           test -n "$EXPO_PUBLIC_SUPABASE_URL" || {
-            echo "::error::SUPABASE_URL secret is missing."
+            echo "::error::SUPABASE_URL is missing."
             exit 1
           }
 
           test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" || {
-            echo "::error::SUPABASE_PUBLISHABLE_KEY secret is missing."
+            echo "::error::SUPABASE_PUBLISHABLE_KEY is missing."
             exit 1
           }
 
       - name: Generate iOS native project
-        run: |
-          set -euo pipefail
-          npx expo prebuild --platform ios --clean --non-interactive
+        run: npx expo prebuild --platform ios --clean --non-interactive
 
       - name: Install CocoaPods dependencies
         run: |
@@ -405,17 +375,21 @@ jobs:
           set -euo pipefail
 
           WORKSPACE="$(find ios -maxdepth 3 -name '*.xcworkspace' -print -quit)"
+
           test -n "$WORKSPACE" || {
             echo "::error::No Xcode workspace found."
             exit 1
           }
 
           WORKSPACE="${WORKSPACE#ios/}"
-          SCHEME="$(xcodebuild -list -workspace "ios/$WORKSPACE" 2>/dev/null |
+
+          SCHEME="$(
+            xcodebuild -list -workspace "ios/$WORKSPACE" 2>/dev/null |
             sed -n '/Schemes:/,$p' |
             grep -E '^[[:space:]]+[A-Za-z0-9_.-]+[[:space:]]*$' |
             head -n 1 |
-            xargs)"
+            xargs
+          )"
 
           test -n "$SCHEME" || {
             echo "::error::No Xcode scheme found."
@@ -447,17 +421,16 @@ jobs:
           set -euo pipefail
 
           APP_PATH="build/ios/Build/Products/Release-iphonesimulator"
-
           APP="$(find "$APP_PATH" -maxdepth 1 -name '*.app' -print -quit)"
 
           test -n "$APP" || {
-            echo "::error::iOS Simulator .app was not generated."
+            echo "::error::iOS Simulator app was not generated."
             exit 1
           }
 
           mkdir -p dist
-          ditto -c -k --sequesterRsrc --keepParent "$APP" \
-            dist/UT-VL-iOS-Simulator.zip
+          ditto -c -k --sequesterRsrc --keepParent \
+            "$APP" dist/UT-VL-iOS-Simulator.zip
 
           ls -lh dist/UT-VL-iOS-Simulator.zip
 
