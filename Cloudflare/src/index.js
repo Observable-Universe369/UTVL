@@ -19,11 +19,13 @@ function getDatabase(env) {
   if (!env.DATABASE_URL) {
     throw new Error("DATABASE_URL is not configured.");
   }
+
   return neon(env.DATABASE_URL);
 }
 
 async function authenticate(request, env) {
-  const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
+  const authorization = request.headers.get("Authorization");
+  const token = authorization?.replace(/^Bearer\s+/i, "");
 
   if (!token || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
     return null;
@@ -57,16 +59,19 @@ async function handleCommunity(request, env, url) {
   if (url.pathname === "/api/community/posts" && method === "GET") {
     const posts = await db`
       SELECT
-        p.id,
-        p.user_id,
+        p.post_id,
+        p.author_id,
         p.content,
+        p.post_type,
+        p.visibility,
         p.created_at,
         p.updated_at,
         COALESCE(profiles.username, 'UT-VL User') AS username,
         COALESCE(profiles.display_name, 'UT-VL User') AS display_name
       FROM community_posts p
       LEFT JOIN world_profiles profiles
-        ON profiles.id = p.user_id
+        ON profiles.id = p.author_id
+      WHERE p.visibility = 'public'
       ORDER BY p.created_at DESC
       LIMIT 100
     `;
@@ -75,16 +80,40 @@ async function handleCommunity(request, env, url) {
   }
 
   if (url.pathname === "/api/community/posts" && method === "POST") {
-    const body = await request.json();
+    let body;
+
+    try {
+      body = await request.json();
+    } catch {
+      return response({ error: "Invalid JSON body." }, 400);
+    }
+
     const content = String(body.content || "").trim();
+    const postType = String(body.post_type || "discussion").trim();
 
     if (!content || content.length > 10000) {
       return response({ error: "Invalid post content." }, 400);
     }
 
+    const allowedTypes = ["discussion", "project", "question", "research"];
+
+    if (!allowedTypes.includes(postType)) {
+      return response({ error: "Invalid post type." }, 400);
+    }
+
     const posts = await db`
-      INSERT INTO community_posts (user_id, content)
-      VALUES (${user.id}, ${content})
+      INSERT INTO community_posts (
+        author_id,
+        content,
+        post_type,
+        visibility
+      )
+      VALUES (
+        ${user.id},
+        ${content},
+        ${postType},
+        'public'
+      )
       RETURNING *
     `;
 
@@ -96,7 +125,14 @@ async function handleCommunity(request, env, url) {
   );
 
   if (match && method === "PATCH") {
-    const body = await request.json();
+    let body;
+
+    try {
+      body = await request.json();
+    } catch {
+      return response({ error: "Invalid JSON body." }, 400);
+    }
+
     const content = String(body.content || "").trim();
 
     if (!content || content.length > 10000) {
@@ -105,9 +141,11 @@ async function handleCommunity(request, env, url) {
 
     const posts = await db`
       UPDATE community_posts
-      SET content = ${content}
-      WHERE id = ${match[1]}
-        AND user_id = ${user.id}
+      SET
+        content = ${content},
+        updated_at = NOW()
+      WHERE post_id = ${match[1]}
+        AND author_id = ${user.id}
       RETURNING *
     `;
 
@@ -119,9 +157,9 @@ async function handleCommunity(request, env, url) {
   if (match && method === "DELETE") {
     const posts = await db`
       DELETE FROM community_posts
-      WHERE id = ${match[1]}
-        AND user_id = ${user.id}
-      RETURNING id
+      WHERE post_id = ${match[1]}
+        AND author_id = ${user.id}
+      RETURNING post_id
     `;
 
     return posts.length
