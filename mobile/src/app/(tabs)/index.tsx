@@ -30,11 +30,12 @@ const API_URL = 'https://utvl-edge-api.irraakfinance.workers.dev';
 const PAGE_SIZE = 20;
 
 const COLORS = {
-  background: '#08090B',
+  background: '#0B0D10',
   surface: 'rgba(255,255,255,0.045)',
   surfaceStrong: 'rgba(255,255,255,0.075)',
   surfaceActive: 'rgba(255,255,255,0.12)',
   border: 'rgba(255,255,255,0.10)',
+  borderLight: 'rgba(255,255,255,0.17)',
   text: '#F5F5F5',
   secondary: '#A1A1A1',
   muted: '#666666',
@@ -203,6 +204,8 @@ const getErrorMessage = (error: unknown): string => {
   return 'Something went wrong. Please try again.';
 };
 
+/* GLASS SURFACE */
+
 const GlassSurface = memo(
   ({
     children,
@@ -212,12 +215,18 @@ const GlassSurface = memo(
     style?: object;
   }) => (
     <View style={[styles.glassSurface, style]}>
+      <View
+        pointerEvents="none"
+        style={styles.glassTopHighlight}
+      />
       {children}
     </View>
   ),
 );
 
 GlassSurface.displayName = 'GlassSurface';
+
+/* VIDEO CARD */
 
 const VideoCard = memo(
   ({
@@ -302,6 +311,8 @@ const VideoCard = memo(
 );
 
 VideoCard.displayName = 'VideoCard';
+
+/* HOME SCREEN */
 
 export default function HomeScreen() {
   const { width } = useWindowDimensions();
@@ -390,6 +401,7 @@ export default function HomeScreen() {
 
         if (!response.ok) {
           const body = await response.text();
+
           throw new Error(
             `Recommendations API (${response.status}): ${body.slice(0, 300)}`,
           );
@@ -537,7 +549,9 @@ export default function HomeScreen() {
 
   useEffect(() => {
     void createLearningSession(DEFAULT_PREFERENCES);
-  }, [createLearningSession]);
+    // Initial session is created once when this screen mounts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleVideoPress = useCallback((video: Video) => {
     const videoId = video.youtubeId || video.id;
@@ -680,6 +694,8 @@ export default function HomeScreen() {
 
   const header = (
     <View>
+      {/* BRAND HEADER */}
+
       <View style={styles.topHeader}>
         <View>
           <Text style={styles.brand}>UT-VL</Text>
@@ -695,6 +711,8 @@ export default function HomeScreen() {
           <Text style={styles.profileInitial}>U</Text>
         </Pressable>
       </View>
+
+      {/* HERO */}
 
       <View style={styles.hero}>
         <Text style={styles.eyebrow}>
@@ -713,6 +731,8 @@ export default function HomeScreen() {
           Knowledge worth spending your time on.
         </Text>
       </View>
+
+      {/* SEARCH */}
 
       <View style={styles.searchOuter}>
         <GlassSurface style={styles.searchContainer}>
@@ -748,10 +768,14 @@ export default function HomeScreen() {
         </GlassSurface>
       </View>
 
+      {/* CATEGORIES */}
+
       <View style={styles.sectionHeader}>
         <View>
           <Text style={styles.sectionEyebrow}>EXPLORE</Text>
-          <Text style={styles.sectionTitle}>Your interests</Text>
+          <Text style={styles.sectionTitle}>
+            Your interests
+          </Text>
         </View>
 
         <Text style={styles.sectionHint}>
@@ -789,6 +813,8 @@ export default function HomeScreen() {
         }}
       />
 
+      {/* FEED HEADER */}
+
       <View style={styles.feedHeader}>
         <View style={styles.feedHeadingText}>
           <Text style={styles.sectionEyebrow}>
@@ -819,6 +845,8 @@ export default function HomeScreen() {
         )}
       </View>
 
+      {/* LOADING */}
+
       {loading && videos.length === 0 && (
         <View style={styles.loadingContainer}>
           <ActivityIndicator
@@ -830,6 +858,8 @@ export default function HomeScreen() {
           </Text>
         </View>
       )}
+
+      {/* ERROR */}
 
       {!loading && error.length > 0 && videos.length === 0 && (
         <GlassSurface style={styles.emptyContainer}>
@@ -857,6 +887,8 @@ export default function HomeScreen() {
           </Pressable>
         </GlassSurface>
       )}
+
+      {/* EMPTY */}
 
       {!loading && !error && videos.length === 0 && (
         <View style={styles.emptyContainer}>
@@ -928,6 +960,8 @@ export default function HomeScreen() {
   );
 }
 
+/* DESIGN SYSTEM */
+
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
@@ -963,14 +997,19 @@ const styles = StyleSheet.create({
   },
 
   profileButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: COLORS.surfaceStrong,
+    width: 43,
+    height: 43,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.055)',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: COLORS.borderLight,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#FFFFFF',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.07,
+    shadowRadius: 12,
+    elevation: 3,
   },
 
   profileInitial: {
@@ -982,7 +1021,7 @@ const styles = StyleSheet.create({
   hero: {
     paddingHorizontal: 22,
     paddingTop: 16,
-    paddingBottom: 27,
+    paddingBottom: 29,
   },
 
   eyebrow: {
@@ -995,14 +1034,14 @@ const styles = StyleSheet.create({
 
   heading: {
     color: COLORS.text,
-    fontSize: 34,
-    lineHeight: 41,
+    fontSize: 35,
+    lineHeight: 43,
     fontWeight: '800',
-    letterSpacing: -1.5,
+    letterSpacing: -1.6,
   },
 
   headingSecondary: {
-    color: '#888B91',
+    color: '#92959B',
     fontWeight: '500',
   },
 
@@ -1011,23 +1050,38 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: 14,
     letterSpacing: 0.1,
+    lineHeight: 20,
   },
 
   searchOuter: {
     paddingHorizontal: 20,
-    marginBottom: 35,
+    marginBottom: 37,
   },
 
   glassSurface: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: 'rgba(255,255,255,0.045)',
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 18,
+    borderColor: 'rgba(255,255,255,0.12)',
+    borderRadius: 19,
     overflow: 'hidden',
+    shadowColor: '#FFFFFF',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.035,
+    shadowRadius: 15,
+    elevation: 2,
+  },
+
+  glassTopHighlight: {
+    position: 'absolute',
+    left: 1,
+    right: 1,
+    top: 0,
+    height: 1,
+    backgroundColor: 'rgba(255,255,255,0.22)',
   },
 
   searchContainer: {
-    minHeight: 56,
+    minHeight: 57,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 15,
@@ -1058,13 +1112,13 @@ const styles = StyleSheet.create({
   },
 
   searchButton: {
-    width: 36,
-    height: 36,
+    width: 37,
+    height: 37,
     marginLeft: 8,
-    borderRadius: 12,
-    backgroundColor: COLORS.surfaceActive,
+    borderRadius: 13,
+    backgroundColor: 'rgba(255,255,255,0.11)',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(255,255,255,0.14)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1077,7 +1131,7 @@ const styles = StyleSheet.create({
 
   sectionHeader: {
     paddingHorizontal: 22,
-    marginBottom: 15,
+    marginBottom: 16,
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
@@ -1088,14 +1142,14 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: '700',
     letterSpacing: 1.7,
-    marginBottom: 6,
+    marginBottom: 7,
   },
 
   sectionTitle: {
     color: COLORS.text,
-    fontSize: 19,
+    fontSize: 20,
     fontWeight: '700',
-    letterSpacing: -0.4,
+    letterSpacing: -0.5,
   },
 
   sectionHint: {
@@ -1106,22 +1160,22 @@ const styles = StyleSheet.create({
 
   categoriesList: {
     paddingHorizontal: 20,
-    paddingBottom: 30,
+    paddingBottom: 32,
     gap: 9,
   },
 
   categoryButton: {
     paddingHorizontal: 17,
-    paddingVertical: 10,
-    borderRadius: 22,
-    backgroundColor: COLORS.surface,
+    paddingVertical: 11,
+    borderRadius: 24,
+    backgroundColor: 'rgba(255,255,255,0.045)',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(255,255,255,0.10)',
   },
 
   categoryButtonSelected: {
-    backgroundColor: '#EDEDED',
-    borderColor: '#EDEDED',
+    backgroundColor: '#F0F0F0',
+    borderColor: '#F0F0F0',
   },
 
   categoryText: {
@@ -1136,7 +1190,7 @@ const styles = StyleSheet.create({
 
   feedHeader: {
     paddingHorizontal: 22,
-    marginBottom: 19,
+    marginBottom: 21,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -1148,23 +1202,23 @@ const styles = StyleSheet.create({
 
   feedTitle: {
     color: COLORS.text,
-    fontSize: 23,
+    fontSize: 24,
     fontWeight: '800',
-    letterSpacing: -0.7,
+    letterSpacing: -0.8,
   },
 
   feedDescription: {
     color: COLORS.secondary,
     fontSize: 11,
-    marginTop: 6,
+    marginTop: 7,
   },
 
   countPill: {
-    minWidth: 35,
-    height: 30,
+    minWidth: 36,
+    height: 31,
     paddingHorizontal: 9,
-    borderRadius: 16,
-    backgroundColor: COLORS.surfaceStrong,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.06)',
     borderWidth: 1,
     borderColor: COLORS.border,
     alignItems: 'center',
@@ -1179,7 +1233,7 @@ const styles = StyleSheet.create({
 
   columnWrapper: {
     paddingHorizontal: 12,
-    gap: 10,
+    gap: 12,
   },
 
   gridItem: {
@@ -1193,22 +1247,22 @@ const styles = StyleSheet.create({
 
   videoCard: {
     marginHorizontal: 16,
-    marginBottom: 26,
+    marginBottom: 28,
   },
 
   videoCardCompact: {
     marginHorizontal: 0,
-    marginBottom: 24,
+    marginBottom: 25,
   },
 
   thumbnailContainer: {
     width: '100%',
     aspectRatio: 16 / 9,
-    borderRadius: 15,
+    borderRadius: 16,
     overflow: 'hidden',
     backgroundColor: '#17191D',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: 'rgba(255,255,255,0.11)',
   },
 
   thumbnail: {
@@ -1253,17 +1307,17 @@ const styles = StyleSheet.create({
 
   playIndicator: {
     position: 'absolute',
-    width: 35,
-    height: 35,
-    borderRadius: 18,
-    backgroundColor: 'rgba(0,0,0,0.35)',
+    width: 36,
+    height: 36,
+    borderRadius: 20,
+    backgroundColor: 'rgba(0,0,0,0.37)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.35)',
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'center',
     top: '50%',
-    marginTop: -17,
+    marginTop: -18,
   },
 
   playIndicatorText: {
@@ -1275,7 +1329,7 @@ const styles = StyleSheet.create({
   videoInformation: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingTop: 12,
+    paddingTop: 13,
   },
 
   videoTextContainer: {
@@ -1287,9 +1341,9 @@ const styles = StyleSheet.create({
   videoTitle: {
     color: COLORS.text,
     fontSize: 14,
-    lineHeight: 20,
+    lineHeight: 21,
     fontWeight: '700',
-    letterSpacing: -0.2,
+    letterSpacing: -0.25,
   },
 
   videoMetadata: {
@@ -1301,7 +1355,7 @@ const styles = StyleSheet.create({
   videoCategory: {
     color: COLORS.muted,
     fontSize: 9,
-    marginTop: 6,
+    marginTop: 7,
     letterSpacing: 0.3,
   },
 
@@ -1327,7 +1381,7 @@ const styles = StyleSheet.create({
   emptyContainer: {
     marginHorizontal: 20,
     paddingHorizontal: 22,
-    paddingVertical: 30,
+    paddingVertical: 31,
     alignItems: 'center',
   },
 
@@ -1356,9 +1410,9 @@ const styles = StyleSheet.create({
 
   retryButton: {
     backgroundColor: '#EEEEEE',
-    borderRadius: 12,
-    paddingHorizontal: 22,
-    paddingVertical: 12,
+    borderRadius: 13,
+    paddingHorizontal: 23,
+    paddingVertical: 13,
     marginTop: 22,
   },
 
