@@ -1690,7 +1690,7 @@ class YoutubeVideoIngestion:
             category=category,
             thumbnail_url=record.get("thumbnail_url") or None,
             duration_seconds=duration_seconds,
-            approved=False,
+            approved=True,
         )
 
         # 4. Validate the completed object
