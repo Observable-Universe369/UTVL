@@ -2331,7 +2331,7 @@ def ionex_page_discover():
         if query and category:
             try:
                 database, ingestion = initialize_video_services()
-                result = ingestion.sync_channels(channels_catelogue.CHANNEL_CATALOGUE, days=30)
+                result = ingestion.sync_channels(channels_catelogue.CHANNEL_CATALOGUE, days=365)
                 
                 st.write(result)
                 st.session_state["ionex_videos"] = result.get("items", [])
@@ -2345,8 +2345,8 @@ def ionex_page_discover():
            database, ingestion = initialize_video_services()
            result = ingestion.sync_channels(
                channels_catelogue.CHANNEL_CATALOGUE,
-               days=30,
-               max_pages_per_channel=1,
+               days=365,
+               max_pages_per_channel=5,
            )
            st.success("Channel synchronization completed.")
            st.write(result)
