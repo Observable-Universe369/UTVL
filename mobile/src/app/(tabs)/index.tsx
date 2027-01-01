@@ -31,14 +31,12 @@ const PAGE_SIZE = 20;
 
 const COLORS = {
   background: '#0B0D10',
-  surface: 'rgba(255,255,255,0.045)',
-  surfaceStrong: 'rgba(255,255,255,0.075)',
-  surfaceActive: 'rgba(255,255,255,0.12)',
+  surface: '#15171B',
+  surfaceStrong: '#1C1F24',
   border: 'rgba(255,255,255,0.10)',
-  borderLight: 'rgba(255,255,255,0.17)',
   text: '#F5F5F5',
   secondary: '#A1A1A1',
-  muted: '#666666',
+  muted: '#777B83',
   white: '#FFFFFF',
 };
 
@@ -83,11 +81,13 @@ type ApiVideo = {
   video_id?: string | number;
   youtube_id?: string;
   source_url?: string;
+  video_url?: string;
   url?: string;
   title?: string;
   thumbnail_url?: string;
   thumbnail?: string;
   channel_title?: string;
+  channel_name?: string;
   channel?: string;
   duration?: string | number;
   category?: string;
@@ -100,9 +100,11 @@ type ApiSession = {
 };
 
 type ApiResponse = {
+  success?: boolean;
   videos?: ApiVideo[];
   recommendations?: ApiVideo[];
   results?: ApiVideo[];
+  items?: ApiVideo[];
   session?: ApiSession;
   data?: {
     videos?: ApiVideo[];
@@ -113,6 +115,10 @@ type ApiResponse = {
   has_more?: boolean;
   hasMore?: boolean;
   total?: number;
+  pagination?: {
+    hasMore?: boolean;
+    nextOffset?: number;
+  };
   error?: string;
   message?: string;
 };
@@ -125,40 +131,42 @@ const DEFAULT_PREFERENCES: Preferences = {
   availableTime: '15 min',
 };
 
-const getYouTubeId = (value?: string): string => {
+function getYouTubeId(value?: string): string {
   if (!value) return '';
 
-  const trimmed = value.trim();
+  const input = value.trim();
 
-  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
-    return trimmed;
+  if (/^[a-zA-Z0-9_-]{11}$/.test(input)) {
+    return input;
   }
 
   const patterns = [
-    /(?:youtube\.com\/watch\?v=)([a-zA-Z0-9_-]{11})/,
-    /(?:youtu\.be\/)([a-zA-Z0-9_-]{11})/,
-    /(?:youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/,
-    /(?:youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/,
+    /[?&]v=([a-zA-Z0-9_-]{11})/,
+    /youtu\.be\/([a-zA-Z0-9_-]{11})/,
+    /youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/,
+    /youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/,
   ];
 
   for (const pattern of patterns) {
-    const match = trimmed.match(pattern);
+    const match = input.match(pattern);
+
     if (match?.[1]) return match[1];
   }
 
   return '';
-};
+}
 
-const normalizeVideo = (video: ApiVideo): Video | null => {
+function normalizeVideo(video: ApiVideo): Video | null {
   const rawId =
-    video.youtube_id ??
-    video.video_id?.toString() ??
-    video.id?.toString() ??
+    video.id?.toString() ||
+    video.video_id?.toString() ||
+    video.youtube_id ||
     '';
 
   const youtubeId =
     getYouTubeId(video.youtube_id) ||
     getYouTubeId(video.source_url) ||
+    getYouTubeId(video.video_url) ||
     getYouTubeId(video.url) ||
     getYouTubeId(rawId);
 
@@ -174,59 +182,57 @@ const normalizeVideo = (video: ApiVideo): Video | null => {
       video.thumbnail_url ||
       video.thumbnail ||
       (youtubeId
-        ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`
+        ? `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`
         : ''),
-    channel: video.channel_title || video.channel || 'UT-VL',
+    channel:
+      video.channel_title ||
+      video.channel_name ||
+      video.channel ||
+      'UT-VL',
     duration: video.duration?.toString() || '',
     category: video.category || 'Knowledge',
     views: video.view_count?.toString() || '',
   };
-};
+}
 
-const formatViews = (value: string): string => {
+function getVideos(result: ApiResponse): ApiVideo[] {
+  return (
+    result.videos ??
+    result.recommendations ??
+    result.results ??
+    result.items ??
+    result.data?.videos ??
+    result.data?.recommendations ??
+    result.data?.results ??
+    []
+  );
+}
+
+function getErrorMessage(error: unknown): string {
+  return error instanceof Error
+    ? error.message
+    : 'Something went wrong. Please try again.';
+}
+
+function formatViews(value: string): string {
   const number = Number(value);
 
   if (!Number.isFinite(number) || number <= 0) return '';
 
-  if (number >= 1_000_000) {
-    return `${(number / 1_000_000).toFixed(1)}M views`;
+  if (number >= 1000000) {
+    return `${(number / 1000000).toFixed(1)}M views`;
   }
 
-  if (number >= 1_000) {
-    return `${(number / 1_000).toFixed(1)}K views`;
+  if (number >= 1000) {
+    return `${(number / 1000).toFixed(1)}K views`;
   }
 
   return `${number} views`;
-};
+}
 
-const getErrorMessage = (error: unknown): string => {
-  if (error instanceof Error) return error.message;
-  return 'Something went wrong. Please try again.';
-};
-
-/* GLASS SURFACE */
-
-const GlassSurface = memo(
-  ({
-    children,
-    style,
-  }: {
-    children: React.ReactNode;
-    style?: object;
-  }) => (
-    <View style={[styles.glassSurface, style]}>
-      <View
-        pointerEvents="none"
-        style={styles.glassTopHighlight}
-      />
-      {children}
-    </View>
-  ),
-);
-
-GlassSurface.displayName = 'GlassSurface';
-
-/* VIDEO CARD */
+/* =====================================================
+   VIDEO CARD
+===================================================== */
 
 const VideoCard = memo(
   ({
@@ -252,6 +258,7 @@ const VideoCard = memo(
           compact && styles.videoCardCompact,
         ]}
         onPress={() => onPress(video)}
+        android_ripple={{ color: '#30343A' }}
       >
         <View style={styles.thumbnailContainer}>
           {video.thumbnail && !imageFailed ? (
@@ -263,11 +270,9 @@ const VideoCard = memo(
             />
           ) : (
             <View style={styles.thumbnailFallback}>
-              <Text style={styles.fallbackText}>UT-VL</Text>
+              <Text style={styles.fallbackText}>UT·VL</Text>
             </View>
           )}
-
-          <View style={styles.thumbnailShade} />
 
           {!!video.duration && (
             <View style={styles.durationBadge}>
@@ -278,7 +283,7 @@ const VideoCard = memo(
           )}
 
           <View style={styles.playIndicator}>
-            <Text style={styles.playIndicatorText}>▶</Text>
+            <Text style={styles.playText}>▶</Text>
           </View>
         </View>
 
@@ -295,7 +300,7 @@ const VideoCard = memo(
               style={styles.videoMetadata}
               numberOfLines={1}
             >
-              {metadata.join('  ·  ')}
+              {metadata.join(' · ')}
             </Text>
 
             <Text style={styles.videoCategory}>
@@ -312,7 +317,9 @@ const VideoCard = memo(
 
 VideoCard.displayName = 'VideoCard';
 
-/* HOME SCREEN */
+/* =====================================================
+   HOME SCREEN
+===================================================== */
 
 export default function HomeScreen() {
   const { width } = useWindowDimensions();
@@ -329,9 +336,6 @@ export default function HomeScreen() {
   const [searchText, setSearchText] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
 
-  const [preferences] =
-    useState<Preferences>(DEFAULT_PREFERENCES);
-
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -341,17 +345,39 @@ export default function HomeScreen() {
 
   const offsetRef = useRef(0);
   const requestIdRef = useRef(0);
-  const loadingMoreRef = useRef(false);
+  const inFlightRef = useRef(false);
+  const controllerRef = useRef<AbortController | null>(null);
+  const pageSignaturesRef = useRef(new Set<string>());
+  const mountedRef = useRef(true);
+
+  const preferences = DEFAULT_PREFERENCES;
+
+  /* CLEANUP */
+
+  useEffect(() => {
+    mountedRef.current = true;
+
+    return () => {
+      mountedRef.current = false;
+      requestIdRef.current += 1;
+      controllerRef.current?.abort();
+    };
+  }, []);
+
+  /* UNIQUE VIDEOS */
 
   const uniqueVideos = useMemo(() => {
     const seen = new Set<string>();
 
     return videos.filter((video) => {
       if (seen.has(video.id)) return false;
+
       seen.add(video.id);
       return true;
     });
   }, [videos]);
+
+  /* PAGINATED RECOMMENDATIONS */
 
   const fetchRecommendations = useCallback(
     async (
@@ -360,23 +386,36 @@ export default function HomeScreen() {
       search: string,
       reset: boolean,
     ) => {
-      if (!targetSession?.session_id) {
-        setLoading(false);
-        setError('Your learning session is not ready.');
+      if (!targetSession?.session_id || !mountedRef.current) {
         return;
       }
 
-      if (loadingMoreRef.current && !reset) return;
+      // Prevent simultaneous pagination requests.
+      if (inFlightRef.current && !reset) return;
+
+      // A reset invalidates the previous request.
+      if (reset) {
+        controllerRef.current?.abort();
+        inFlightRef.current = false;
+      }
 
       const requestId = ++requestIdRef.current;
+      const controller = new AbortController();
+
+      controllerRef.current = controller;
+      inFlightRef.current = true;
+
       const offset = reset ? 0 : offsetRef.current;
 
       if (reset) {
+        offsetRef.current = 0;
+        pageSignaturesRef.current.clear();
+
         setLoading(true);
+        setLoadingMore(false);
+        setHasMore(true);
         setError('');
-        loadingMoreRef.current = false;
       } else {
-        loadingMoreRef.current = true;
         setLoadingMore(true);
       }
 
@@ -388,92 +427,152 @@ export default function HomeScreen() {
         });
 
         if (category !== 'All') {
-          params.append('category', category);
+          params.set('category', category);
         }
 
         if (search.trim()) {
-          params.append('search', search.trim());
+          params.set('search', search.trim());
         }
 
         const response = await fetch(
           `${API_URL}/api/recommendations?${params.toString()}`,
+          {
+            method: 'GET',
+            signal: controller.signal,
+            headers: {
+              Accept: 'application/json',
+            },
+          },
         );
 
         if (!response.ok) {
-          const body = await response.text();
-
           throw new Error(
-            `Recommendations API (${response.status}): ${body.slice(0, 300)}`,
+            `Recommendations API returned HTTP ${response.status}.`,
           );
         }
 
-        const result =
-          (await response.json()) as ApiResponse;
+        const result = (await response.json()) as ApiResponse;
 
         if (requestId !== requestIdRef.current) return;
 
-        if (result.error) {
-          throw new Error(result.error);
+        if (result.success === false || result.error) {
+          throw new Error(
+            result.error || result.message || 'Recommendation service failed.',
+          );
         }
 
-        const rawVideos =
-          result.videos ??
-          result.recommendations ??
-          result.results ??
-          result.data?.videos ??
-          result.data?.recommendations ??
-          result.data?.results ??
-          [];
+        const rawVideos = getVideos(result);
+
+        // An empty page is always the end of the feed.
+        if (rawVideos.length === 0) {
+          if (reset) setVideos([]);
+
+          setHasMore(false);
+          return;
+        }
 
         const normalized = rawVideos
           .map(normalizeVideo)
           .filter((video): video is Video => video !== null);
 
-        setVideos((current) => {
-          if (reset) return normalized;
+        // Detect a server repeatedly returning the same page.
+        const signature = normalized
+          .map((video) => video.id)
+          .sort()
+          .join('|');
 
-          const existingIds = new Set(
-            current.map((video) => video.id),
+        if (!signature || pageSignaturesRef.current.has(signature)) {
+          setHasMore(false);
+          return;
+        }
+
+        pageSignaturesRef.current.add(signature);
+
+        setVideos((current) => {
+          const existing = new Set(
+            reset ? [] : current.map((video) => video.id),
           );
 
-          return [
-            ...current,
-            ...normalized.filter(
-              (video) => !existingIds.has(video.id),
-            ),
-          ];
+          const additions = normalized.filter((video) => {
+            if (existing.has(video.id)) return false;
+
+            existing.add(video.id);
+            return true;
+          });
+
+          return reset
+            ? additions
+            : [...current, ...additions];
         });
 
-        offsetRef.current = offset + rawVideos.length;
+        // Prefer the server's explicit next offset when available.
+        const serverNextOffset = result.pagination?.nextOffset;
 
-        setHasMore(
+        offsetRef.current =
+          typeof serverNextOffset === 'number'
+            ? serverNextOffset
+            : offset + rawVideos.length;
+
+        const serverHasMore =
+          result.pagination?.hasMore ??
           result.has_more ??
-          result.hasMore ??
-          rawVideos.length >= PAGE_SIZE,
-        );
-      } catch (fetchError) {
-        if (requestId === requestIdRef.current) {
-          setError(getErrorMessage(fetchError));
+          result.hasMore;
 
-          if (reset) setVideos([]);
+        // Respect explicit server pagination, otherwise use page length.
+        const moreAvailable =
+          rawVideos.length > 0 &&
+          (typeof serverHasMore === 'boolean'
+            ? serverHasMore
+            : rawVideos.length >= PAGE_SIZE);
+
+        setHasMore(moreAvailable);
+
+        // Avoid repeatedly loading full pages containing only duplicates.
+        if (!reset && normalized.every((video) =>
+          videos.some((existing) => existing.id === video.id)
+        )) {
+          setHasMore(false);
+        }
+      } catch (fetchError) {
+        if (
+          requestId === requestIdRef.current &&
+          !(
+            fetchError instanceof Error &&
+            fetchError.name === 'AbortError'
+          )
+        ) {
+          setError(getErrorMessage(fetchError));
         }
       } finally {
         if (requestId === requestIdRef.current) {
-          setLoading(false);
-          setRefreshing(false);
-          setLoadingMore(false);
-          loadingMoreRef.current = false;
+          inFlightRef.current = false;
+          controllerRef.current = null;
+
+          if (mountedRef.current) {
+            setLoading(false);
+            setRefreshing(false);
+            setLoadingMore(false);
+          }
         }
       }
     },
-    [],
+    [videos],
   );
+
+  /* CREATE LEARNING SESSION */
 
   const createLearningSession = useCallback(
     async (currentPreferences: Preferences) => {
+      controllerRef.current?.abort();
+
       const requestId = ++requestIdRef.current;
+      const controller = new AbortController();
+
+      controllerRef.current = controller;
+      inFlightRef.current = true;
 
       setLoading(true);
+      setLoadingMore(false);
       setError('');
 
       try {
@@ -481,32 +580,31 @@ export default function HomeScreen() {
           `${API_URL}/api/recommendations/sessions`,
           {
             method: 'POST',
+            signal: controller.signal,
             headers: {
               'Content-Type': 'application/json',
+              Accept: 'application/json',
             },
             body: JSON.stringify({
               mood: currentPreferences.mood,
               situation: currentPreferences.situation,
               difficulty: currentPreferences.difficulty,
               goal: currentPreferences.goal,
-              available_time_minutes: Number.parseInt(
-                currentPreferences.availableTime,
-                10,
-              ) || 15,
+              available_time_minutes:
+                Number.parseInt(currentPreferences.availableTime, 10) || 15,
             }),
           },
         );
 
         if (!response.ok) {
-          const body = await response.text();
-
           throw new Error(
-            `Learning session API (${response.status}): ${body.slice(0, 400)}`,
+            `Learning session API returned HTTP ${response.status}.`,
           );
         }
 
-        const result =
-          (await response.json()) as ApiResponse;
+        const result = (await response.json()) as ApiResponse;
+
+        if (requestId !== requestIdRef.current) return;
 
         const sessionId =
           result.session?.session_id ??
@@ -516,16 +614,16 @@ export default function HomeScreen() {
 
         if (!sessionId) {
           throw new Error(
-            'The server did not return a valid session.',
+            'The server did not return a valid learning session.',
           );
         }
 
         const newSession = { session_id: sessionId };
 
-        if (requestId !== requestIdRef.current) return;
-
         setSession(newSession);
-        offsetRef.current = 0;
+
+        inFlightRef.current = false;
+        controllerRef.current = null;
 
         await fetchRecommendations(
           newSession,
@@ -534,9 +632,18 @@ export default function HomeScreen() {
           true,
         );
       } catch (sessionError) {
-        if (requestId === requestIdRef.current) {
+        if (
+          requestId === requestIdRef.current &&
+          !(
+            sessionError instanceof Error &&
+            sessionError.name === 'AbortError'
+          )
+        ) {
           setError(getErrorMessage(sessionError));
           setLoading(false);
+          setLoadingMore(false);
+          inFlightRef.current = false;
+          controllerRef.current = null;
         }
       }
     },
@@ -547,11 +654,15 @@ export default function HomeScreen() {
     ],
   );
 
+  /* INITIALIZATION */
+
   useEffect(() => {
     void createLearningSession(DEFAULT_PREFERENCES);
-    // Initial session is created once when this screen mounts.
+    // Initial session must only be created once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /* VIDEO NAVIGATION */
 
   const handleVideoPress = useCallback((video: Video) => {
     const videoId = video.youtubeId || video.id;
@@ -563,14 +674,21 @@ export default function HomeScreen() {
       params: {
         id: videoId,
         title: video.title,
+        channel: video.channel,
+        thumbnail: video.thumbnail,
       },
     });
   }, []);
+
+  /* SEARCH */
 
   const handleSearch = useCallback(() => {
     Keyboard.dismiss();
 
     const value = searchText.trim();
+
+    if (value === appliedSearch) return;
+
     setAppliedSearch(value);
     offsetRef.current = 0;
 
@@ -581,15 +699,17 @@ export default function HomeScreen() {
       true,
     );
   }, [
+    appliedSearch,
     fetchRecommendations,
     searchText,
-    session,
     selectedCategory,
+    session,
   ]);
 
   const clearSearch = useCallback(() => {
     setSearchText('');
     setAppliedSearch('');
+    Keyboard.dismiss();
 
     void fetchRecommendations(
       session,
@@ -599,12 +719,16 @@ export default function HomeScreen() {
     );
   }, [
     fetchRecommendations,
-    session,
     selectedCategory,
+    session,
   ]);
+
+  /* CATEGORY */
 
   const handleCategoryPress = useCallback(
     (category: Category) => {
+      if (category === selectedCategory) return;
+
       setSelectedCategory(category);
       offsetRef.current = 0;
 
@@ -618,9 +742,12 @@ export default function HomeScreen() {
     [
       appliedSearch,
       fetchRecommendations,
+      selectedCategory,
       session,
     ],
   );
+
+  /* REFRESH */
 
   const handleRefresh = useCallback(() => {
     if (!session) {
@@ -629,7 +756,6 @@ export default function HomeScreen() {
     }
 
     setRefreshing(true);
-    offsetRef.current = 0;
 
     void fetchRecommendations(
       session,
@@ -641,18 +767,20 @@ export default function HomeScreen() {
     appliedSearch,
     createLearningSession,
     fetchRecommendations,
-    preferences,
     selectedCategory,
     session,
   ]);
+
+  /* INFINITE SCROLL */
 
   const handleLoadMore = useCallback(() => {
     if (
       loading ||
       loadingMore ||
+      inFlightRef.current ||
       !hasMore ||
       !session ||
-      videos.length === 0
+      uniqueVideos.length === 0
     ) {
       return;
     }
@@ -671,8 +799,10 @@ export default function HomeScreen() {
     loadingMore,
     selectedCategory,
     session,
-    videos.length,
+    uniqueVideos.length,
   ]);
+
+  /* RESPONSIVE VIDEO RENDERING */
 
   const renderVideo = useCallback(
     ({ item }: { item: Video }) => (
@@ -692,13 +822,13 @@ export default function HomeScreen() {
     [compact, handleVideoPress],
   );
 
+  /* HEADER */
+
   const header = (
     <View>
-      {/* BRAND HEADER */}
-
       <View style={styles.topHeader}>
         <View>
-          <Text style={styles.brand}>UT-VL</Text>
+          <Text style={styles.brand}>UT·VL</Text>
           <Text style={styles.tagline}>
             USE OF TIME FOR VALUE OF LIFE
           </Text>
@@ -707,12 +837,12 @@ export default function HomeScreen() {
         <Pressable
           style={styles.profileButton}
           onPress={() => router.push('/profile')}
+          accessibilityRole="button"
+          accessibilityLabel="Open profile"
         >
           <Text style={styles.profileInitial}>U</Text>
         </Pressable>
       </View>
-
-      {/* HERO */}
 
       <View style={styles.hero}>
         <Text style={styles.eyebrow}>
@@ -735,7 +865,7 @@ export default function HomeScreen() {
       {/* SEARCH */}
 
       <View style={styles.searchOuter}>
-        <GlassSurface style={styles.searchContainer}>
+        <View style={styles.searchContainer}>
           <Text style={styles.searchIcon}>⌕</Text>
 
           <TextInput
@@ -748,12 +878,14 @@ export default function HomeScreen() {
             returnKeyType="search"
             autoCorrect={false}
             autoCapitalize="none"
+            accessibilityLabel="Search videos and topics"
           />
 
           {searchText.length > 0 && (
             <Pressable
               onPress={clearSearch}
               style={styles.clearButton}
+              accessibilityLabel="Clear search"
             >
               <Text style={styles.clearText}>×</Text>
             </Pressable>
@@ -762,17 +894,22 @@ export default function HomeScreen() {
           <Pressable
             style={styles.searchButton}
             onPress={handleSearch}
+            accessibilityRole="button"
+            accessibilityLabel="Submit search"
           >
             <Text style={styles.searchButtonText}>↗</Text>
           </Pressable>
-        </GlassSurface>
+        </View>
       </View>
 
       {/* CATEGORIES */}
 
       <View style={styles.sectionHeader}>
         <View>
-          <Text style={styles.sectionEyebrow}>EXPLORE</Text>
+          <Text style={styles.sectionEyebrow}>
+            EXPLORE
+          </Text>
+
           <Text style={styles.sectionTitle}>
             Your interests
           </Text>
@@ -789,6 +926,7 @@ export default function HomeScreen() {
         keyExtractor={(item) => item}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.categoriesList}
+        keyboardShouldPersistTaps="handled"
         renderItem={({ item }) => {
           const active = selectedCategory === item;
 
@@ -813,7 +951,7 @@ export default function HomeScreen() {
         }}
       />
 
-      {/* FEED HEADER */}
+      {/* FEED TITLE */}
 
       <View style={styles.feedHeader}>
         <View style={styles.feedHeadingText}>
@@ -836,23 +974,24 @@ export default function HomeScreen() {
           </Text>
         </View>
 
-        {videos.length > 0 && (
+        {uniqueVideos.length > 0 && (
           <View style={styles.countPill}>
             <Text style={styles.countText}>
-              {videos.length}
+              {uniqueVideos.length}
             </Text>
           </View>
         )}
       </View>
 
-      {/* LOADING */}
+      {/* INITIAL LOADING */}
 
-      {loading && videos.length === 0 && (
+      {loading && uniqueVideos.length === 0 && (
         <View style={styles.loadingContainer}>
           <ActivityIndicator
             size="large"
             color={COLORS.white}
           />
+
           <Text style={styles.loadingText}>
             Preparing your learning feed...
           </Text>
@@ -861,8 +1000,8 @@ export default function HomeScreen() {
 
       {/* ERROR */}
 
-      {!loading && error.length > 0 && videos.length === 0 && (
-        <GlassSurface style={styles.emptyContainer}>
+      {!loading && error.length > 0 && uniqueVideos.length === 0 && (
+        <View style={styles.emptyContainer}>
           <Text style={styles.emptyEyebrow}>
             CONNECTION ISSUE
           </Text>
@@ -882,31 +1021,87 @@ export default function HomeScreen() {
             }
           >
             <Text style={styles.retryText}>
-              Try again  ↗
+              Try again ↗
             </Text>
           </Pressable>
-        </GlassSurface>
+        </View>
       )}
 
-      {/* EMPTY */}
+      {/* EMPTY RESULTS */}
 
-      {!loading && !error && videos.length === 0 && (
-        <View style={styles.emptyContainer}>
-          <Text style={styles.emptyEyebrow}>
-            NOTHING HERE YET
+      {!loading &&
+        !error &&
+        uniqueVideos.length === 0 && (
+          <View style={styles.emptyContainer}>
+            <Text style={styles.emptyEyebrow}>
+              NOTHING HERE YET
+            </Text>
+
+            <Text style={styles.emptyTitle}>
+              No videos found.
+            </Text>
+
+            <Text style={styles.emptyDescription}>
+              Try another category or search term.
+            </Text>
+
+            <Pressable
+              onPress={clearSearch}
+              style={styles.resetButton}
+            >
+              <Text style={styles.resetText}>
+                Clear search
+              </Text>
+            </Pressable>
+          </View>
+        )}
+
+      {/* NON-BLOCKING ERROR */}
+
+      {!loading && error.length > 0 && uniqueVideos.length > 0 && (
+        <View style={styles.inlineError}>
+          <Text style={styles.inlineErrorText}>
+            Couldn't load more videos. Your existing feed is still available.
           </Text>
 
-          <Text style={styles.emptyTitle}>
-            No videos found.
-          </Text>
-
-          <Text style={styles.emptyDescription}>
-            Try another category or search term.
-          </Text>
+          <Pressable
+            onPress={() =>
+              void fetchRecommendations(
+                session,
+                selectedCategory,
+                appliedSearch,
+                false,
+              )
+            }
+          >
+            <Text style={styles.inlineRetry}>Retry</Text>
+          </Pressable>
         </View>
       )}
     </View>
   );
+
+  /* FOOTER */
+
+  const footer = (
+    <View style={styles.footer}>
+      {loadingMore ? (
+        <>
+          <ActivityIndicator color={COLORS.white} />
+
+          <Text style={styles.loadingText}>
+            Discovering more...
+          </Text>
+        </>
+      ) : !hasMore && uniqueVideos.length > 0 ? (
+        <Text style={styles.endText}>
+          You've reached the end of this collection.
+        </Text>
+      ) : null}
+    </View>
+  );
+
+  /* SCREEN */
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -925,27 +1120,17 @@ export default function HomeScreen() {
           compact ? styles.columnWrapper : undefined
         }
         ListHeaderComponent={header}
-        ListFooterComponent={
-          loadingMore ? (
-            <View style={styles.footerLoader}>
-              <ActivityIndicator
-                color={COLORS.white}
-                size="small"
-              />
-              <Text style={styles.loadingText}>
-                Discovering more...
-              </Text>
-            </View>
-          ) : (
-            <View style={styles.footerSpace} />
-          )
-        }
+        ListFooterComponent={footer}
         contentContainerStyle={styles.feedContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         onEndReached={handleLoadMore}
-        onEndReachedThreshold={0.5}
+        onEndReachedThreshold={0.35}
+        removeClippedSubviews={true}
+        initialNumToRender={6}
+        maxToRenderPerBatch={8}
+        windowSize={7}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -960,7 +1145,9 @@ export default function HomeScreen() {
   );
 }
 
-/* DESIGN SYSTEM */
+/* =====================================================
+   DESIGN SYSTEM
+===================================================== */
 
 const styles = StyleSheet.create({
   safeArea: {
@@ -969,7 +1156,8 @@ const styles = StyleSheet.create({
   },
 
   feedContent: {
-    paddingBottom: 32,
+    paddingBottom: 30,
+    flexGrow: 1,
   },
 
   topHeader: {
@@ -983,9 +1171,9 @@ const styles = StyleSheet.create({
 
   brand: {
     color: COLORS.text,
-    fontSize: 24,
-    fontWeight: '800',
-    letterSpacing: 2.2,
+    fontSize: 25,
+    fontWeight: '900',
+    letterSpacing: 2,
   },
 
   tagline: {
@@ -1000,16 +1188,11 @@ const styles = StyleSheet.create({
     width: 43,
     height: 43,
     borderRadius: 22,
-    backgroundColor: 'rgba(255,255,255,0.055)',
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.borderLight,
+    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#FFFFFF',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.07,
-    shadowRadius: 12,
-    elevation: 3,
   },
 
   profileInitial: {
@@ -1049,7 +1232,6 @@ const styles = StyleSheet.create({
     color: COLORS.secondary,
     fontSize: 13,
     marginTop: 14,
-    letterSpacing: 0.1,
     lineHeight: 20,
   },
 
@@ -1058,33 +1240,15 @@ const styles = StyleSheet.create({
     marginBottom: 37,
   },
 
-  glassSurface: {
-    backgroundColor: 'rgba(255,255,255,0.045)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
-    borderRadius: 19,
-    overflow: 'hidden',
-    shadowColor: '#FFFFFF',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.035,
-    shadowRadius: 15,
-    elevation: 2,
-  },
-
-  glassTopHighlight: {
-    position: 'absolute',
-    left: 1,
-    right: 1,
-    top: 0,
-    height: 1,
-    backgroundColor: 'rgba(255,255,255,0.22)',
-  },
-
   searchContainer: {
     minHeight: 57,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 15,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 17,
   },
 
   searchIcon: {
@@ -1115,10 +1279,10 @@ const styles = StyleSheet.create({
     width: 37,
     height: 37,
     marginLeft: 8,
-    borderRadius: 13,
-    backgroundColor: 'rgba(255,255,255,0.11)',
+    borderRadius: 12,
+    backgroundColor: COLORS.surfaceStrong,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.14)',
+    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1126,7 +1290,6 @@ const styles = StyleSheet.create({
   searchButtonText: {
     color: COLORS.white,
     fontSize: 18,
-    fontWeight: '600',
   },
 
   sectionHeader: {
@@ -1149,7 +1312,6 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     fontSize: 20,
     fontWeight: '700',
-    letterSpacing: -0.5,
   },
 
   sectionHint: {
@@ -1168,9 +1330,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 17,
     paddingVertical: 11,
     borderRadius: 24,
-    backgroundColor: 'rgba(255,255,255,0.045)',
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.10)',
+    borderColor: COLORS.border,
   },
 
   categoryButtonSelected: {
@@ -1218,7 +1380,7 @@ const styles = StyleSheet.create({
     height: 31,
     paddingHorizontal: 9,
     borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
     alignItems: 'center',
@@ -1262,17 +1424,12 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: '#17191D',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.11)',
+    borderColor: COLORS.border,
   },
 
   thumbnail: {
     width: '100%',
     height: '100%',
-  },
-
-  thumbnailShade: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.035)',
   },
 
   thumbnailFallback: {
@@ -1310,7 +1467,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 20,
-    backgroundColor: 'rgba(0,0,0,0.37)',
+    backgroundColor: 'rgba(0,0,0,0.55)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.35)',
     alignItems: 'center',
@@ -1320,7 +1477,7 @@ const styles = StyleSheet.create({
     marginTop: -18,
   },
 
-  playIndicatorText: {
+  playText: {
     color: COLORS.white,
     fontSize: 12,
     marginLeft: 2,
@@ -1383,6 +1540,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     paddingVertical: 31,
     alignItems: 'center',
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 17,
   },
 
   emptyEyebrow: {
@@ -1422,12 +1583,57 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
 
-  footerLoader: {
-    paddingVertical: 25,
-    alignItems: 'center',
+  resetButton: {
+    marginTop: 17,
+    padding: 8,
   },
 
-  footerSpace: {
-    height: 25,
+  resetText: {
+    color: COLORS.white,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+
+  inlineError: {
+    marginHorizontal: 20,
+    marginBottom: 15,
+    padding: 13,
+    backgroundColor: COLORS.surface,
+    borderRadius: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+
+  inlineErrorText: {
+    flex: 1,
+    color: COLORS.secondary,
+    fontSize: 10,
+    lineHeight: 16,
+    marginRight: 10,
+  },
+
+  inlineRetry: {
+    color: COLORS.white,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+
+  footer: {
+    minHeight: 35,
+    paddingVertical: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  endText: {
+    color: COLORS.muted,
+    fontSize: 10,
+    letterSpacing: 0.3,
+  },
+
+  gridItemCompact: {
+    flex: 1,
+    minWidth: 0,
   },
 });
