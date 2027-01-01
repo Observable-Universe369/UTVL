@@ -19,7 +19,6 @@ function getDatabase(env) {
   if (!env.DATABASE_URL) {
     throw new Error("DATABASE_URL is not configured.");
   }
-
   return neon(env.DATABASE_URL);
 }
 
@@ -46,6 +45,93 @@ async function authenticate(request, env) {
   const user = await result.json();
   return user?.id ? user : null;
 }
+
+// ======================================================
+// VIDEO FEED
+// ======================================================
+
+async function handleVideos(request, env, url) {
+  if (request.method !== "GET") {
+    return response({ error: "Method not allowed." }, 405);
+  }
+
+  const db = getDatabase(env);
+
+  const limit = Math.min(
+    Math.max(Number(url.searchParams.get("limit")) || 20, 1),
+    50
+  );
+
+  const offset = Math.max(
+    Number(url.searchParams.get("offset")) || 0,
+    0
+  );
+
+  const query = (url.searchParams.get("q") || "").trim();
+  const category = (url.searchParams.get("category") || "").trim();
+
+  if (query.length > 200 || category.length > 100) {
+    return response({ error: "Search parameters are too long." }, 400);
+  }
+
+  const videos = await db`
+    SELECT
+      video_id,
+      source,
+      source_url,
+      title,
+      published_at,
+      description,
+      category,
+      topics,
+      language,
+      channel_name,
+      thumbnail_url,
+      duration_seconds,
+      usefulness_score,
+      quality_score,
+      relevance_score,
+      featured,
+      save_count,
+      useful_count,
+      not_useful_count,
+      discovered_at
+    FROM utility_videos
+    WHERE approved = TRUE
+      AND (
+        ${query} = ''
+        OR title ILIKE ${'%' + query + '%'}
+        OR description ILIKE ${'%' + query + '%'}
+        OR channel_name ILIKE ${'%' + query + '%'}
+      )
+      AND (
+        ${category} = ''
+        OR category = ${category}
+      )
+    ORDER BY
+      featured DESC,
+      published_at DESC,
+      discovered_at DESC,
+      video_id ASC
+    LIMIT ${limit}
+    OFFSET ${offset}
+  `;
+
+  return response({
+    videos,
+    pagination: {
+      limit,
+      offset,
+      returned: videos.length,
+      has_more: videos.length === limit,
+      next_offset: offset + videos.length,
+    },
+  });
+}
+
+// ======================================================
+// COMMUNITY
+// ======================================================
 
 async function handleCommunity(request, env, url) {
   const db = getDatabase(env);
@@ -95,7 +181,12 @@ async function handleCommunity(request, env, url) {
       return response({ error: "Invalid post content." }, 400);
     }
 
-    const allowedTypes = ["discussion", "project", "question", "research"];
+    const allowedTypes = [
+      "discussion",
+      "project",
+      "question",
+      "research",
+    ];
 
     if (!allowedTypes.includes(postType)) {
       return response({ error: "Invalid post type." }, 400);
@@ -141,9 +232,8 @@ async function handleCommunity(request, env, url) {
 
     const posts = await db`
       UPDATE community_posts
-      SET
-        content = ${content},
-        updated_at = NOW()
+      SET content = ${content},
+          updated_at = NOW()
       WHERE post_id = ${match[1]}
         AND author_id = ${user.id}
       RETURNING *
@@ -170,6 +260,10 @@ async function handleCommunity(request, env, url) {
   return response({ error: "Community route not found." }, 404);
 }
 
+// ======================================================
+// MAIN ROUTER
+// ======================================================
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -189,6 +283,10 @@ export default {
         });
       }
 
+      if (url.pathname === "/api/videos") {
+        return await handleVideos(request, env, url);
+      }
+
       if (url.pathname.startsWith("/api/community/")) {
         return await handleCommunity(request, env, url);
       }
@@ -196,7 +294,10 @@ export default {
       return response({ error: "Route not found." }, 404);
     } catch (error) {
       console.error("UT-VL API error:", error);
-      return response({ error: "Internal server error." }, 500);
+
+      return response({
+        error: "Internal server error.",
+      }, 500);
     }
   },
 };
