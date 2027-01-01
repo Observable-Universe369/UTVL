@@ -16,6 +16,7 @@ import {
   Pressable,
   RefreshControl,
   SafeAreaView,
+  ScrollView,
   StatusBar,
   StyleSheet,
   Text,
@@ -29,15 +30,15 @@ import { router } from 'expo-router';
 const API_URL = 'https://utvl-edge-api.irraakfinance.workers.dev';
 const PAGE_SIZE = 20;
 
-const COLORS = {
-  background: '#0B0D10',
-  surface: '#15171B',
-  surfaceStrong: '#1C1F24',
-  border: 'rgba(255,255,255,0.10)',
-  text: '#F5F5F5',
+const C = {
+  bg: '#0B0D10',
+  surface: '#14171B',
+  surface2: '#1B1F24',
+  border: 'rgba(255,255,255,0.09)',
+  white: '#F5F5F5',
   secondary: '#A1A1A1',
-  muted: '#777B83',
-  white: '#FFFFFF',
+  muted: '#737780',
+  black: '#08090B',
 };
 
 const CATEGORIES = [
@@ -94,27 +95,27 @@ type ApiVideo = {
   view_count?: string | number;
 };
 
-type ApiSession = {
-  id?: string;
-  session_id?: string;
-};
-
 type ApiResponse = {
   success?: boolean;
   videos?: ApiVideo[];
   recommendations?: ApiVideo[];
   results?: ApiVideo[];
   items?: ApiVideo[];
-  session?: ApiSession;
+  session?: {
+    id?: string;
+    session_id?: string;
+  };
   data?: {
     videos?: ApiVideo[];
     recommendations?: ApiVideo[];
     results?: ApiVideo[];
-    session?: ApiSession;
+    session?: {
+      id?: string;
+      session_id?: string;
+    };
   };
   has_more?: boolean;
   hasMore?: boolean;
-  total?: number;
   pagination?: {
     hasMore?: boolean;
     nextOffset?: number;
@@ -149,7 +150,6 @@ function getYouTubeId(value?: string): string {
 
   for (const pattern of patterns) {
     const match = input.match(pattern);
-
     if (match?.[1]) return match[1];
   }
 
@@ -188,7 +188,7 @@ function normalizeVideo(video: ApiVideo): Video | null {
       video.channel_title ||
       video.channel_name ||
       video.channel ||
-      'UT-VL',
+      'UT·VL',
     duration: video.duration?.toString() || '',
     category: video.category || 'Knowledge',
     views: video.view_count?.toString() || '',
@@ -259,6 +259,8 @@ const VideoCard = memo(
         ]}
         onPress={() => onPress(video)}
         android_ripple={{ color: '#30343A' }}
+        accessibilityRole="button"
+        accessibilityLabel={`Play ${video.title}`}
       >
         <View style={styles.thumbnailContainer}>
           {video.thumbnail && !imageFailed ? (
@@ -271,6 +273,9 @@ const VideoCard = memo(
           ) : (
             <View style={styles.thumbnailFallback}>
               <Text style={styles.fallbackText}>UT·VL</Text>
+              <Text style={styles.fallbackSubtext}>
+                KNOWLEDGE
+              </Text>
             </View>
           )}
 
@@ -300,15 +305,15 @@ const VideoCard = memo(
               style={styles.videoMetadata}
               numberOfLines={1}
             >
-              {metadata.join(' · ')}
+              {metadata.join('  ·  ')}
             </Text>
 
-            <Text style={styles.videoCategory}>
-              {video.category}
-            </Text>
+            <View style={styles.videoCategoryWrap}>
+              <Text style={styles.videoCategory}>
+                {video.category}
+              </Text>
+            </View>
           </View>
-
-          <Text style={styles.moreIcon}>···</Text>
         </View>
       </Pressable>
     );
@@ -348,9 +353,14 @@ export default function HomeScreen() {
   const inFlightRef = useRef(false);
   const controllerRef = useRef<AbortController | null>(null);
   const pageSignaturesRef = useRef(new Set<string>());
+  const videosRef = useRef<Video[]>([]);
   const mountedRef = useRef(true);
 
   const preferences = DEFAULT_PREFERENCES;
+
+  useEffect(() => {
+    videosRef.current = videos;
+  }, [videos]);
 
   /* CLEANUP */
 
@@ -371,13 +381,12 @@ export default function HomeScreen() {
 
     return videos.filter((video) => {
       if (seen.has(video.id)) return false;
-
       seen.add(video.id);
       return true;
     });
   }, [videos]);
 
-  /* PAGINATED RECOMMENDATIONS */
+  /* RECOMMENDATION REQUEST */
 
   const fetchRecommendations = useCallback(
     async (
@@ -390,10 +399,8 @@ export default function HomeScreen() {
         return;
       }
 
-      // Prevent simultaneous pagination requests.
       if (inFlightRef.current && !reset) return;
 
-      // A reset invalidates the previous request.
       if (reset) {
         controllerRef.current?.abort();
         inFlightRef.current = false;
@@ -411,12 +418,15 @@ export default function HomeScreen() {
         offsetRef.current = 0;
         pageSignaturesRef.current.clear();
 
+        videosRef.current = [];
+        setVideos([]);
         setLoading(true);
         setLoadingMore(false);
         setHasMore(true);
         setError('');
       } else {
         setLoadingMore(true);
+        setError('');
       }
 
       try {
@@ -457,15 +467,19 @@ export default function HomeScreen() {
 
         if (result.success === false || result.error) {
           throw new Error(
-            result.error || result.message || 'Recommendation service failed.',
+            result.error ||
+              result.message ||
+              'Recommendation service failed.',
           );
         }
 
         const rawVideos = getVideos(result);
 
-        // An empty page is always the end of the feed.
         if (rawVideos.length === 0) {
-          if (reset) setVideos([]);
+          if (reset) {
+            videosRef.current = [];
+            setVideos([]);
+          }
 
           setHasMore(false);
           return;
@@ -475,38 +489,44 @@ export default function HomeScreen() {
           .map(normalizeVideo)
           .filter((video): video is Video => video !== null);
 
-        // Detect a server repeatedly returning the same page.
+        if (normalized.length === 0) {
+          setHasMore(false);
+          return;
+        }
+
         const signature = normalized
           .map((video) => video.id)
           .sort()
           .join('|');
 
-        if (!signature || pageSignaturesRef.current.has(signature)) {
+        if (pageSignaturesRef.current.has(signature)) {
           setHasMore(false);
           return;
         }
 
         pageSignaturesRef.current.add(signature);
 
-        setVideos((current) => {
-          const existing = new Set(
-            reset ? [] : current.map((video) => video.id),
-          );
+        const existing = new Set(
+          reset
+            ? []
+            : videosRef.current.map((video) => video.id),
+        );
 
-          const additions = normalized.filter((video) => {
-            if (existing.has(video.id)) return false;
-
-            existing.add(video.id);
-            return true;
-          });
-
-          return reset
-            ? additions
-            : [...current, ...additions];
+        const additions = normalized.filter((video) => {
+          if (existing.has(video.id)) return false;
+          existing.add(video.id);
+          return true;
         });
 
-        // Prefer the server's explicit next offset when available.
-        const serverNextOffset = result.pagination?.nextOffset;
+        const nextVideos = reset
+          ? additions
+          : [...videosRef.current, ...additions];
+
+        videosRef.current = nextVideos;
+        setVideos(nextVideos);
+
+        const serverNextOffset =
+          result.pagination?.nextOffset;
 
         offsetRef.current =
           typeof serverNextOffset === 'number'
@@ -518,21 +538,11 @@ export default function HomeScreen() {
           result.has_more ??
           result.hasMore;
 
-        // Respect explicit server pagination, otherwise use page length.
-        const moreAvailable =
-          rawVideos.length > 0 &&
-          (typeof serverHasMore === 'boolean'
+        setHasMore(
+          typeof serverHasMore === 'boolean'
             ? serverHasMore
-            : rawVideos.length >= PAGE_SIZE);
-
-        setHasMore(moreAvailable);
-
-        // Avoid repeatedly loading full pages containing only duplicates.
-        if (!reset && normalized.every((video) =>
-          videos.some((existing) => existing.id === video.id)
-        )) {
-          setHasMore(false);
-        }
+            : rawVideos.length >= PAGE_SIZE,
+        );
       } catch (fetchError) {
         if (
           requestId === requestIdRef.current &&
@@ -556,7 +566,7 @@ export default function HomeScreen() {
         }
       }
     },
-    [videos],
+    [],
   );
 
   /* CREATE LEARNING SESSION */
@@ -591,7 +601,10 @@ export default function HomeScreen() {
               difficulty: currentPreferences.difficulty,
               goal: currentPreferences.goal,
               available_time_minutes:
-                Number.parseInt(currentPreferences.availableTime, 10) || 15,
+                Number.parseInt(
+                  currentPreferences.availableTime,
+                  10,
+                ) || 15,
             }),
           },
         );
@@ -642,6 +655,7 @@ export default function HomeScreen() {
           setError(getErrorMessage(sessionError));
           setLoading(false);
           setLoadingMore(false);
+          setRefreshing(false);
           inFlightRef.current = false;
           controllerRef.current = null;
         }
@@ -658,7 +672,7 @@ export default function HomeScreen() {
 
   useEffect(() => {
     void createLearningSession(DEFAULT_PREFERENCES);
-    // Initial session must only be created once.
+    // Initial learning session is created once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -690,7 +704,6 @@ export default function HomeScreen() {
     if (value === appliedSearch) return;
 
     setAppliedSearch(value);
-    offsetRef.current = 0;
 
     void fetchRecommendations(
       session,
@@ -730,7 +743,6 @@ export default function HomeScreen() {
       if (category === selectedCategory) return;
 
       setSelectedCategory(category);
-      offsetRef.current = 0;
 
       void fetchRecommendations(
         session,
@@ -802,7 +814,7 @@ export default function HomeScreen() {
     uniqueVideos.length,
   ]);
 
-  /* RESPONSIVE VIDEO RENDERING */
+  /* VIDEO GRID */
 
   const renderVideo = useCallback(
     ({ item }: { item: Video }) => (
@@ -871,7 +883,7 @@ export default function HomeScreen() {
           <TextInput
             style={styles.searchInput}
             placeholder="Search knowledge, ideas, topics..."
-            placeholderTextColor={COLORS.muted}
+            placeholderTextColor={C.muted}
             value={searchText}
             onChangeText={setSearchText}
             onSubmitEditing={handleSearch}
@@ -909,7 +921,6 @@ export default function HomeScreen() {
           <Text style={styles.sectionEyebrow}>
             EXPLORE
           </Text>
-
           <Text style={styles.sectionTitle}>
             Your interests
           </Text>
@@ -920,18 +931,18 @@ export default function HomeScreen() {
         </Text>
       </View>
 
-      <FlatList
+      <ScrollView
         horizontal
-        data={CATEGORIES as unknown as Category[]}
-        keyExtractor={(item) => item}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.categoriesList}
         keyboardShouldPersistTaps="handled"
-        renderItem={({ item }) => {
+      >
+        {CATEGORIES.map((item) => {
           const active = selectedCategory === item;
 
           return (
             <Pressable
+              key={item}
               onPress={() => handleCategoryPress(item)}
               style={[
                 styles.categoryButton,
@@ -948,8 +959,8 @@ export default function HomeScreen() {
               </Text>
             </Pressable>
           );
-        }}
-      />
+        })}
+      </ScrollView>
 
       {/* FEED TITLE */}
 
@@ -987,11 +998,7 @@ export default function HomeScreen() {
 
       {loading && uniqueVideos.length === 0 && (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator
-            size="large"
-            color={COLORS.white}
-          />
-
+          <ActivityIndicator size="large" color={C.white} />
           <Text style={styles.loadingText}>
             Preparing your learning feed...
           </Text>
@@ -1016,9 +1023,18 @@ export default function HomeScreen() {
 
           <Pressable
             style={styles.retryButton}
-            onPress={() =>
-              void createLearningSession(preferences)
-            }
+            onPress={() => {
+              if (session) {
+                void fetchRecommendations(
+                  session,
+                  selectedCategory,
+                  appliedSearch,
+                  true,
+                );
+              } else {
+                void createLearningSession(preferences);
+              }
+            }}
           >
             <Text style={styles.retryText}>
               Try again ↗
@@ -1087,8 +1103,7 @@ export default function HomeScreen() {
     <View style={styles.footer}>
       {loadingMore ? (
         <>
-          <ActivityIndicator color={COLORS.white} />
-
+          <ActivityIndicator color={C.white} />
           <Text style={styles.loadingText}>
             Discovering more...
           </Text>
@@ -1107,7 +1122,7 @@ export default function HomeScreen() {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar
         barStyle="light-content"
-        backgroundColor={COLORS.background}
+        backgroundColor={C.bg}
       />
 
       <FlatList
@@ -1126,8 +1141,8 @@ export default function HomeScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         onEndReached={handleLoadMore}
-        onEndReachedThreshold={0.35}
-        removeClippedSubviews={true}
+        onEndReachedThreshold={0.4}
+        removeClippedSubviews={false}
         initialNumToRender={6}
         maxToRenderPerBatch={8}
         windowSize={7}
@@ -1135,9 +1150,9 @@ export default function HomeScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={handleRefresh}
-            tintColor={COLORS.white}
-            colors={[COLORS.white]}
-            progressBackgroundColor="#17191D"
+            tintColor={C.white}
+            colors={[C.white]}
+            progressBackgroundColor={C.surface}
           />
         }
       />
@@ -1152,32 +1167,32 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: C.bg,
   },
 
   feedContent: {
-    paddingBottom: 30,
+    paddingBottom: 35,
     flexGrow: 1,
   },
 
   topHeader: {
     paddingHorizontal: 22,
     paddingTop: 12,
-    paddingBottom: 25,
+    paddingBottom: 23,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
 
   brand: {
-    color: COLORS.text,
+    color: C.white,
     fontSize: 25,
     fontWeight: '900',
     letterSpacing: 2,
   },
 
   tagline: {
-    color: COLORS.muted,
+    color: C.muted,
     fontSize: 8,
     marginTop: 5,
     letterSpacing: 1.5,
@@ -1188,39 +1203,39 @@ const styles = StyleSheet.create({
     width: 43,
     height: 43,
     borderRadius: 22,
-    backgroundColor: COLORS.surface,
+    backgroundColor: C.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: C.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   profileInitial: {
-    color: COLORS.text,
+    color: C.white,
     fontSize: 15,
     fontWeight: '700',
   },
 
   hero: {
     paddingHorizontal: 22,
-    paddingTop: 16,
-    paddingBottom: 29,
+    paddingTop: 15,
+    paddingBottom: 27,
   },
 
   eyebrow: {
-    color: COLORS.secondary,
+    color: C.secondary,
     fontSize: 9,
     fontWeight: '700',
     letterSpacing: 2.1,
-    marginBottom: 17,
+    marginBottom: 16,
   },
 
   heading: {
-    color: COLORS.text,
+    color: C.white,
     fontSize: 35,
     lineHeight: 43,
     fontWeight: '800',
-    letterSpacing: -1.6,
+    letterSpacing: -1.5,
   },
 
   headingSecondary: {
@@ -1229,37 +1244,37 @@ const styles = StyleSheet.create({
   },
 
   subheading: {
-    color: COLORS.secondary,
+    color: C.secondary,
     fontSize: 13,
-    marginTop: 14,
+    marginTop: 13,
     lineHeight: 20,
   },
 
   searchOuter: {
     paddingHorizontal: 20,
-    marginBottom: 37,
+    marginBottom: 35,
   },
 
   searchContainer: {
-    minHeight: 57,
+    minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 15,
-    backgroundColor: COLORS.surface,
+    paddingHorizontal: 14,
+    backgroundColor: C.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 17,
+    borderColor: C.border,
+    borderRadius: 16,
   },
 
   searchIcon: {
-    color: COLORS.secondary,
+    color: C.secondary,
     fontSize: 25,
     marginRight: 10,
   },
 
   searchInput: {
     flex: 1,
-    color: COLORS.text,
+    color: C.white,
     fontSize: 12,
     paddingVertical: 12,
     minWidth: 0,
@@ -1271,37 +1286,37 @@ const styles = StyleSheet.create({
   },
 
   clearText: {
-    color: COLORS.secondary,
+    color: C.secondary,
     fontSize: 22,
   },
 
   searchButton: {
     width: 37,
     height: 37,
-    marginLeft: 8,
-    borderRadius: 12,
-    backgroundColor: COLORS.surfaceStrong,
+    marginLeft: 7,
+    borderRadius: 11,
+    backgroundColor: C.surface2,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: C.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   searchButtonText: {
-    color: COLORS.white,
+    color: C.white,
     fontSize: 18,
   },
 
   sectionHeader: {
     paddingHorizontal: 22,
-    marginBottom: 16,
+    marginBottom: 15,
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
   },
 
   sectionEyebrow: {
-    color: COLORS.muted,
+    color: C.muted,
     fontSize: 9,
     fontWeight: '700',
     letterSpacing: 1.7,
@@ -1309,20 +1324,20 @@ const styles = StyleSheet.create({
   },
 
   sectionTitle: {
-    color: COLORS.text,
+    color: C.white,
     fontSize: 20,
     fontWeight: '700',
   },
 
   sectionHint: {
-    color: COLORS.muted,
+    color: C.muted,
     fontSize: 8,
     letterSpacing: 1.1,
   },
 
   categoriesList: {
     paddingHorizontal: 20,
-    paddingBottom: 32,
+    paddingBottom: 31,
     gap: 9,
   },
 
@@ -1330,9 +1345,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 17,
     paddingVertical: 11,
     borderRadius: 24,
-    backgroundColor: COLORS.surface,
+    backgroundColor: C.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: C.border,
   },
 
   categoryButtonSelected: {
@@ -1341,18 +1356,18 @@ const styles = StyleSheet.create({
   },
 
   categoryText: {
-    color: COLORS.secondary,
+    color: C.secondary,
     fontSize: 11,
     fontWeight: '600',
   },
 
   categoryTextSelected: {
-    color: '#090A0C',
+    color: C.black,
   },
 
   feedHeader: {
     paddingHorizontal: 22,
-    marginBottom: 21,
+    marginBottom: 20,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -1360,17 +1375,18 @@ const styles = StyleSheet.create({
 
   feedHeadingText: {
     flex: 1,
+    minWidth: 0,
   },
 
   feedTitle: {
-    color: COLORS.text,
+    color: C.white,
     fontSize: 24,
     fontWeight: '800',
     letterSpacing: -0.8,
   },
 
   feedDescription: {
-    color: COLORS.secondary,
+    color: C.secondary,
     fontSize: 11,
     marginTop: 7,
   },
@@ -1380,22 +1396,22 @@ const styles = StyleSheet.create({
     height: 31,
     paddingHorizontal: 9,
     borderRadius: 18,
-    backgroundColor: COLORS.surface,
+    backgroundColor: C.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: C.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   countText: {
-    color: COLORS.secondary,
+    color: C.secondary,
     fontSize: 11,
     fontWeight: '700',
   },
 
   columnWrapper: {
-    paddingHorizontal: 12,
-    gap: 12,
+    paddingHorizontal: 14,
+    gap: 14,
   },
 
   gridItem: {
@@ -1409,7 +1425,7 @@ const styles = StyleSheet.create({
 
   videoCard: {
     marginHorizontal: 16,
-    marginBottom: 28,
+    marginBottom: 27,
   },
 
   videoCardCompact: {
@@ -1420,11 +1436,11 @@ const styles = StyleSheet.create({
   thumbnailContainer: {
     width: '100%',
     aspectRatio: 16 / 9,
-    borderRadius: 16,
+    borderRadius: 15,
     overflow: 'hidden',
     backgroundColor: '#17191D',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: C.border,
   },
 
   thumbnail: {
@@ -1440,10 +1456,17 @@ const styles = StyleSheet.create({
   },
 
   fallbackText: {
-    color: COLORS.secondary,
+    color: C.secondary,
     fontSize: 20,
     fontWeight: '800',
     letterSpacing: 2,
+  },
+
+  fallbackSubtext: {
+    color: C.muted,
+    fontSize: 8,
+    letterSpacing: 2,
+    marginTop: 5,
   },
 
   durationBadge: {
@@ -1457,19 +1480,19 @@ const styles = StyleSheet.create({
   },
 
   durationText: {
-    color: COLORS.white,
+    color: C.white,
     fontSize: 9,
     fontWeight: '700',
   },
 
   playIndicator: {
     position: 'absolute',
-    width: 36,
-    height: 36,
+    width: 37,
+    height: 37,
     borderRadius: 20,
-    backgroundColor: 'rgba(0,0,0,0.55)',
+    backgroundColor: 'rgba(0,0,0,0.58)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.35)',
+    borderColor: 'rgba(255,255,255,0.38)',
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'center',
@@ -1478,49 +1501,48 @@ const styles = StyleSheet.create({
   },
 
   playText: {
-    color: COLORS.white,
+    color: C.white,
     fontSize: 12,
     marginLeft: 2,
   },
 
   videoInformation: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingTop: 13,
+    paddingTop: 12,
   },
 
   videoTextContainer: {
     flex: 1,
-    paddingRight: 8,
     minWidth: 0,
   },
 
   videoTitle: {
-    color: COLORS.text,
+    color: C.white,
     fontSize: 14,
     lineHeight: 21,
     fontWeight: '700',
-    letterSpacing: -0.25,
+    letterSpacing: -0.2,
   },
 
   videoMetadata: {
-    color: COLORS.secondary,
+    color: C.secondary,
     fontSize: 10,
     marginTop: 7,
   },
 
-  videoCategory: {
-    color: COLORS.muted,
-    fontSize: 9,
-    marginTop: 7,
-    letterSpacing: 0.3,
+  videoCategoryWrap: {
+    alignSelf: 'flex-start',
+    marginTop: 8,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 7,
+    backgroundColor: C.surface,
   },
 
-  moreIcon: {
-    color: COLORS.secondary,
-    fontSize: 21,
-    fontWeight: '700',
-    marginTop: -5,
+  videoCategory: {
+    color: C.muted,
+    fontSize: 9,
+    letterSpacing: 0.3,
   },
 
   loadingContainer: {
@@ -1530,7 +1552,7 @@ const styles = StyleSheet.create({
   },
 
   loadingText: {
-    color: COLORS.secondary,
+    color: C.secondary,
     fontSize: 11,
     marginTop: 12,
   },
@@ -1540,14 +1562,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     paddingVertical: 31,
     alignItems: 'center',
-    backgroundColor: COLORS.surface,
+    backgroundColor: C.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: C.border,
     borderRadius: 17,
   },
 
   emptyEyebrow: {
-    color: COLORS.muted,
+    color: C.muted,
     fontSize: 9,
     fontWeight: '700',
     letterSpacing: 1.7,
@@ -1555,14 +1577,14 @@ const styles = StyleSheet.create({
   },
 
   emptyTitle: {
-    color: COLORS.text,
+    color: C.white,
     fontSize: 20,
     fontWeight: '700',
     textAlign: 'center',
   },
 
   emptyDescription: {
-    color: COLORS.secondary,
+    color: C.secondary,
     fontSize: 11,
     lineHeight: 19,
     marginTop: 10,
@@ -1571,14 +1593,14 @@ const styles = StyleSheet.create({
 
   retryButton: {
     backgroundColor: '#EEEEEE',
-    borderRadius: 13,
+    borderRadius: 12,
     paddingHorizontal: 23,
     paddingVertical: 13,
     marginTop: 22,
   },
 
   retryText: {
-    color: '#08090B',
+    color: C.black,
     fontWeight: '700',
     fontSize: 11,
   },
@@ -1589,7 +1611,7 @@ const styles = StyleSheet.create({
   },
 
   resetText: {
-    color: COLORS.white,
+    color: C.white,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -1598,7 +1620,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     marginBottom: 15,
     padding: 13,
-    backgroundColor: COLORS.surface,
+    backgroundColor: C.surface,
     borderRadius: 10,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1607,14 +1629,14 @@ const styles = StyleSheet.create({
 
   inlineErrorText: {
     flex: 1,
-    color: COLORS.secondary,
+    color: C.secondary,
     fontSize: 10,
     lineHeight: 16,
     marginRight: 10,
   },
 
   inlineRetry: {
-    color: COLORS.white,
+    color: C.white,
     fontSize: 11,
     fontWeight: '700',
   },
@@ -1627,13 +1649,8 @@ const styles = StyleSheet.create({
   },
 
   endText: {
-    color: COLORS.muted,
+    color: C.muted,
     fontSize: 10,
     letterSpacing: 0.3,
-  },
-
-  gridItemCompact: {
-    flex: 1,
-    minWidth: 0,
   },
 });
