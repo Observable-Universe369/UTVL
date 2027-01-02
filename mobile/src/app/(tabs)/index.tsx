@@ -421,10 +421,10 @@ export default function HomeScreen() {
         });
 
         if (category !== 'All') params.set('category', category);
-        if (search.trim()) params.set('search', search.trim());
+        if (search.trim()) params.set('q', search.trim());
 
         const response = await fetch(
-          `${API_URL}/api/recommendations?${params.toString()}`,
+        `${API_URL}/api/recommendations/videos?${params.toString()}`,
           {
             method: 'GET',
             signal: controller.signal,
@@ -552,7 +552,7 @@ export default function HomeScreen() {
               situation: nextPreferences.situation,
               difficulty: nextPreferences.difficulty,
               goal: nextPreferences.goal,
-              available_time_minutes: timeToMinutes(nextPreferences.availableTime),
+              available_time: timeToMinutes(nextPreferences.availableTime),
             }),
           },
         );
