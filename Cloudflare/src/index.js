@@ -1119,6 +1119,11 @@ export default {
       if (url.pathname === "/api/videos") {
         return await handleVideos(request, env, url);
       }
+      
+      if (url.pathname.startsWith("/api/recommendations/")) {
+        const db = getDatabase(env);
+        return await handleRecommendations(request, env, url, db);
+      }
 
       if (url.pathname.startsWith("/api/community/") ||
           url.pathname.startsWith("/api/groups") ||
