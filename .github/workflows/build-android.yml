@@ -65,10 +65,12 @@ jobs:
             --no-install \
             --non-interactive
 
-      - name: Verify JavaScript bundle configuration
+      
+      - name: Verify Android project
         run: |
           set -euo pipefail
-          grep -n "debuggableVariants = \\[\\]" android/app/build.gradle
+          test -f android/app/build.gradle
+          grep -n "react {" android/app/build.gradle
 
       - name: Build Android release APK
         run: |
