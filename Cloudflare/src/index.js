@@ -1,4 +1,4 @@
-
+import { handleRecommendations } from "./recommendations.js";
 import { neon } from "@neondatabase/serverless";
 
 const JSON_HEADERS = {
