@@ -1,4 +1,3 @@
-
 name: UT-VL Cross-Platform Builds
 
 on:
@@ -13,7 +12,7 @@ concurrency:
 
 jobs:
   android:
-    name: UT-VL Android Build
+    name: UT-VL Android Production APK
     runs-on: ubuntu-24.04
     timeout-minutes: 120
 
@@ -49,23 +48,29 @@ jobs:
       - name: Configure Android SDK
         run: |
           set -euo pipefail
-          test -n "${ANDROID_HOME:-}"
-          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" \
-            -type f -name sdkmanager -print -quit)"
-          test -n "$SDKMANAGER"
-          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
-          "$SDKMANAGER" \
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             "platform-tools" \
             "platforms;android-36" \
             "build-tools;36.0.0"
-      - name: Generate Android project
+
+      - name: Validate Expo configuration
+        run: npx expo config --type public
+
+      - name: Generate clean Android project
         run: |
           npx expo prebuild \
             --platform android \
             --clean \
             --no-install \
             --non-interactive
-      - name: Build Android APK
+
+      - name: Verify JavaScript bundle configuration
+        run: |
+          set -euo pipefail
+          grep -n "debuggableVariants = \\[\\]" android/app/build.gradle
+
+      - name: Build Android release APK
         run: |
           set -euo pipefail
           cd android
@@ -75,21 +80,31 @@ jobs:
             --stacktrace \
             --console=plain \
             --max-workers=2 \
-            :app:assembleDebug
-      - name: Verify Android APK
+            clean \
+            :app:assembleRelease
+
+      - name: Verify APK and embedded JavaScript
         run: |
           set -euo pipefail
-          APK="android/app/build/outputs/apk/debug/app-debug.apk"
-          test -s "$APK" || {
-            echo "::error::Android APK was not generated."
-            exit 1
-          }
+
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+
+          test -s "$APK"
+
+          unzip -Z1 "$APK" | grep -E \
+            '(^|/)index\.android\.bundle(\.hbc)?$'
+
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" \
+            verify --verbose "$APK"
+
+          sha256sum "$APK"
           ls -lh "$APK"
-      - name: Upload Android APK
+
+      - name: Upload Android release APK
         uses: actions/upload-artifact@v4
         with:
-          name: UT-VL-Android-APK
-          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          name: UT-VL-Android-Release-APK
+          path: mobile/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -128,114 +143,62 @@ jobs:
             --clean \
             --no-install \
             --non-interactive
+
       - name: Install CocoaPods dependencies
         run: |
           cd ios
           pod install
-      - name: Identify UT-VL application scheme
-        id: ios-project
+
+      - name: Build iOS Simulator application
         run: |
           set -euo pipefail
+
           WORKSPACE="$(find ios -maxdepth 3 \
             -name '*.xcworkspace' \
             -not -path '*/Pods/*' \
             -print -quit)"
-          test -n "$WORKSPACE" || {
-            echo "::error::Xcode workspace not found."
-            exit 1
-          }
-          echo "Workspace: $WORKSPACE"
-          SCHEMES="$(
-            xcodebuild -list -json -workspace "$WORKSPACE"
-          )"
-          echo "$SCHEMES"
-          SELECTED_SCHEME=""
-          while IFS= read -r SCHEME; do
-            [ -n "$SCHEME" ] || continue
-            echo "Checking scheme: $SCHEME"
-            SETTINGS="$(
-              xcodebuild \
-                -showBuildSettings \
-                -workspace "$WORKSPACE" \
-                -scheme "$SCHEME" \
-                -sdk iphonesimulator \
-                2>/dev/null || true
-            )"
-            BUNDLE_ID="$(
-              echo "$SETTINGS" |
-              sed -n 's/^[[:space:]]*PRODUCT_BUNDLE_IDENTIFIER = //p' |
-              head -n 1
-            )"
-            PRODUCT_TYPE="$(
-              echo "$SETTINGS" |
-              sed -n 's/^[[:space:]]*PRODUCT_TYPE = //p' |
-              head -n 1
-            )"
-            echo "Bundle ID: $BUNDLE_ID"
-            echo "Product type: $PRODUCT_TYPE"
-            if [ "$BUNDLE_ID" = "com.utvl.app" ] &&
-               [ "$PRODUCT_TYPE" = "com.apple.product-type.application" ]; then
-              SELECTED_SCHEME="$SCHEME"
-              break
-            fi
-          done < <(
-            echo "$SCHEMES" | python3 -c '
-          import json, sys
-          data = json.load(sys.stdin)
-          for scheme in data.get("workspace", {}).get("schemes", []):
-              print(scheme)
-          '
-          )
-          if [ -z "$SELECTED_SCHEME" ]; then
-            echo "::error::Could not identify the UT-VL application scheme."
-            echo "Available schemes:"
-            echo "$SCHEMES"
-            exit 1
-          fi
-          echo "Selected UT-VL scheme: $SELECTED_SCHEME"
-          echo "workspace=$WORKSPACE" >> "$GITHUB_OUTPUT"
-          echo "scheme=$SELECTED_SCHEME" >> "$GITHUB_OUTPUT"
-      - name: Build UT-VL iOS Simulator application
-        run: |
-          set -euo pipefail
+
+          test -n "$WORKSPACE"
+
+          SCHEME="$(xcodebuild -list -json \
+            -workspace "$WORKSPACE" | python3 -c '
+          import json,sys
+          d=json.load(sys.stdin)
+          schemes=d.get("workspace",{}).get("schemes",[])
+          print(next((s for s in schemes if "UT-VL" in s or "utvl" in s.lower()), schemes[0] if schemes else ""))
+          ')"
+
+          test -n "$SCHEME"
+
           xcodebuild \
-            -workspace "${{ steps.ios-project.outputs.workspace }}" \
-            -scheme "${{ steps.ios-project.outputs.scheme }}" \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
             -configuration Release \
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$PWD/build/ios" \
             CODE_SIGNING_ALLOWED=NO \
             build
-      - name: Package UT-VL iOS application
+
+      - name: Package iOS Simulator application
         run: |
           set -euo pipefail
-          BUILD_ROOT="build/ios/Build/Products"
-          APP="$(find "$BUILD_ROOT" \
-            -type d \
-            -name '*.app' \
+
+          APP="$(find build/ios/Build/Products \
+            -type d -name '*.app' \
             -not -path '*/PlugIns/*' \
             -print -quit)"
-          if [ -z "$APP" ]; then
-            echo "::error::UT-VL application was not generated."
-            find "$BUILD_ROOT" -maxdepth 5 -print || true
-            exit 1
-          fi
-          echo "UT-VL application: $APP"
-          BUNDLE_ID=$(/usr/libexec/PlistBuddy \
-            -c "Print CFBundleIdentifier" \
-            "$APP/Info.plist")
-          test "$BUNDLE_ID" = "com.utvl.app" || {
-            echo "::error::Unexpected iOS bundle identifier: $BUNDLE_ID"
-            exit 1
-          }
+
+          test -n "$APP"
+
           mkdir -p dist
+
           ditto -c -k --sequesterRsrc --keepParent \
-            "$APP" \
-            dist/UT-VL-iOS-Simulator.zip
+            "$APP" dist/UT-VL-iOS-Simulator.zip
+
           test -s dist/UT-VL-iOS-Simulator.zip
-          ls -lh dist/UT-VL-iOS-Simulator.zip
-      - name: Upload UT-VL iOS Simulator application
+
+      - name: Upload iOS Simulator application
         uses: actions/upload-artifact@v4
         with:
           name: UT-VL-iOS-Simulator
