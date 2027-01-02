@@ -538,6 +538,16 @@ export default function HomeScreen() {
       if (showPreferenceLoading) setApplyingPreferences(true);
 
       try {
+        const { data: { session: authSession } } =
+          await supabase.auth.getSession();
+        if (!authSession?.access_token) {
+          throw new Error('Authentication required. Please sign in again.')
+        }
+        const authHeaders = {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          Authorization: `Bearer ${authSession.access_token}`,
+        };
         const response = await fetch(
           `${API_URL}/api/recommendations/sessions`,
           {
